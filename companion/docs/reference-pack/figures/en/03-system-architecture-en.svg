@@ -84,6 +84,6 @@
 <text x="68" y="615" class="t-b">1. Only one active CompanionCore holds WriterLease per SQLite file; the Streamlit dashboard opens uri mode=ro (writing only risk review ack).</text>
 <text x="68" y="638" class="t-b">2. Background agents hold no direct audio/state handles; every proposal passes schema validation, Critic/Fast-Path, and quadruple CAS commit.</text>
   <rect x="48" y="672" width="1104" height="1" fill="#D5D8D0"/>
-  <text x="48" y="689" class="t-m">Companion System Reference Pack · Architecture &amp; Empirical Benchmarks</text>
+  <text x="48" y="689" class="t-m">Kindren System Reference Pack · Architecture &amp; Empirical Benchmarks</text>
   <text x="1152" y="689" text-anchor="end" class="t-code">VECTOR SPECIFICATION</text>
 </svg>

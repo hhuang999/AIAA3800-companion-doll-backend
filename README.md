@@ -1,6 +1,6 @@
 <div align="center">
 
-<h1>小伴 Companion</h1>
+<h1>Kindren</h1>
 <p><strong>面向中国初高中升学压力的日常情感陪伴智能体与确定性多 Agent 后端</strong></p>
 
 <p>
@@ -17,7 +17,7 @@
 </p>
 
 <a href="docs/assets/companion-daylight.webp">
-  <img src="docs/assets/companion-daylight.webp" alt="阳光书桌上的无屏幕圆润奶油羊毛桌面陪伴玩偶小伴概念图" width="840">
+  <img src="docs/assets/companion-daylight.webp" alt="阳光书桌上的无屏幕圆润奶油羊毛桌面陪伴玩偶 Kindren 概念图" width="840">
 </a>
 
 </div>

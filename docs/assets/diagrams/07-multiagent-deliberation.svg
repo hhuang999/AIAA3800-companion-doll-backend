@@ -91,6 +91,6 @@
 <text x="636" y="556" class="t-b">• 未通过时带具体 Critic 指正理由回炉 Planner 仅修 1 次（最多 2 轮）</text>
 <text x="636" y="592" class="t-code-sig">→ 审核通过 (approved) 或快路径核准后统一进入 CAS Gate 发布检查。</text>
   <rect x="48" y="652" width="1104" height="1" fill="#D5D8D0"/>
-  <text x="48" y="669" class="t-m">小伴 Companion · 架构与功能工程图谱</text>
+  <text x="48" y="669" class="t-m">Kindren · 架构与功能工程图谱</text>
   <text x="1152" y="669" text-anchor="end" class="t-code">VECTOR SPECIFICATION</text>
 </svg>

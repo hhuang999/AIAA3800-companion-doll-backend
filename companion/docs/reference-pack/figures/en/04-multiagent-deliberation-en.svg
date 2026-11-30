@@ -91,6 +91,6 @@
 <text x="636" y="556" class="t-b">• Rejection triggers at most 1 targeted revision (version 1 -&gt; 2)</text>
 <text x="636" y="592" class="t-code-sig">-&gt; Proceeds to DeltaGuard &amp; Quadruple CAS Publication Gate.</text>
   <rect x="48" y="652" width="1104" height="1" fill="#D5D8D0"/>
-  <text x="48" y="669" class="t-m">Companion System Reference Pack · Architecture &amp; Empirical Benchmarks</text>
+  <text x="48" y="669" class="t-m">Kindren System Reference Pack · Architecture &amp; Empirical Benchmarks</text>
   <text x="1152" y="669" text-anchor="end" class="t-code">VECTOR SPECIFICATION</text>
 </svg>

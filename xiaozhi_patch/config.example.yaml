@@ -16,6 +16,6 @@ enable_stop_tts_notify: false
 enable_greeting: true
 enable_wakeup_words_response_cache: false
 close_connection_no_voice_time: 120
-prompt: 你是 AI 陪伴玩偶小伴；具体对话由 Companion 核心处理。
+prompt: 你是 AI 陪伴玩偶 Kindren；具体对话由 Companion 核心处理。
 # configure.py sets the absolute path to companion-prompt.txt.
 prompt_template: companion-prompt.txt

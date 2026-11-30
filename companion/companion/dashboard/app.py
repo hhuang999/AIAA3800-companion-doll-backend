@@ -11,7 +11,7 @@ from pathlib import Path
 import streamlit as st
 
 st.set_page_config(
-    page_title="小伴 Companion · 运行观测台",
+    page_title="Kindren · 运行观测台",
     page_icon="●",
     layout="wide",
 )
@@ -377,7 +377,7 @@ def dashboard() -> None:
     st.markdown(
         '<div class="te-banner">'
         '<p class="te-kicker">AIAA 3800 COMPANION · READ-ONLY OBSERVATORY</p>'
-        '<p class="te-title">小伴 Companion 运行观测台</p>'
+        '<p class="te-title">Kindren 运行观测台</p>'
         f'<p class="te-sub">数据库：<code>{esc(db_path.name)}</code> · WAL 只读连接（唯一写入：风险处理确认）</p>'
         "</div>",
         unsafe_allow_html=True,

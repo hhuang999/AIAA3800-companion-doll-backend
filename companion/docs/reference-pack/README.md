@@ -1,7 +1,7 @@
-# 小伴 Companion：中英双语系统技术规格与图表素材包
+# Kindren：中英双语系统技术规格与图表素材包
 # Bilingual System Specification & Figure Asset Pack
 
-本目录归口维护 **小伴 Companion**（面向中国初高中升学日常压力的情感陪伴智能体后端与语音交互原型）的**纯客观系统技术规格、19 篇学术文献 BibTeX、实测基准汇总表，以及中英双套高清矢量图（SVG + PDF + `@2x PNG`）**。所有文本、参数与数值均核对自仓库源码、`settings.yaml`、`content_manifest.yaml` 与归档 JSON 证据，不依赖任何未采集的外部调研。
+本目录归口维护 **Kindren**（面向中国初高中升学日常压力的情感陪伴智能体后端与语音交互原型）的**纯客观系统技术规格、19 篇学术文献 BibTeX、实测基准汇总表，以及中英双套高清矢量图（SVG + PDF + `@2x PNG`）**。所有文本、参数与数值均核对自仓库源码、`settings.yaml`、`content_manifest.yaml` 与归档 JSON 证据，不依赖任何未采集的外部调研。
 
 ---
 

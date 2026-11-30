@@ -1,6 +1,6 @@
-# Companion System Technical Specification & Empirical Benchmarks (English)
+# Kindren System Technical Specification & Empirical Benchmarks (English)
 
-> **Document Scope**: Objective system specification, engineering parameters, and verified empirical benchmarks for **Companion (小伴)** — a multi-agent daily emotional companionship prototype designed around routine academic and evaluative stress in Chinese secondary school contexts. Every symbol, threshold, and metric is verified directly against source code, YAML configuration, and archived JSON logs. For the Chinese edition see [`SYSTEM_SPEC_AND_BENCHMARKS_ZH.md`](SYSTEM_SPEC_AND_BENCHMARKS_ZH.md); for BibTeX entries see [`references.bib`](references.bib).
+> **Document Scope**: Objective system specification, engineering parameters, and verified empirical benchmarks for **Kindren** — a multi-agent daily emotional companionship prototype designed around routine academic and evaluative stress in Chinese secondary school contexts. Every symbol, threshold, and metric is verified directly against source code, YAML configuration, and archived JSON logs. For the Chinese edition see [`SYSTEM_SPEC_AND_BENCHMARKS_ZH.md`](SYSTEM_SPEC_AND_BENCHMARKS_ZH.md); for BibTeX entries see [`references.bib`](references.bib).
 
 ---
 

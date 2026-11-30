@@ -1,4 +1,4 @@
-# 小伴 Companion 展示站设计系统：Warm Daylight × Teenage Engineering
+# Kindren 展示站设计系统：Warm Daylight × Teenage Engineering
 
 本规范适用于公开 GitHub Pages 旗舰互动主页 [`index.html`](index.html)、深度研究与架构说明书 [`research-design/index.html`](research-design/index.html) 以及 11 张矢量工程图纸 [`assets/diagrams/`](assets/diagrams/)。产品底层规则与真实后端实现见根 [`PRODUCT.md`](../PRODUCT.md) 与 [`companion/docs/reference-pack/`](../companion/docs/reference-pack/README.md)。
 

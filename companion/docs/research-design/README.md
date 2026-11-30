@@ -1,6 +1,6 @@
 # 研究背景、策略协议与系统架构说明书
 
-本目录维护 **小伴 Companion**（面向中国初高中升学日常压力陪伴的多 Agent 语音与对话系统）的研究论证与系统设计长文源码：
+本目录维护 **Kindren**（面向中国初高中升学日常压力陪伴的多 Agent 语音与对话系统）的研究论证与系统设计长文源码：
 
 - **在线阅读（GitHub Pages 说明书页）**：<https://hhuang999.github.io/AIAA3800-companion-doll-backend/research-design/>
 - **在线互动展示主页**：<https://hhuang999.github.io/AIAA3800-companion-doll-backend/>

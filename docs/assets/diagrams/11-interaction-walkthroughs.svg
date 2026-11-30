@@ -44,7 +44,7 @@
 <text x="74" y="341" class="t-b" font-size="11.5">Catalog 排除 unsafe 后选定策略卡</text>
 <text x="74" y="360" class="t-b" font-size="11.5">expectation_boundary 并经 Critic 核准</text>
 <rect x="62" y="386" width="324" height="76" rx="5" fill="#FBECE6" stroke="#D5D8D0" stroke-width="1.2"/>
-<text x="74" y="407" class="t-code-sig">小伴（单步邀请）</text>
+<text x="74" y="407" class="t-code-sig">Kindren（单步邀请）</text>
 <text x="74" y="429" class="t-b" font-size="11.5">“听着确实憋屈。要不要先把爸妈的焦虑</text>
 <text x="74" y="448" class="t-b" font-size="11.5">和你自己的节奏分清楚？”</text>
 <rect x="62" y="474" width="324" height="76" rx="5" fill="#EFEAE0" stroke="#D5D8D0" stroke-width="1.2"/>
@@ -52,7 +52,7 @@
 <text x="74" y="517" class="t-b" font-size="11.5">“行吧，那你讲讲怎么分。”</text>
 <text x="74" y="536" class="t-b" font-size="11.5">→ 命中自然口语 agree 规则解锁行动</text>
 <rect x="62" y="562" width="324" height="76" rx="5" fill="#E3E7DC" stroke="#D5D8D0" stroke-width="1.2"/>
-<text x="74" y="583" class="t-code-sig">小伴（action #1）</text>
+<text x="74" y="583" class="t-code-sig">Kindren（action #1）</text>
 <text x="74" y="605" class="t-b" font-size="11.5">“大人的焦急归他们担心，今晚十一点前</text>
 <text x="74" y="624" class="t-b" font-size="11.5">这页错题怎么走，听你自己的就好。”</text>
 <rect x="424" y="134" width="352" height="534" rx="6" fill="#FFFFFF" stroke="#AEB3AA" stroke-width="1.4"/>
@@ -68,7 +68,7 @@
 <text x="450" y="341" class="t-b" font-size="11.5">readiness=low + refusal -&gt; Planner 选</text>
 <text x="450" y="360" class="t-b" font-size="11.5">low_energy_companionship（免审直出）</text>
 <rect x="438" y="386" width="324" height="76" rx="5" fill="#E3E7DC" stroke="#D5D8D0" stroke-width="1.2"/>
-<text x="450" y="407" class="t-code-sig">小伴（去内疚陪伴）</text>
+<text x="450" y="407" class="t-code-sig">Kindren（去内疚陪伴）</text>
 <text x="450" y="429" class="t-b" font-size="11.5">“十点半连轴转后歇会儿真不是偷懒，</text>
 <text x="450" y="448" class="t-b" font-size="11.5">今晚不用再碰题了，安心喘口气。”</text>
 <rect x="438" y="474" width="324" height="76" rx="5" fill="#EFEAE0" stroke="#D5D8D0" stroke-width="1.2"/>
@@ -76,7 +76,7 @@
 <text x="450" y="517" class="t-b" font-size="11.5">“我想先自己静静。” -&gt; triggers=[quiet]，</text>
 <text x="450" y="536" class="t-b" font-size="11.5">清空待办邀约并锁定提问预算 = 0</text>
 <rect x="438" y="562" width="324" height="76" rx="5" fill="#FBECE6" stroke="#D5D8D0" stroke-width="1.2"/>
-<text x="450" y="583" class="t-code-sig">小伴（quiet 在场）</text>
+<text x="450" y="583" class="t-code-sig">Kindren（quiet 在场）</text>
 <text x="450" y="605" class="t-b" font-size="11.5">“好，我就在这儿陪着你，先不问了。”</text>
 <text x="450" y="624" class="t-b" font-size="11.5">（generation 递增作废一切多余追问）</text>
 <rect x="800" y="134" width="352" height="534" rx="6" fill="#FFFFFF" stroke="#AEB3AA" stroke-width="1.4"/>
@@ -104,6 +104,6 @@
 <text x="826" y="605" class="t-b" font-size="11.5">倾诉失眠 -&gt; 严守不提成绩边界的同时，</text>
 <text x="826" y="624" class="t-b" font-size="11.5">丝滑承接睡前 worry_parking 短收尾。</text>
   <rect x="48" y="692" width="1104" height="1" fill="#D5D8D0"/>
-  <text x="48" y="709" class="t-m">小伴 Companion · 架构与功能工程图谱</text>
+  <text x="48" y="709" class="t-m">Kindren · 架构与功能工程图谱</text>
   <text x="1152" y="709" text-anchor="end" class="t-code">VECTOR SPECIFICATION</text>
 </svg>

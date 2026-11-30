@@ -84,6 +84,6 @@
 <text x="68" y="615" class="t-b">1. 单数据库实例严格受 WriterLease 租约保护，观测台保持只读连接（唯一写入仅限于风险条目人工确认标记）。</text>
 <text x="68" y="638" class="t-b">2. 所有后台角色不得直接修改会话状态或发送外网音流；必须先通过 Core CAS 校验或由 StateMachine 触发正式动作。</text>
   <rect x="48" y="672" width="1104" height="1" fill="#D5D8D0"/>
-  <text x="48" y="689" class="t-m">小伴 Companion · 架构与功能工程图谱</text>
+  <text x="48" y="689" class="t-m">Kindren · 架构与功能工程图谱</text>
   <text x="1152" y="689" text-anchor="end" class="t-code">VECTOR SPECIFICATION</text>
 </svg>

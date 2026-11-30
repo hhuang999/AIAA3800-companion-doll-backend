@@ -1,6 +1,6 @@
 # 情感陪伴玩偶后端：安装、运行与工程维护
 
-本文档提供 **小伴 Companion**（面向中国初高中升学日常压力陪伴的多 Agent 语音与对话系统）的本地安装、CLI/观测台运行、小智端侧联调、验证入口与源码架构导航。
+本文档提供 **Kindren**（面向中国初高中升学日常压力陪伴的多 Agent 语音与对话系统）的本地安装、CLI/观测台运行、小智端侧联调、验证入口与源码架构导航。
 
 - **项目主页（Markdown）**：[README.md](README.md)
 - **在线互动展示站**：<https://hhuang999.github.io/AIAA3800-companion-doll-backend/>

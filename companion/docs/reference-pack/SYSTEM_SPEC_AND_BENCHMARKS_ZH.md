@@ -1,6 +1,6 @@
-# 小伴 Companion：权威系统技术规格与实测基准手册（中文版）
+# Kindren：权威系统技术规格与实测基准手册（中文版）
 
-> **文档定位**：本手册为 **小伴 Companion**（面向中国初高中升学日常压力的情感陪伴与语音交互原型系统）的纯客观系统规格与实测汇总，所有结构、参数与实验数据均直接核对于仓库源码、YAML 配置与已归档 JSON 测试证据。对应英文版见 [`SYSTEM_SPEC_AND_BENCHMARKS_EN.md`](SYSTEM_SPEC_AND_BENCHMARKS_EN.md)，学术文献条目见 [`references.bib`](references.bib)。
+> **文档定位**：本手册为 **Kindren**（面向中国初高中升学日常压力的情感陪伴与语音交互原型系统）的纯客观系统规格与实测汇总，所有结构、参数与实验数据均直接核对于仓库源码、YAML 配置与已归档 JSON 测试证据。对应英文版见 [`SYSTEM_SPEC_AND_BENCHMARKS_EN.md`](SYSTEM_SPEC_AND_BENCHMARKS_EN.md)，学术文献条目见 [`references.bib`](references.bib)。
 
 ---
 

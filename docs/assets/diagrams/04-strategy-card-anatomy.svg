@@ -69,6 +69,6 @@
 <text x="634" y="558" class="t-b">StateMachine：通过 PendingOffer(expectation_boundary) 等明确 agree</text>
 <text x="634" y="586" class="t-b">Feedback Ledger：仅归因用户明确针对本步骤的正/负表达，杜绝臆测成效</text>
   <rect x="48" y="652" width="1104" height="1" fill="#D5D8D0"/>
-  <text x="48" y="669" class="t-m">小伴 Companion · 架构与功能工程图谱</text>
+  <text x="48" y="669" class="t-m">Kindren · 架构与功能工程图谱</text>
   <text x="1152" y="669" text-anchor="end" class="t-code">VECTOR SPECIFICATION</text>
 </svg>

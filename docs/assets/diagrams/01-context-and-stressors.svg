@@ -96,7 +96,7 @@
 <text x="808" y="319" class="t-h">3. 缺乏来源校验的无根据记忆推断</text>
 <text x="808" y="338" class="t-m">把模型的安慰或揣测写成用户长期设定</text>
 <rect x="780" y="390" width="372" height="242" rx="6" fill="#252C27" stroke="#242824" stroke-width="1.5"/>
-<text x="798" y="420" class="t-h-w">小伴 Companion 核心交互定位</text>
+<text x="798" y="420" class="t-h-w">Kindren 核心交互定位</text>
 <text x="798" y="454" class="t-code-w">▸ 桌面无屏幕实体陪伴</text>
 <text x="812" y="471" class="t-m-w">夜晚减少盯屏疲劳，短语音低负担承接</text>
 <text x="798" y="498" class="t-code-w">▸ 先默认共情、再单步许可</text>
@@ -106,6 +106,6 @@
 <text x="798" y="586" class="t-code-w">▸ 来源蕴含防幻觉记忆</text>
 <text x="812" y="603" class="t-m-w">只留用户原话严格蕴含的事实与边界</text>
   <rect x="48" y="672" width="1104" height="1" fill="#D5D8D0"/>
-  <text x="48" y="689" class="t-m">小伴 Companion · 架构与功能工程图谱</text>
+  <text x="48" y="689" class="t-m">Kindren · 架构与功能工程图谱</text>
   <text x="1152" y="689" text-anchor="end" class="t-code">VECTOR SPECIFICATION</text>
 </svg>

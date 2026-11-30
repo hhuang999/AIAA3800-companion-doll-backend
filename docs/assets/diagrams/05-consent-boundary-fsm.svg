@@ -92,6 +92,6 @@
 <text x="642" y="605" class="t-m">任意新说话、打断回调或风险接管立刻递增代次，</text>
 <text x="642" y="621" class="t-m">抛弃在途分句队列、旧支持计划播放及未执行动作。</text>
   <rect x="48" y="672" width="1104" height="1" fill="#D5D8D0"/>
-  <text x="48" y="689" class="t-m">小伴 Companion · 架构与功能工程图谱</text>
+  <text x="48" y="689" class="t-m">Kindren · 架构与功能工程图谱</text>
   <text x="1152" y="689" text-anchor="end" class="t-code">VECTOR SPECIFICATION</text>
 </svg>

@@ -44,7 +44,7 @@
 <text x="72" y="335" class="t-b" font-size="11">Catalog filters out unsafe paths; Critic picks</text>
 <text x="72" y="353" class="t-b" font-size="11">expectation_boundary; pauses in permission</text>
 <rect x="62" y="384" width="324" height="78" rx="5" fill="#FBECE6" stroke="#D5D8D0" stroke-width="1.2"/>
-<text x="72" y="404" class="t-code-sig">Companion (1-Step Invite)</text>
+<text x="72" y="404" class="t-code-sig">Kindren (1-Step Invite)</text>
 <text x="72" y="425" class="t-b" font-size="11">&quot;That sounds suffocating. Want to separate</text>
 <text x="72" y="443" class="t-b" font-size="11">their anxiety from your own study pace first?&quot;</text>
 <rect x="62" y="474" width="324" height="78" rx="5" fill="#EFEAE0" stroke="#D5D8D0" stroke-width="1.2"/>
@@ -52,7 +52,7 @@
 <text x="72" y="515" class="t-b" font-size="11">&quot;Sure, tell me how to separate that.&quot;</text>
 <text x="72" y="533" class="t-b" font-size="11">-&gt; Matches negative-lookahead agree regex</text>
 <rect x="62" y="564" width="324" height="78" rx="5" fill="#E3E7DC" stroke="#D5D8D0" stroke-width="1.2"/>
-<text x="72" y="584" class="t-code-sig">Companion (action Step 1)</text>
+<text x="72" y="584" class="t-code-sig">Kindren (action Step 1)</text>
 <text x="72" y="605" class="t-b" font-size="11">&quot;Their worry is theirs; tonight before 11 PM,</text>
 <text x="72" y="623" class="t-b" font-size="11">how you pace this page is still yours.&quot;</text>
 <rect x="424" y="130" width="352" height="540" rx="6" fill="#FFFFFF" stroke="#AEB3AA" stroke-width="1.4"/>
@@ -68,7 +68,7 @@
 <text x="448" y="335" class="t-b" font-size="11">readiness=low + refusal -&gt; Planner emits</text>
 <text x="448" y="353" class="t-b" font-size="11">low_energy_companionship (bypasses Critic)</text>
 <rect x="438" y="384" width="324" height="78" rx="5" fill="#E3E7DC" stroke="#D5D8D0" stroke-width="1.2"/>
-<text x="448" y="404" class="t-code-sig">Companion (De-Guilt)</text>
+<text x="448" y="404" class="t-code-sig">Kindren (De-Guilt)</text>
 <text x="448" y="425" class="t-b" font-size="11">&quot;Resting after a full evening isn&#x27;t slacking;</text>
 <text x="448" y="443" class="t-b" font-size="11">you do not have to touch problems tonight.&quot;</text>
 <rect x="438" y="474" width="324" height="78" rx="5" fill="#EFEAE0" stroke="#D5D8D0" stroke-width="1.2"/>
@@ -76,7 +76,7 @@
 <text x="448" y="515" class="t-b" font-size="11">&quot;Let me just sit quietly.&quot; -&gt; triggers=[quiet]</text>
 <text x="448" y="533" class="t-b" font-size="11">Clears pending_offer; sets question budget=0</text>
 <rect x="438" y="564" width="324" height="78" rx="5" fill="#FBECE6" stroke="#D5D8D0" stroke-width="1.2"/>
-<text x="448" y="584" class="t-code-sig">Companion (quiet_presence)</text>
+<text x="448" y="584" class="t-code-sig">Kindren (quiet_presence)</text>
 <text x="448" y="605" class="t-b" font-size="11">&quot;Alright, I&#x27;m right here with you, no questions.&quot;</text>
 <text x="448" y="623" class="t-b" font-size="11">(generation++ voids in-flight prompts)</text>
 <rect x="800" y="130" width="352" height="540" rx="6" fill="#FFFFFF" stroke="#AEB3AA" stroke-width="1.4"/>
@@ -104,6 +104,6 @@
 <text x="824" y="605" class="t-b" font-size="11">Shares insomnia -&gt; enforces grade ban while</text>
 <text x="824" y="623" class="t-b" font-size="11">offering bedtime worry_parking smoothly</text>
   <rect x="48" y="692" width="1104" height="1" fill="#D5D8D0"/>
-  <text x="48" y="709" class="t-m">Companion System Reference Pack · Architecture &amp; Empirical Benchmarks</text>
+  <text x="48" y="709" class="t-m">Kindren System Reference Pack · Architecture &amp; Empirical Benchmarks</text>
   <text x="1152" y="709" text-anchor="end" class="t-code">VECTOR SPECIFICATION</text>
 </svg>

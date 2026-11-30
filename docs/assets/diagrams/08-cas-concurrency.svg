@@ -73,6 +73,6 @@
 <text x="636" y="594" class="t-b">• 会话结束 end_consolidation 绑定固定 final_turn_id 与数据库持久化队列。</text>
 <text x="636" y="618" class="t-m">中断退出重启可安全恢复未完成整理任务，绝不污染新开会话状态。</text>
   <rect x="48" y="652" width="1104" height="1" fill="#D5D8D0"/>
-  <text x="48" y="669" class="t-m">小伴 Companion · 架构与功能工程图谱</text>
+  <text x="48" y="669" class="t-m">Kindren · 架构与功能工程图谱</text>
   <text x="1152" y="669" text-anchor="end" class="t-code">VECTOR SPECIFICATION</text>
 </svg>

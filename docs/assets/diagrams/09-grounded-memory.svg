@@ -95,6 +95,6 @@
 <text x="750" y="584" class="t-h" font-size="12.5">纠错与废止（supersedes_id）</text>
 <text x="750" y="603" class="t-m">用户明确修正信息（如“我叫小琳，不是小林”）旧记录标为 superseded。</text>
   <rect x="48" y="652" width="1104" height="1" fill="#D5D8D0"/>
-  <text x="48" y="669" class="t-m">小伴 Companion · 架构与功能工程图谱</text>
+  <text x="48" y="669" class="t-m">Kindren · 架构与功能工程图谱</text>
   <text x="1152" y="669" text-anchor="end" class="t-code">VECTOR SPECIFICATION</text>
 </svg>

@@ -130,6 +130,6 @@
 <text x="68" y="628" class="t-h-w">独立静默安全底层通道（与日常策略池正交隔离）</text>
 <text x="68" y="650" class="t-m-w">高危安全识别由确定性词表与并发分类器静默保护，仅在明确风险规则触发时接管输出权限，日常升学倾诉与陪伴不受干扰。</text>
   <rect x="48" y="692" width="1104" height="1" fill="#D5D8D0"/>
-  <text x="48" y="709" class="t-m">小伴 Companion · 架构与功能工程图谱</text>
+  <text x="48" y="709" class="t-m">Kindren · 架构与功能工程图谱</text>
   <text x="1152" y="709" text-anchor="end" class="t-code">VECTOR SPECIFICATION</text>
 </svg>
