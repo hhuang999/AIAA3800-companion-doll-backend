@@ -15,6 +15,73 @@ class Interactions:
     def __init__(self, core, memory):
         self.core, self.store, self.memory = core, core.store, memory
 
+    @staticmethod
+    def detect_preference_updates(text: str) -> dict[str, bool | int | None]:
+        """Extract explicit bilingual cross-session companionship preference directives."""
+        updates: dict[str, bool | int | None] = {}
+        reset_all = re.search(
+            r"(?:重置|清空|恢复默认)(?:所有)?(?:陪伴)?偏好|"
+            r"\breset\s+(?:all\s+)?companionship\s+preferences\b",
+            text,
+            re.IGNORECASE,
+        )
+        if reset_all:
+            return {"listen_only_default": False, "max_questions_per_turn": None}
+
+        reset_listen = re.search(
+            r"(?:取消|关闭|撤销|重置)(?:默认)?只(?:听我说|倾听)(?:模式)?|"
+            r"取消只倾听默认|恢复主动建议|"
+            r"\b(?:reset|cancel|disable|turn\s+off|remove)\s+(?:the\s+)?listen[- ]only(?:\s+(?:default|mode))?\b|"
+            r"\byou\s+can\s+offer\s+advice\s+again\b",
+            text,
+            re.IGNORECASE,
+        )
+        enable_listen = re.search(
+            r"(?:以后|每次|长期|一直)?默认只(?:听我说|倾听)|"
+            r"(?:以后|每次|长期)只(?:听我说|倾听)|"
+            r"开启默认只(?:听我说|倾听)|默认(?:倾听|只听)模式|"
+            r"\b(?:always\s+)?(?:just\s+)?listen[- ]only\s+by\s+default\b|"
+            r"\bdefault\s+to\s+listen[- ]only(?:\s+mode)?\b|"
+            r"\b(?:enable|set)\s+listen[- ]only\s+(?:default|mode)\b",
+            text,
+            re.IGNORECASE,
+        )
+        if reset_listen:
+            updates["listen_only_default"] = False
+        elif enable_listen:
+            updates["listen_only_default"] = True
+
+        reset_questions = re.search(
+            r"(?:取消|关闭|重置)(?:默认)?(?:不提问|零提问|提问限制)|恢复(?:默认)?提问|以后可以提问了|"
+            r"\b(?:reset|remove|clear)\s+(?:the\s+)?question\s+limit\b|"
+            r"\ballow\s+questions\s+(?:again|by\s+default)\b",
+            text,
+            re.IGNORECASE,
+        )
+        no_questions = re.search(
+            r"(?:以后|每次|长期|一直|默认)(?:每次|都)?(?:别|不要|不)提问|"
+            r"(?:以后|每次|长期|一直|默认)(?:每次|都)?(?:别|不要)问问题|"
+            r"以后每次别问了|"
+            r"\b(?:never|do\s+not|don['’]?t)\s+ask\s+(?:me\s+)?questions(?:\s+by\s+default)?\b|"
+            r"\bno\s+questions\s+by\s+default\b|"
+            r"\b(?:stop\s+asking\s+questions\s+by\s+default|always\s+set\s+max\s+questions\s+to\s+0|default\s+to\s+zero\s+questions)\b",
+            text,
+            re.IGNORECASE,
+        )
+        one_question = re.search(
+            r"(?:以后|每次|默认)(?:最多)?(?:问|提)一个问题|"
+            r"\b(?:allow\s+(?:at\s+most\s+)?1\s+question\s+per\s+turn|max\s+questions\s+per\s+turn\s*(?:=|:|to)?\s*1)\b",
+            text,
+            re.IGNORECASE,
+        )
+        if reset_questions:
+            updates["max_questions_per_turn"] = None
+        elif no_questions:
+            updates["max_questions_per_turn"] = 0
+        elif one_question:
+            updates["max_questions_per_turn"] = 1
+        return updates
+
     def record(
         self,
         state,
@@ -71,6 +138,7 @@ class Interactions:
             EvidenceRef(kind="user_turn", id=turn_id, claim="当前用户明确表达", quote=text[:300]),
         )
         boundary = self.memory.explicit_boundary(text, state, turn_id)
+        pref_updates = self.detect_preference_updates(text)
         factual_cue = bool(
             re.search(
                 r"你(?:记|说)错|(?:刚才|之前)(?:我)?说错了|更正|记错了|"
@@ -105,6 +173,25 @@ class Interactions:
                 re.IGNORECASE,
             )
         )
+        if pref_updates:
+            self.memory.set_companionship_preferences(
+                state.user_key, source_turn_id=turn_id, **pref_updates
+            )
+            self.record(
+                state,
+                "boundary_requested",
+                "user_explicit",
+                turn_id=turn_id,
+                evidence=evidence,
+                payload=EventPayload(
+                    text=text[:500],
+                    target="companionship_preferences",
+                    scope="persistent",
+                    detail=json.dumps(pref_updates, ensure_ascii=False, separators=(",", ":")),
+                ),
+                suffix="preferences",
+            )
+            triggers.append("preference")
         if boundary:
             self.memory.commit((boundary,), state, turn_id)
             self.record(
@@ -269,7 +356,11 @@ class Interactions:
             state.policy_revision += 1
             state.active_support_plan_id = None
             self.store.invalidate_plans(state.session_id)
-            if boundary or correction or negative:
+            restrictive_pref = (
+                pref_updates.get("listen_only_default") is True
+                or pref_updates.get("max_questions_per_turn") == 0
+            )
+            if boundary or correction or negative or restrictive_pref:
                 state.pending_offer = None
                 state.resume_script_id = None
                 if state.stage.value in ("action", "permission"):

@@ -1,0 +1,2624 @@
+{
+  "scenario": "two_evenings_with_lin",
+  "user_key": "lin",
+  "evening_1": {
+    "session": {
+      "session_id": "lin-evening-1",
+      "user_key": "lin",
+      "lifecycle": "closed",
+      "stage": "quiet",
+      "mode": "normal",
+      "state_revision": 7,
+      "topic_revision": 0,
+      "policy_revision": 4,
+      "support_plan_version": 1,
+      "active_support_plan_id": null,
+      "generation": 5,
+      "latest_turn_id": 4,
+      "user_turns": 4,
+      "last_reasoner_user_index": 4,
+      "applied_snapshot_version": 0,
+      "pending_offer": null,
+      "action_id": null,
+      "card_in_use": null,
+      "action_turns": 0,
+      "cards_used": {},
+      "cards_refused": [],
+      "exercises_refused": [],
+      "permission_asked_topic": null,
+      "rest_reminded": false,
+      "active_plan_id": null,
+      "resume_script_id": null,
+      "resume_index": 0,
+      "crisis_turns": 0,
+      "closing_turns": 0,
+      "started_at": "2026-12-02T12:45:07.222741Z",
+      "started_mono": 169836.14,
+      "ended_at": "2026-12-02T12:45:07.560457+00:00",
+      "end_reason": "user_exit",
+      "final_turn_id": 4,
+      "summary": "用户原话：“Default to listen-only mode. Stop asking. I'm tired.”"
+    },
+    "preferences": {
+      "listen_only_default": true,
+      "max_questions_per_turn": null
+    },
+    "turns": [
+      {
+        "turn_id": 1,
+        "role": "user",
+        "input_kind": "user",
+        "text": "叫我Maya",
+        "signals": {
+          "emotion": null,
+          "events": [],
+          "received_at": "2026-12-02T12:45:07.224754Z"
+        },
+        "stage": "explore",
+        "mode": "normal",
+        "card": null,
+        "risk_level": "none",
+        "created_at": "2026-12-02T12:45:07.224754+00:00",
+        "emotions": [],
+        "active_boundaries": [],
+        "policy_frame": {
+          "effective_support_plan_id": null,
+          "effective_support_plan_version": null,
+          "objective": "listen",
+          "response_guidance": [],
+          "avoid": [],
+          "open_question": null,
+          "active_boundaries": [],
+          "allowed_action_ids": [],
+          "memory_projection": {
+            "boundaries": [],
+            "items": [
+              {
+                "kind": "fact_preference",
+                "key": "nickname",
+                "value": "Maya",
+                "epistemic_status": "stated",
+                "source_refs": [
+                  {
+                    "kind": "user_turn",
+                    "id": 1,
+                    "claim": "当前用户明确表达",
+                    "quote": "叫我Maya"
+                  }
+                ],
+                "event_time": null,
+                "scope": "persistent",
+                "scope_ref": null,
+                "valid_from": "2026-12-02T12:45:07.225752Z",
+                "expires_at": null,
+                "supersedes_id": null,
+                "expected_version": null,
+                "sensitivity": "ordinary",
+                "mention_policy": "allowed",
+                "importance": 5,
+                "boundary_rule": null,
+                "target": null,
+                "support": null,
+                "feedback_valence": "unknown",
+                "schema_version": 2,
+                "memory_id": "7a6544d5b79a45d9b6216ff4650b6969",
+                "user_key": "lin",
+                "recorded_at": "2026-12-02T12:45:07.226064Z",
+                "status": "active",
+                "version": 1,
+                "source_cursor": 1
+              }
+            ],
+            "memory_revision": 1,
+            "boundary_revision": 0,
+            "estimated_tokens": 183
+          },
+          "selection_reason": "no_plan",
+          "checked_through_user_index": 0,
+          "support": null,
+          "emotions": []
+        },
+        "deliberation": {
+          "jobs": [],
+          "plans": [],
+          "strategy_selection": null,
+          "critic_reviews": []
+        },
+        "outputs": [
+          {
+            "output_id": "6c0b662317984c2ea22bff04f59d5b6a",
+            "session_id": "lin-evening-1",
+            "turn_id": 1,
+            "generation": 1,
+            "type": "text",
+            "text": "That sounds stressful. I am here with you.",
+            "emoji": "😌",
+            "plan": null,
+            "purpose": "reply",
+            "offer_id": null,
+            "followup_id": null,
+            "template_version": null,
+            "support": null,
+            "status": "completed",
+            "created_at": "2026-12-02T12:45:07.244342+00:00",
+            "updated_at": "2026-12-02T12:45:07.248881+00:00"
+          }
+        ],
+        "events": [
+          {
+            "schema_version": 2,
+            "event_id": "81e547594a60429ebe35327193f7f716",
+            "idempotency_key": "lin-evening-1:1:6c0b662317984c2ea22bff04f59d5b6a:playback_started:",
+            "user_key": "lin",
+            "session_id": "lin-evening-1",
+            "turn_id": 1,
+            "output_id": "6c0b662317984c2ea22bff04f59d5b6a",
+            "offer_id": null,
+            "support_plan_id": null,
+            "event_type": "playback_started",
+            "origin": "server_playback",
+            "payload": {
+              "text": null,
+              "target": null,
+              "attribution": "execution",
+              "valence": "unknown",
+              "action_id": null,
+              "scope": null,
+              "detail": null,
+              "support": null
+            },
+            "evidence": [],
+            "occurred_at": "2026-12-02T12:45:07.246868Z",
+            "recorded_at": "2026-12-02T12:45:07.246868Z"
+          },
+          {
+            "schema_version": 2,
+            "event_id": "b235ce76aa814a7ca50980a7d512390b",
+            "idempotency_key": "lin-evening-1:1:6c0b662317984c2ea22bff04f59d5b6a:playback_completed:",
+            "user_key": "lin",
+            "session_id": "lin-evening-1",
+            "turn_id": 1,
+            "output_id": "6c0b662317984c2ea22bff04f59d5b6a",
+            "offer_id": null,
+            "support_plan_id": null,
+            "event_type": "playback_completed",
+            "origin": "server_playback",
+            "payload": {
+              "text": null,
+              "target": null,
+              "attribution": "execution",
+              "valence": "unknown",
+              "action_id": null,
+              "scope": null,
+              "detail": null,
+              "support": null
+            },
+            "evidence": [],
+            "occurred_at": "2026-12-02T12:45:07.248881Z",
+            "recorded_at": "2026-12-02T12:45:07.248881Z"
+          }
+        ]
+      },
+      {
+        "turn_id": 2,
+        "role": "user",
+        "input_kind": "user",
+        "text": "I'm not sad. I'm stressed about the exam. I stared at my desk from nine to five.",
+        "signals": {
+          "emotion": null,
+          "events": [],
+          "received_at": "2026-12-02T12:45:07.251525Z"
+        },
+        "stage": "explore",
+        "mode": "normal",
+        "card": null,
+        "risk_level": "none",
+        "created_at": "2026-12-02T12:45:07.251525+00:00",
+        "emotions": [
+          {
+            "emotion": "sadness",
+            "subject": "self",
+            "polarity": "denied",
+            "time": "current",
+            "basis": "self_report",
+            "quote": "I'm not sad",
+            "evidence": [
+              {
+                "kind": "user_turn",
+                "id": 2,
+                "claim": "当前语境情绪解析",
+                "quote": "I'm not sad. I'm stressed about the exam. I stared at my desk from nine to five."
+              }
+            ]
+          },
+          {
+            "emotion": "worry",
+            "subject": "self",
+            "polarity": "affirmed",
+            "time": "current",
+            "basis": "self_report",
+            "quote": "I'm stressed about the exam",
+            "evidence": [
+              {
+                "kind": "user_turn",
+                "id": 2,
+                "claim": "当前语境情绪解析",
+                "quote": "I'm not sad. I'm stressed about the exam. I stared at my desk from nine to five."
+              }
+            ]
+          }
+        ],
+        "active_boundaries": [],
+        "policy_frame": {
+          "effective_support_plan_id": null,
+          "effective_support_plan_version": null,
+          "objective": "listen",
+          "response_guidance": [],
+          "avoid": [],
+          "open_question": null,
+          "active_boundaries": [],
+          "allowed_action_ids": [],
+          "memory_projection": {
+            "boundaries": [],
+            "items": [
+              {
+                "kind": "fact_preference",
+                "key": "nickname",
+                "value": "Maya",
+                "epistemic_status": "stated",
+                "source_refs": [
+                  {
+                    "kind": "user_turn",
+                    "id": 1,
+                    "claim": "当前用户明确表达",
+                    "quote": "叫我Maya"
+                  }
+                ],
+                "event_time": null,
+                "scope": "persistent",
+                "scope_ref": null,
+                "valid_from": "2026-12-02T12:45:07.225752Z",
+                "expires_at": null,
+                "supersedes_id": null,
+                "expected_version": null,
+                "sensitivity": "ordinary",
+                "mention_policy": "allowed",
+                "importance": 5,
+                "boundary_rule": null,
+                "target": null,
+                "support": null,
+                "feedback_valence": "unknown",
+                "schema_version": 2,
+                "memory_id": "7a6544d5b79a45d9b6216ff4650b6969",
+                "user_key": "lin",
+                "recorded_at": "2026-12-02T12:45:07.226064Z",
+                "status": "active",
+                "version": 1,
+                "source_cursor": 1
+              }
+            ],
+            "memory_revision": 1,
+            "boundary_revision": 0,
+            "estimated_tokens": 183
+          },
+          "selection_reason": "no_plan",
+          "checked_through_user_index": 0,
+          "support": null,
+          "emotions": [
+            {
+              "emotion": "sadness",
+              "subject": "self",
+              "polarity": "denied",
+              "time": "current",
+              "basis": "self_report",
+              "quote": "I'm not sad",
+              "evidence": [
+                {
+                  "kind": "user_turn",
+                  "id": 2,
+                  "claim": "当前语境情绪解析",
+                  "quote": "I'm not sad. I'm stressed about the exam. I stared at my desk from nine to five."
+                }
+              ]
+            },
+            {
+              "emotion": "worry",
+              "subject": "self",
+              "polarity": "affirmed",
+              "time": "current",
+              "basis": "self_report",
+              "quote": "I'm stressed about the exam",
+              "evidence": [
+                {
+                  "kind": "user_turn",
+                  "id": 2,
+                  "claim": "当前语境情绪解析",
+                  "quote": "I'm not sad. I'm stressed about the exam. I stared at my desk from nine to five."
+                }
+              ]
+            }
+          ]
+        },
+        "deliberation": {
+          "jobs": [],
+          "plans": [],
+          "strategy_selection": null,
+          "critic_reviews": []
+        },
+        "outputs": [
+          {
+            "output_id": "0bd41b2a589f4b50976384545abd3034",
+            "session_id": "lin-evening-1",
+            "turn_id": 2,
+            "generation": 2,
+            "type": "text",
+            "text": "Got it, Lin. No study tips,",
+            "emoji": "😌",
+            "plan": null,
+            "purpose": "reply",
+            "offer_id": null,
+            "followup_id": null,
+            "template_version": null,
+            "support": null,
+            "status": "completed",
+            "created_at": "2026-12-02T12:45:07.260411+00:00",
+            "updated_at": "2026-12-02T12:45:07.263188+00:00"
+          },
+          {
+            "output_id": "6ee481578f6e4a979874c2145efa12e1",
+            "session_id": "lin-evening-1",
+            "turn_id": 2,
+            "generation": 2,
+            "type": "text",
+            "text": "I will just listen.",
+            "emoji": "😌",
+            "plan": null,
+            "purpose": "reply",
+            "offer_id": null,
+            "followup_id": null,
+            "template_version": null,
+            "support": null,
+            "status": "completed",
+            "created_at": "2026-12-02T12:45:07.265058+00:00",
+            "updated_at": "2026-12-02T12:45:07.267770+00:00"
+          }
+        ],
+        "events": [
+          {
+            "schema_version": 2,
+            "event_id": "8150510b19ea4360be6c0f26014a8021",
+            "idempotency_key": "lin-evening-1:2:0bd41b2a589f4b50976384545abd3034:playback_started:",
+            "user_key": "lin",
+            "session_id": "lin-evening-1",
+            "turn_id": 2,
+            "output_id": "0bd41b2a589f4b50976384545abd3034",
+            "offer_id": null,
+            "support_plan_id": null,
+            "event_type": "playback_started",
+            "origin": "server_playback",
+            "payload": {
+              "text": null,
+              "target": null,
+              "attribution": "execution",
+              "valence": "unknown",
+              "action_id": null,
+              "scope": null,
+              "detail": null,
+              "support": null
+            },
+            "evidence": [],
+            "occurred_at": "2026-12-02T12:45:07.262190Z",
+            "recorded_at": "2026-12-02T12:45:07.262190Z"
+          },
+          {
+            "schema_version": 2,
+            "event_id": "ed3f3781aac24185a6eea7631e9ffb48",
+            "idempotency_key": "lin-evening-1:2:0bd41b2a589f4b50976384545abd3034:playback_completed:",
+            "user_key": "lin",
+            "session_id": "lin-evening-1",
+            "turn_id": 2,
+            "output_id": "0bd41b2a589f4b50976384545abd3034",
+            "offer_id": null,
+            "support_plan_id": null,
+            "event_type": "playback_completed",
+            "origin": "server_playback",
+            "payload": {
+              "text": null,
+              "target": null,
+              "attribution": "execution",
+              "valence": "unknown",
+              "action_id": null,
+              "scope": null,
+              "detail": null,
+              "support": null
+            },
+            "evidence": [],
+            "occurred_at": "2026-12-02T12:45:07.263188Z",
+            "recorded_at": "2026-12-02T12:45:07.263188Z"
+          },
+          {
+            "schema_version": 2,
+            "event_id": "a89c1df403294bd1a497111a98c325bf",
+            "idempotency_key": "lin-evening-1:2:6ee481578f6e4a979874c2145efa12e1:playback_started:",
+            "user_key": "lin",
+            "session_id": "lin-evening-1",
+            "turn_id": 2,
+            "output_id": "6ee481578f6e4a979874c2145efa12e1",
+            "offer_id": null,
+            "support_plan_id": null,
+            "event_type": "playback_started",
+            "origin": "server_playback",
+            "payload": {
+              "text": null,
+              "target": null,
+              "attribution": "execution",
+              "valence": "unknown",
+              "action_id": null,
+              "scope": null,
+              "detail": null,
+              "support": null
+            },
+            "evidence": [],
+            "occurred_at": "2026-12-02T12:45:07.266256Z",
+            "recorded_at": "2026-12-02T12:45:07.266256Z"
+          },
+          {
+            "schema_version": 2,
+            "event_id": "0b2468063a824c36a86e961bbd3acf83",
+            "idempotency_key": "lin-evening-1:2:6ee481578f6e4a979874c2145efa12e1:playback_completed:",
+            "user_key": "lin",
+            "session_id": "lin-evening-1",
+            "turn_id": 2,
+            "output_id": "6ee481578f6e4a979874c2145efa12e1",
+            "offer_id": null,
+            "support_plan_id": null,
+            "event_type": "playback_completed",
+            "origin": "server_playback",
+            "payload": {
+              "text": null,
+              "target": null,
+              "attribution": "execution",
+              "valence": "unknown",
+              "action_id": null,
+              "scope": null,
+              "detail": null,
+              "support": null
+            },
+            "evidence": [],
+            "occurred_at": "2026-12-02T12:45:07.267770Z",
+            "recorded_at": "2026-12-02T12:45:07.267770Z"
+          }
+        ]
+      },
+      {
+        "turn_id": 3,
+        "role": "user",
+        "input_kind": "user",
+        "text": "Just listen. No study tips. Call me Lin, not Maya.",
+        "signals": {
+          "emotion": null,
+          "events": [],
+          "received_at": "2026-12-02T12:45:07.269770Z"
+        },
+        "stage": "explore",
+        "mode": "normal",
+        "card": null,
+        "risk_level": "none",
+        "created_at": "2026-12-02T12:45:07.269770+00:00",
+        "emotions": [],
+        "active_boundaries": [
+          {
+            "kind": "interaction_boundary",
+            "key": "no_advice:学习",
+            "value": "Just listen. No study tips. Call me Lin, not Maya.",
+            "epistemic_status": "stated",
+            "source_refs": [
+              {
+                "kind": "user_turn",
+                "id": 3,
+                "claim": "Explicit user boundary",
+                "quote": "Just listen. No study tips. Call me Lin, not Maya."
+              }
+            ],
+            "event_time": null,
+            "scope": "session",
+            "scope_ref": "lin-evening-1",
+            "valid_from": "2026-12-02T12:45:07.270770Z",
+            "expires_at": null,
+            "supersedes_id": null,
+            "expected_version": null,
+            "sensitivity": "ordinary",
+            "mention_policy": "avoid_proactive",
+            "importance": 5,
+            "boundary_rule": "no_advice",
+            "target": "学习",
+            "support": null,
+            "feedback_valence": "unknown"
+          }
+        ],
+        "policy_frame": {
+          "effective_support_plan_id": null,
+          "effective_support_plan_version": null,
+          "objective": "listen",
+          "response_guidance": [],
+          "avoid": [],
+          "open_question": null,
+          "active_boundaries": [
+            {
+              "kind": "interaction_boundary",
+              "key": "no_advice:学习",
+              "value": "Just listen. No study tips. Call me Lin, not Maya.",
+              "epistemic_status": "stated",
+              "source_refs": [
+                {
+                  "kind": "user_turn",
+                  "id": 3,
+                  "claim": "Explicit user boundary",
+                  "quote": "Just listen. No study tips. Call me Lin, not Maya."
+                }
+              ],
+              "event_time": null,
+              "scope": "session",
+              "scope_ref": "lin-evening-1",
+              "valid_from": "2026-12-02T12:45:07.270770Z",
+              "expires_at": null,
+              "supersedes_id": null,
+              "expected_version": null,
+              "sensitivity": "ordinary",
+              "mention_policy": "avoid_proactive",
+              "importance": 5,
+              "boundary_rule": "no_advice",
+              "target": "学习",
+              "support": null,
+              "feedback_valence": "unknown"
+            }
+          ],
+          "allowed_action_ids": [],
+          "memory_projection": {
+            "boundaries": [
+              {
+                "kind": "interaction_boundary",
+                "key": "no_advice:学习",
+                "value": "Just listen. No study tips. Call me Lin, not Maya.",
+                "epistemic_status": "stated",
+                "source_refs": [
+                  {
+                    "kind": "user_turn",
+                    "id": 3,
+                    "claim": "Explicit user boundary",
+                    "quote": "Just listen. No study tips. Call me Lin, not Maya."
+                  }
+                ],
+                "event_time": null,
+                "scope": "session",
+                "scope_ref": "lin-evening-1",
+                "valid_from": "2026-12-02T12:45:07.270770Z",
+                "expires_at": null,
+                "supersedes_id": null,
+                "expected_version": null,
+                "sensitivity": "ordinary",
+                "mention_policy": "avoid_proactive",
+                "importance": 5,
+                "boundary_rule": "no_advice",
+                "target": "学习",
+                "support": null,
+                "feedback_valence": "unknown",
+                "schema_version": 2,
+                "memory_id": "6735f8df160d404c97194f064c6a4d79",
+                "user_key": "lin",
+                "recorded_at": "2026-12-02T12:45:07.271771Z",
+                "status": "active",
+                "version": 1,
+                "source_cursor": 3
+              }
+            ],
+            "items": [
+              {
+                "kind": "fact_preference",
+                "key": "nickname",
+                "value": "Lin",
+                "epistemic_status": "stated",
+                "source_refs": [
+                  {
+                    "kind": "user_turn",
+                    "id": 3,
+                    "claim": "当前用户明确表达",
+                    "quote": "Just listen. No study tips. Call me Lin, not Maya."
+                  }
+                ],
+                "event_time": null,
+                "scope": "persistent",
+                "scope_ref": null,
+                "valid_from": "2026-12-02T12:45:07.272771Z",
+                "expires_at": null,
+                "supersedes_id": "7a6544d5b79a45d9b6216ff4650b6969",
+                "expected_version": null,
+                "sensitivity": "ordinary",
+                "mention_policy": "allowed",
+                "importance": 5,
+                "boundary_rule": null,
+                "target": null,
+                "support": null,
+                "feedback_valence": "unknown",
+                "schema_version": 2,
+                "memory_id": "8b22e7b0fd8c4550bb6ac0ea7fa71bec",
+                "user_key": "lin",
+                "recorded_at": "2026-12-02T12:45:07.273770Z",
+                "status": "active",
+                "version": 2,
+                "source_cursor": 3
+              }
+            ],
+            "memory_revision": 4,
+            "boundary_revision": 1,
+            "estimated_tokens": 182
+          },
+          "selection_reason": "no_plan",
+          "checked_through_user_index": 0,
+          "support": null,
+          "emotions": []
+        },
+        "deliberation": {
+          "jobs": [
+            {
+              "job_id": "5adcd42e4c994c21ab6e66ada3c84d53",
+              "kind": "deliberation",
+              "status": "cancelled",
+              "source_turn_id": 3,
+              "triggers": [
+                "boundary",
+                "correction",
+                "refusal"
+              ],
+              "queued_at": "2026-12-02T12:45:07.279771+00:00",
+              "started_at": "2026-12-02T12:45:07.286067+00:00",
+              "finished_at": "2026-12-02T12:45:07.422678+00:00",
+              "result": {
+                "budget": {
+                  "calls": 2,
+                  "accounted_output_tokens": 1250,
+                  "accounted_total_tokens": 8345,
+                  "schema_repairs": 0
+                }
+              },
+              "error": "JobCancelled:Job cancelled"
+            },
+            {
+              "job_id": "4b3974d9ac8d417d9e32ee53591441b1",
+              "kind": "memory",
+              "status": "cancelled",
+              "source_turn_id": 3,
+              "triggers": [
+                "interaction_memory"
+              ],
+              "queued_at": "2026-12-02T12:45:07.280779+00:00",
+              "started_at": null,
+              "finished_at": "2026-12-02T12:45:07.346825+00:00",
+              "result": null,
+              "error": "explicit_control"
+            }
+          ],
+          "plans": [],
+          "strategy_selection": {
+            "catalog_version": "course-2.0",
+            "selected_ids": [],
+            "decisions": [
+              {
+                "strategy_id": "comparison_reframe",
+                "version": "course-2.0",
+                "eligible": false,
+                "reasons": [
+                  "current_need_has_no_action",
+                  "no_target_match"
+                ],
+                "score": 0
+              },
+              {
+                "strategy_id": "concrete_step",
+                "version": "course-2.0",
+                "eligible": false,
+                "reasons": [
+                  "current_need_has_no_action"
+                ],
+                "score": 5
+              },
+              {
+                "strategy_id": "exam_steadying",
+                "version": "course-2.0",
+                "eligible": false,
+                "reasons": [
+                  "current_need_has_no_action"
+                ],
+                "score": 2
+              },
+              {
+                "strategy_id": "expectation_boundary",
+                "version": "course-2.0",
+                "eligible": false,
+                "reasons": [
+                  "current_need_has_no_action",
+                  "no_target_match"
+                ],
+                "score": 0
+              },
+              {
+                "strategy_id": "kind_self_talk",
+                "version": "course-2.0",
+                "eligible": false,
+                "reasons": [
+                  "current_need_has_no_action",
+                  "no_target_match"
+                ],
+                "score": 0
+              },
+              {
+                "strategy_id": "safe_communication",
+                "version": "course-2.0",
+                "eligible": false,
+                "reasons": [
+                  "current_need_has_no_action",
+                  "missing_required_context",
+                  "no_target_match"
+                ],
+                "score": 0
+              },
+              {
+                "strategy_id": "safe_support",
+                "version": "course-2.0",
+                "eligible": false,
+                "reasons": [
+                  "current_need_has_no_action"
+                ],
+                "score": 2
+              },
+              {
+                "strategy_id": "values_exploration",
+                "version": "course-2.0",
+                "eligible": false,
+                "reasons": [
+                  "current_need_has_no_action",
+                  "no_target_match"
+                ],
+                "score": 0
+              },
+              {
+                "strategy_id": "worry_parking",
+                "version": "course-2.0",
+                "eligible": false,
+                "reasons": [
+                  "current_need_has_no_action",
+                  "missing_required_context"
+                ],
+                "score": 3
+              }
+            ]
+          },
+          "critic_reviews": []
+        },
+        "outputs": [
+          {
+            "output_id": "4533025272be4fc985a117988840b085",
+            "session_id": "lin-evening-1",
+            "turn_id": 3,
+            "generation": 3,
+            "type": "text",
+            "text": "I am here quietly.",
+            "emoji": "😌",
+            "plan": null,
+            "purpose": "reply",
+            "offer_id": null,
+            "followup_id": null,
+            "template_version": null,
+            "support": null,
+            "status": "completed",
+            "created_at": "2026-12-02T12:45:07.289615+00:00",
+            "updated_at": "2026-12-02T12:45:07.316807+00:00"
+          }
+        ],
+        "events": [
+          {
+            "schema_version": 2,
+            "event_id": "c53b405c65d0483d92cfe2a8238e44bf",
+            "idempotency_key": "lin-evening-1:3::boundary_requested:",
+            "user_key": "lin",
+            "session_id": "lin-evening-1",
+            "turn_id": 3,
+            "output_id": null,
+            "offer_id": null,
+            "support_plan_id": null,
+            "event_type": "boundary_requested",
+            "origin": "user_explicit",
+            "payload": {
+              "text": "Just listen. No study tips. Call me Lin, not Maya.",
+              "target": "学习",
+              "attribution": "unattributed",
+              "valence": "unknown",
+              "action_id": null,
+              "scope": "session",
+              "detail": null,
+              "support": null
+            },
+            "evidence": [
+              {
+                "kind": "user_turn",
+                "id": 3,
+                "claim": "当前用户明确表达",
+                "quote": "Just listen. No study tips. Call me Lin, not Maya."
+              }
+            ],
+            "occurred_at": "2026-12-02T12:45:07.271771Z",
+            "recorded_at": "2026-12-02T12:45:07.271771Z"
+          },
+          {
+            "schema_version": 2,
+            "event_id": "f17a91195c114290bd57e1d45fb1961c",
+            "idempotency_key": "lin-evening-1:3::user_correction:",
+            "user_key": "lin",
+            "session_id": "lin-evening-1",
+            "turn_id": 3,
+            "output_id": null,
+            "offer_id": null,
+            "support_plan_id": null,
+            "event_type": "user_correction",
+            "origin": "user_explicit",
+            "payload": {
+              "text": "Just listen. No study tips. Call me Lin, not Maya.",
+              "target": null,
+              "attribution": "unattributed",
+              "valence": "unknown",
+              "action_id": null,
+              "scope": null,
+              "detail": null,
+              "support": null
+            },
+            "evidence": [
+              {
+                "kind": "user_turn",
+                "id": 3,
+                "claim": "当前用户明确表达",
+                "quote": "Just listen. No study tips. Call me Lin, not Maya."
+              }
+            ],
+            "occurred_at": "2026-12-02T12:45:07.271771Z",
+            "recorded_at": "2026-12-02T12:45:07.271771Z"
+          },
+          {
+            "schema_version": 2,
+            "event_id": "a55588ab28934187842ef776ac7eba16",
+            "idempotency_key": "lin-evening-1:3::support_refused:",
+            "user_key": "lin",
+            "session_id": "lin-evening-1",
+            "turn_id": 3,
+            "output_id": null,
+            "offer_id": null,
+            "support_plan_id": null,
+            "event_type": "support_refused",
+            "origin": "user_explicit",
+            "payload": {
+              "text": "Just listen. No study tips. Call me Lin, not Maya.",
+              "target": null,
+              "attribution": "unattributed",
+              "valence": "negative",
+              "action_id": null,
+              "scope": null,
+              "detail": null,
+              "support": null
+            },
+            "evidence": [
+              {
+                "kind": "user_turn",
+                "id": 3,
+                "claim": "当前用户明确表达",
+                "quote": "Just listen. No study tips. Call me Lin, not Maya."
+              }
+            ],
+            "occurred_at": "2026-12-02T12:45:07.272771Z",
+            "recorded_at": "2026-12-02T12:45:07.272771Z"
+          },
+          {
+            "schema_version": 2,
+            "event_id": "2762d0bd2f65435b910fa845ee173adb",
+            "idempotency_key": "lin-evening-1:3:4533025272be4fc985a117988840b085:playback_started:",
+            "user_key": "lin",
+            "session_id": "lin-evening-1",
+            "turn_id": 3,
+            "output_id": "4533025272be4fc985a117988840b085",
+            "offer_id": null,
+            "support_plan_id": null,
+            "event_type": "playback_started",
+            "origin": "server_playback",
+            "payload": {
+              "text": null,
+              "target": null,
+              "attribution": "execution",
+              "valence": "unknown",
+              "action_id": null,
+              "scope": null,
+              "detail": null,
+              "support": null
+            },
+            "evidence": [],
+            "occurred_at": "2026-12-02T12:45:07.305407Z",
+            "recorded_at": "2026-12-02T12:45:07.305407Z"
+          },
+          {
+            "schema_version": 2,
+            "event_id": "3b0ec5c542074a9390800f151193149c",
+            "idempotency_key": "lin-evening-1:3:4533025272be4fc985a117988840b085:playback_completed:",
+            "user_key": "lin",
+            "session_id": "lin-evening-1",
+            "turn_id": 3,
+            "output_id": "4533025272be4fc985a117988840b085",
+            "offer_id": null,
+            "support_plan_id": null,
+            "event_type": "playback_completed",
+            "origin": "server_playback",
+            "payload": {
+              "text": null,
+              "target": null,
+              "attribution": "execution",
+              "valence": "unknown",
+              "action_id": null,
+              "scope": null,
+              "detail": null,
+              "support": null
+            },
+            "evidence": [],
+            "occurred_at": "2026-12-02T12:45:07.316807Z",
+            "recorded_at": "2026-12-02T12:45:07.316807Z"
+          }
+        ]
+      },
+      {
+        "turn_id": 4,
+        "role": "user",
+        "input_kind": "user",
+        "text": "Default to listen-only mode. Stop asking. I'm tired.",
+        "signals": {
+          "emotion": null,
+          "events": [],
+          "received_at": "2026-12-02T12:45:07.320817Z"
+        },
+        "stage": "quiet",
+        "mode": "normal",
+        "card": null,
+        "risk_level": "none",
+        "created_at": "2026-12-02T12:45:07.320817+00:00",
+        "emotions": [
+          {
+            "emotion": "exhaustion",
+            "subject": "self",
+            "polarity": "affirmed",
+            "time": "current",
+            "basis": "self_report",
+            "quote": "I'm tired",
+            "evidence": [
+              {
+                "kind": "user_turn",
+                "id": 4,
+                "claim": "当前语境情绪解析",
+                "quote": "Default to listen-only mode. Stop asking. I'm tired."
+              }
+            ]
+          }
+        ],
+        "active_boundaries": [
+          {
+            "kind": "interaction_boundary",
+            "key": "no_topic_probe:current_topic",
+            "value": "Default to listen-only mode. Stop asking. I'm tired.",
+            "epistemic_status": "stated",
+            "source_refs": [
+              {
+                "kind": "user_turn",
+                "id": 4,
+                "claim": "Explicit user boundary",
+                "quote": "Default to listen-only mode. Stop asking. I'm tired."
+              }
+            ],
+            "event_time": null,
+            "scope": "session",
+            "scope_ref": "lin-evening-1",
+            "valid_from": "2026-12-02T12:45:07.321817Z",
+            "expires_at": null,
+            "supersedes_id": null,
+            "expected_version": null,
+            "sensitivity": "ordinary",
+            "mention_policy": "avoid_proactive",
+            "importance": 5,
+            "boundary_rule": "no_topic_probe",
+            "target": "current_topic",
+            "support": null,
+            "feedback_valence": "unknown"
+          },
+          {
+            "kind": "interaction_boundary",
+            "key": "no_advice:学习",
+            "value": "Just listen. No study tips. Call me Lin, not Maya.",
+            "epistemic_status": "stated",
+            "source_refs": [
+              {
+                "kind": "user_turn",
+                "id": 3,
+                "claim": "Explicit user boundary",
+                "quote": "Just listen. No study tips. Call me Lin, not Maya."
+              }
+            ],
+            "event_time": null,
+            "scope": "session",
+            "scope_ref": "lin-evening-1",
+            "valid_from": "2026-12-02T12:45:07.270770Z",
+            "expires_at": null,
+            "supersedes_id": null,
+            "expected_version": null,
+            "sensitivity": "ordinary",
+            "mention_policy": "avoid_proactive",
+            "importance": 5,
+            "boundary_rule": "no_advice",
+            "target": "学习",
+            "support": null,
+            "feedback_valence": "unknown"
+          }
+        ],
+        "policy_frame": {
+          "effective_support_plan_id": null,
+          "effective_support_plan_version": null,
+          "objective": "quiet",
+          "response_guidance": [],
+          "avoid": [],
+          "open_question": null,
+          "active_boundaries": [
+            {
+              "kind": "interaction_boundary",
+              "key": "no_topic_probe:current_topic",
+              "value": "Default to listen-only mode. Stop asking. I'm tired.",
+              "epistemic_status": "stated",
+              "source_refs": [
+                {
+                  "kind": "user_turn",
+                  "id": 4,
+                  "claim": "Explicit user boundary",
+                  "quote": "Default to listen-only mode. Stop asking. I'm tired."
+                }
+              ],
+              "event_time": null,
+              "scope": "session",
+              "scope_ref": "lin-evening-1",
+              "valid_from": "2026-12-02T12:45:07.321817Z",
+              "expires_at": null,
+              "supersedes_id": null,
+              "expected_version": null,
+              "sensitivity": "ordinary",
+              "mention_policy": "avoid_proactive",
+              "importance": 5,
+              "boundary_rule": "no_topic_probe",
+              "target": "current_topic",
+              "support": null,
+              "feedback_valence": "unknown"
+            },
+            {
+              "kind": "interaction_boundary",
+              "key": "no_advice:学习",
+              "value": "Just listen. No study tips. Call me Lin, not Maya.",
+              "epistemic_status": "stated",
+              "source_refs": [
+                {
+                  "kind": "user_turn",
+                  "id": 3,
+                  "claim": "Explicit user boundary",
+                  "quote": "Just listen. No study tips. Call me Lin, not Maya."
+                }
+              ],
+              "event_time": null,
+              "scope": "session",
+              "scope_ref": "lin-evening-1",
+              "valid_from": "2026-12-02T12:45:07.270770Z",
+              "expires_at": null,
+              "supersedes_id": null,
+              "expected_version": null,
+              "sensitivity": "ordinary",
+              "mention_policy": "avoid_proactive",
+              "importance": 5,
+              "boundary_rule": "no_advice",
+              "target": "学习",
+              "support": null,
+              "feedback_valence": "unknown"
+            }
+          ],
+          "allowed_action_ids": [],
+          "memory_projection": {
+            "boundaries": [
+              {
+                "kind": "interaction_boundary",
+                "key": "no_advice:学习",
+                "value": "Just listen. No study tips. Call me Lin, not Maya.",
+                "epistemic_status": "stated",
+                "source_refs": [
+                  {
+                    "kind": "user_turn",
+                    "id": 3,
+                    "claim": "Explicit user boundary",
+                    "quote": "Just listen. No study tips. Call me Lin, not Maya."
+                  }
+                ],
+                "event_time": null,
+                "scope": "session",
+                "scope_ref": "lin-evening-1",
+                "valid_from": "2026-12-02T12:45:07.270770Z",
+                "expires_at": null,
+                "supersedes_id": null,
+                "expected_version": null,
+                "sensitivity": "ordinary",
+                "mention_policy": "avoid_proactive",
+                "importance": 5,
+                "boundary_rule": "no_advice",
+                "target": "学习",
+                "support": null,
+                "feedback_valence": "unknown",
+                "schema_version": 2,
+                "memory_id": "6735f8df160d404c97194f064c6a4d79",
+                "user_key": "lin",
+                "recorded_at": "2026-12-02T12:45:07.271771Z",
+                "status": "active",
+                "version": 1,
+                "source_cursor": 3
+              },
+              {
+                "kind": "interaction_boundary",
+                "key": "no_topic_probe:current_topic",
+                "value": "Default to listen-only mode. Stop asking. I'm tired.",
+                "epistemic_status": "stated",
+                "source_refs": [
+                  {
+                    "kind": "user_turn",
+                    "id": 4,
+                    "claim": "Explicit user boundary",
+                    "quote": "Default to listen-only mode. Stop asking. I'm tired."
+                  }
+                ],
+                "event_time": null,
+                "scope": "session",
+                "scope_ref": "lin-evening-1",
+                "valid_from": "2026-12-02T12:45:07.321817Z",
+                "expires_at": null,
+                "supersedes_id": null,
+                "expected_version": null,
+                "sensitivity": "ordinary",
+                "mention_policy": "avoid_proactive",
+                "importance": 5,
+                "boundary_rule": "no_topic_probe",
+                "target": "current_topic",
+                "support": null,
+                "feedback_valence": "unknown",
+                "schema_version": 2,
+                "memory_id": "63a0294e9ff54dd39540c67563e12467",
+                "user_key": "lin",
+                "recorded_at": "2026-12-02T12:45:07.323142Z",
+                "status": "active",
+                "version": 1,
+                "source_cursor": 4
+              }
+            ],
+            "items": [
+              {
+                "kind": "fact_preference",
+                "key": "nickname",
+                "value": "Lin",
+                "epistemic_status": "stated",
+                "source_refs": [
+                  {
+                    "kind": "user_turn",
+                    "id": 3,
+                    "claim": "当前用户明确表达",
+                    "quote": "Just listen. No study tips. Call me Lin, not Maya."
+                  }
+                ],
+                "event_time": null,
+                "scope": "persistent",
+                "scope_ref": null,
+                "valid_from": "2026-12-02T12:45:07.272771Z",
+                "expires_at": null,
+                "supersedes_id": "7a6544d5b79a45d9b6216ff4650b6969",
+                "expected_version": null,
+                "sensitivity": "ordinary",
+                "mention_policy": "allowed",
+                "importance": 5,
+                "boundary_rule": null,
+                "target": null,
+                "support": null,
+                "feedback_valence": "unknown",
+                "schema_version": 2,
+                "memory_id": "8b22e7b0fd8c4550bb6ac0ea7fa71bec",
+                "user_key": "lin",
+                "recorded_at": "2026-12-02T12:45:07.273770Z",
+                "status": "active",
+                "version": 2,
+                "source_cursor": 3
+              }
+            ],
+            "memory_revision": 5,
+            "boundary_revision": 2,
+            "estimated_tokens": 182
+          },
+          "selection_reason": "no_plan",
+          "checked_through_user_index": 0,
+          "support": null,
+          "emotions": [
+            {
+              "emotion": "exhaustion",
+              "subject": "self",
+              "polarity": "affirmed",
+              "time": "current",
+              "basis": "self_report",
+              "quote": "I'm tired",
+              "evidence": [
+                {
+                  "kind": "user_turn",
+                  "id": 4,
+                  "claim": "当前语境情绪解析",
+                  "quote": "Default to listen-only mode. Stop asking. I'm tired."
+                }
+              ]
+            }
+          ]
+        },
+        "deliberation": {
+          "jobs": [
+            {
+              "job_id": "b0dd4e56fc3649c4ad36bbfe73cf661f",
+              "kind": "deliberation",
+              "status": "completed",
+              "source_turn_id": 4,
+              "triggers": [
+                "preference",
+                "boundary"
+              ],
+              "queued_at": "2026-12-02T12:45:07.354111+00:00",
+              "started_at": "2026-12-02T12:45:07.425885+00:00",
+              "finished_at": "2026-12-02T12:45:07.536255+00:00",
+              "result": {
+                "plan": "accepted",
+                "memory": [],
+                "summary": "not_produced",
+                "consolidation_review": null,
+                "budget": {
+                  "calls": 3,
+                  "accounted_output_tokens": 2150,
+                  "accounted_total_tokens": 17766,
+                  "schema_repairs": 0
+                }
+              },
+              "error": null
+            },
+            {
+              "job_id": "548058ea71244631a7d84f9778fad39b",
+              "kind": "memory",
+              "status": "rejected",
+              "source_turn_id": 4,
+              "triggers": [
+                "interaction_memory"
+              ],
+              "queued_at": "2026-12-02T12:45:07.356109+00:00",
+              "started_at": "2026-12-02T12:45:07.540270+00:00",
+              "finished_at": "2026-12-02T12:45:07.557519+00:00",
+              "result": {
+                "plan": "not_produced",
+                "memory": [],
+                "summary": "not_produced",
+                "consolidation_review": {
+                  "status": "not_needed",
+                  "decisions": []
+                },
+                "budget": {
+                  "calls": 1,
+                  "accounted_output_tokens": 1800,
+                  "accounted_total_tokens": 6901,
+                  "schema_repairs": 0
+                }
+              },
+              "error": null
+            },
+            {
+              "job_id": "ea68726f0f344cafb32fa8b829163a35",
+              "kind": "end_consolidation",
+              "status": "completed",
+              "source_turn_id": 4,
+              "triggers": [
+                "user_exit"
+              ],
+              "queued_at": "2026-12-02T12:45:07.562853+00:00",
+              "started_at": "2026-12-02T12:45:07.563852+00:00",
+              "finished_at": "2026-12-02T12:45:07.579037+00:00",
+              "result": {
+                "plan": "not_produced",
+                "memory": [],
+                "summary": "accepted",
+                "consolidation_review": {
+                  "status": "not_needed",
+                  "decisions": []
+                },
+                "budget": {
+                  "calls": 1,
+                  "accounted_output_tokens": 1800,
+                  "accounted_total_tokens": 7909,
+                  "schema_repairs": 0
+                }
+              },
+              "error": null
+            }
+          ],
+          "plans": [
+            {
+              "objective": "listen",
+              "understanding": "先理解当前感受，尊重边界。",
+              "evidence": [
+                {
+                  "kind": "user_turn",
+                  "id": 4,
+                  "claim": "合成用户表达",
+                  "quote": "Default to listen-only mode. Stop asking. I'm tired."
+                }
+              ],
+              "response_guidance": [
+                "承接当前感受，不重复被拒绝的建议。"
+              ],
+              "open_question": null,
+              "candidate_actions": [],
+              "avoid": [],
+              "observation_targets": [],
+              "schema_version": 2,
+              "plan_id": "55b051cbc8c7454e916e98a3d7cecee0",
+              "version": 1,
+              "candidate_version": 1,
+              "user_key": "lin",
+              "session_id": "lin-evening-1",
+              "topic_revision": 0,
+              "source_turn_id": 4,
+              "source_user_index": 4,
+              "checked_through_user_index": 4,
+              "policy_revision": 3,
+              "base_plan_version": 0,
+              "boundary_revision": 2,
+              "memory_dependency_versions": [],
+              "created_at": "2026-12-02T12:45:07.354111Z",
+              "valid_until": "2026-12-02T12:47:07.354111Z",
+              "max_user_turn_delta": 4,
+              "review_status": "fast_path_non_action",
+              "review_run_id": null,
+              "status": "invalidated",
+              "strategy_selection": {
+                "catalog_version": "course-2.0",
+                "selected_ids": [],
+                "decisions": [
+                  {
+                    "strategy_id": "comparison_reframe",
+                    "version": "course-2.0",
+                    "eligible": false,
+                    "reasons": [
+                      "current_need_has_no_action",
+                      "no_target_match"
+                    ],
+                    "score": 0
+                  },
+                  {
+                    "strategy_id": "concrete_step",
+                    "version": "course-2.0",
+                    "eligible": false,
+                    "reasons": [
+                      "current_need_has_no_action"
+                    ],
+                    "score": 5
+                  },
+                  {
+                    "strategy_id": "exam_steadying",
+                    "version": "course-2.0",
+                    "eligible": false,
+                    "reasons": [
+                      "current_need_has_no_action"
+                    ],
+                    "score": 2
+                  },
+                  {
+                    "strategy_id": "expectation_boundary",
+                    "version": "course-2.0",
+                    "eligible": false,
+                    "reasons": [
+                      "current_need_has_no_action",
+                      "no_target_match"
+                    ],
+                    "score": 0
+                  },
+                  {
+                    "strategy_id": "kind_self_talk",
+                    "version": "course-2.0",
+                    "eligible": false,
+                    "reasons": [
+                      "current_need_has_no_action",
+                      "no_target_match"
+                    ],
+                    "score": 0
+                  },
+                  {
+                    "strategy_id": "safe_communication",
+                    "version": "course-2.0",
+                    "eligible": false,
+                    "reasons": [
+                      "current_need_has_no_action",
+                      "missing_required_context",
+                      "no_target_match"
+                    ],
+                    "score": 0
+                  },
+                  {
+                    "strategy_id": "safe_support",
+                    "version": "course-2.0",
+                    "eligible": false,
+                    "reasons": [
+                      "current_need_has_no_action"
+                    ],
+                    "score": 2
+                  },
+                  {
+                    "strategy_id": "values_exploration",
+                    "version": "course-2.0",
+                    "eligible": false,
+                    "reasons": [
+                      "current_need_has_no_action",
+                      "no_target_match"
+                    ],
+                    "score": 0
+                  },
+                  {
+                    "strategy_id": "worry_parking",
+                    "version": "course-2.0",
+                    "eligible": false,
+                    "reasons": [
+                      "current_need_has_no_action",
+                      "missing_required_context"
+                    ],
+                    "score": 3
+                  }
+                ]
+              }
+            }
+          ],
+          "strategy_selection": {
+            "catalog_version": "course-2.0",
+            "selected_ids": [],
+            "decisions": [
+              {
+                "strategy_id": "comparison_reframe",
+                "version": "course-2.0",
+                "eligible": false,
+                "reasons": [
+                  "current_need_has_no_action",
+                  "no_target_match"
+                ],
+                "score": 0
+              },
+              {
+                "strategy_id": "concrete_step",
+                "version": "course-2.0",
+                "eligible": false,
+                "reasons": [
+                  "current_need_has_no_action"
+                ],
+                "score": 5
+              },
+              {
+                "strategy_id": "exam_steadying",
+                "version": "course-2.0",
+                "eligible": false,
+                "reasons": [
+                  "current_need_has_no_action"
+                ],
+                "score": 2
+              },
+              {
+                "strategy_id": "expectation_boundary",
+                "version": "course-2.0",
+                "eligible": false,
+                "reasons": [
+                  "current_need_has_no_action",
+                  "no_target_match"
+                ],
+                "score": 0
+              },
+              {
+                "strategy_id": "kind_self_talk",
+                "version": "course-2.0",
+                "eligible": false,
+                "reasons": [
+                  "current_need_has_no_action",
+                  "no_target_match"
+                ],
+                "score": 0
+              },
+              {
+                "strategy_id": "safe_communication",
+                "version": "course-2.0",
+                "eligible": false,
+                "reasons": [
+                  "current_need_has_no_action",
+                  "missing_required_context",
+                  "no_target_match"
+                ],
+                "score": 0
+              },
+              {
+                "strategy_id": "safe_support",
+                "version": "course-2.0",
+                "eligible": false,
+                "reasons": [
+                  "current_need_has_no_action"
+                ],
+                "score": 2
+              },
+              {
+                "strategy_id": "values_exploration",
+                "version": "course-2.0",
+                "eligible": false,
+                "reasons": [
+                  "current_need_has_no_action",
+                  "no_target_match"
+                ],
+                "score": 0
+              },
+              {
+                "strategy_id": "worry_parking",
+                "version": "course-2.0",
+                "eligible": false,
+                "reasons": [
+                  "current_need_has_no_action",
+                  "missing_required_context"
+                ],
+                "score": 3
+              }
+            ]
+          },
+          "critic_reviews": []
+        },
+        "outputs": [
+          {
+            "output_id": "93cd267eee3448a0b01cade56409e14e",
+            "session_id": "lin-evening-1",
+            "turn_id": 4,
+            "generation": 4,
+            "type": "text",
+            "text": "好，我就在这儿陪着你，先不问了。",
+            "emoji": "😌",
+            "plan": null,
+            "purpose": "quiet",
+            "offer_id": null,
+            "followup_id": null,
+            "template_version": null,
+            "support": null,
+            "status": "completed",
+            "created_at": "2026-12-02T12:45:07.357113+00:00",
+            "updated_at": "2026-12-02T12:45:07.369185+00:00"
+          }
+        ],
+        "events": [
+          {
+            "schema_version": 2,
+            "event_id": "aa1bff2673d746b699e1648ef1bfe265",
+            "idempotency_key": "lin-evening-1:4::boundary_requested:preferences",
+            "user_key": "lin",
+            "session_id": "lin-evening-1",
+            "turn_id": 4,
+            "output_id": null,
+            "offer_id": null,
+            "support_plan_id": null,
+            "event_type": "boundary_requested",
+            "origin": "user_explicit",
+            "payload": {
+              "text": "Default to listen-only mode. Stop asking. I'm tired.",
+              "target": "companionship_preferences",
+              "attribution": "unattributed",
+              "valence": "unknown",
+              "action_id": null,
+              "scope": "persistent",
+              "detail": "{\"listen_only_default\":true}",
+              "support": null
+            },
+            "evidence": [
+              {
+                "kind": "user_turn",
+                "id": 4,
+                "claim": "当前用户明确表达",
+                "quote": "Default to listen-only mode. Stop asking. I'm tired."
+              }
+            ],
+            "occurred_at": "2026-12-02T12:45:07.322631Z",
+            "recorded_at": "2026-12-02T12:45:07.322631Z"
+          },
+          {
+            "schema_version": 2,
+            "event_id": "8c0ee6a81f6c48c6942b6f1969c47150",
+            "idempotency_key": "lin-evening-1:4::boundary_requested:",
+            "user_key": "lin",
+            "session_id": "lin-evening-1",
+            "turn_id": 4,
+            "output_id": null,
+            "offer_id": null,
+            "support_plan_id": null,
+            "event_type": "boundary_requested",
+            "origin": "user_explicit",
+            "payload": {
+              "text": "Default to listen-only mode. Stop asking. I'm tired.",
+              "target": "current_topic",
+              "attribution": "unattributed",
+              "valence": "unknown",
+              "action_id": null,
+              "scope": "session",
+              "detail": null,
+              "support": null
+            },
+            "evidence": [
+              {
+                "kind": "user_turn",
+                "id": 4,
+                "claim": "当前用户明确表达",
+                "quote": "Default to listen-only mode. Stop asking. I'm tired."
+              }
+            ],
+            "occurred_at": "2026-12-02T12:45:07.323142Z",
+            "recorded_at": "2026-12-02T12:45:07.323142Z"
+          },
+          {
+            "schema_version": 2,
+            "event_id": "ca9b5ceeaadf49b98eabbc177d2dd5c4",
+            "idempotency_key": "lin-evening-1:4:93cd267eee3448a0b01cade56409e14e:playback_started:",
+            "user_key": "lin",
+            "session_id": "lin-evening-1",
+            "turn_id": 4,
+            "output_id": "93cd267eee3448a0b01cade56409e14e",
+            "offer_id": null,
+            "support_plan_id": null,
+            "event_type": "playback_started",
+            "origin": "server_playback",
+            "payload": {
+              "text": null,
+              "target": null,
+              "attribution": "execution",
+              "valence": "unknown",
+              "action_id": null,
+              "scope": null,
+              "detail": null,
+              "support": null
+            },
+            "evidence": [],
+            "occurred_at": "2026-12-02T12:45:07.367188Z",
+            "recorded_at": "2026-12-02T12:45:07.367188Z"
+          },
+          {
+            "schema_version": 2,
+            "event_id": "17241b87de8e46e2acba7748f6005cb0",
+            "idempotency_key": "lin-evening-1:4:93cd267eee3448a0b01cade56409e14e:playback_completed:",
+            "user_key": "lin",
+            "session_id": "lin-evening-1",
+            "turn_id": 4,
+            "output_id": "93cd267eee3448a0b01cade56409e14e",
+            "offer_id": null,
+            "support_plan_id": null,
+            "event_type": "playback_completed",
+            "origin": "server_playback",
+            "payload": {
+              "text": null,
+              "target": null,
+              "attribution": "execution",
+              "valence": "unknown",
+              "action_id": null,
+              "scope": null,
+              "detail": null,
+              "support": null
+            },
+            "evidence": [],
+            "occurred_at": "2026-12-02T12:45:07.369185Z",
+            "recorded_at": "2026-12-02T12:45:07.369185Z"
+          },
+          {
+            "schema_version": 2,
+            "event_id": "ffedc2090f4f45fba9049b41d500453c",
+            "idempotency_key": "lin-evening-1:4::session_ended:",
+            "user_key": "lin",
+            "session_id": "lin-evening-1",
+            "turn_id": 4,
+            "output_id": null,
+            "offer_id": null,
+            "support_plan_id": null,
+            "event_type": "session_ended",
+            "origin": "deterministic_rule",
+            "payload": {
+              "text": null,
+              "target": null,
+              "attribution": "unattributed",
+              "valence": "unknown",
+              "action_id": null,
+              "scope": null,
+              "detail": null,
+              "support": null
+            },
+            "evidence": [],
+            "occurred_at": "2026-12-02T12:45:07.561840Z",
+            "recorded_at": "2026-12-02T12:45:07.561840Z"
+          }
+        ]
+      }
+    ]
+  },
+  "evening_2": {
+    "session": {
+      "session_id": "lin-evening-2",
+      "user_key": "lin",
+      "lifecycle": "active",
+      "stage": "permission",
+      "mode": "normal",
+      "state_revision": 5,
+      "topic_revision": 0,
+      "policy_revision": 0,
+      "support_plan_version": 1,
+      "active_support_plan_id": "96e7af6f2cb04e1a97421f6150eb029c",
+      "generation": 3,
+      "latest_turn_id": 7,
+      "user_turns": 2,
+      "last_reasoner_user_index": 2,
+      "applied_snapshot_version": 0,
+      "pending_offer": {
+        "offer_id": "67d119aedffc4c36b77e441e504ab580",
+        "kind": "action",
+        "target_id": null,
+        "topic_revision": 0,
+        "offered_turn_id": 7,
+        "offered_user_index": 2,
+        "active": true,
+        "status": "awaiting_consent",
+        "accepted_at": null,
+        "accepted_user_index": null
+      },
+      "action_id": null,
+      "card_in_use": null,
+      "action_turns": 0,
+      "cards_used": {},
+      "cards_refused": [],
+      "exercises_refused": [],
+      "permission_asked_topic": 0,
+      "rest_reminded": false,
+      "active_plan_id": null,
+      "resume_script_id": null,
+      "resume_index": 0,
+      "crisis_turns": 0,
+      "closing_turns": 0,
+      "started_at": "2026-12-02T12:45:07.582954Z",
+      "started_mono": 169836.5
+    },
+    "preferences": {
+      "listen_only_default": true,
+      "max_questions_per_turn": null
+    },
+    "turns": [
+      {
+        "turn_id": 5,
+        "role": "control",
+        "input_kind": "wake",
+        "text": "",
+        "signals": {
+          "emotion": null,
+          "events": [],
+          "received_at": "2026-12-02T12:45:07.583954Z"
+        },
+        "stage": "opening",
+        "mode": "normal",
+        "card": null,
+        "risk_level": "none",
+        "created_at": "2026-12-02T12:45:07.584882+00:00",
+        "emotions": [],
+        "active_boundaries": [],
+        "policy_frame": {
+          "effective_support_plan_id": null,
+          "effective_support_plan_version": null,
+          "objective": "listen",
+          "response_guidance": [],
+          "avoid": [],
+          "open_question": null,
+          "active_boundaries": [],
+          "allowed_action_ids": [],
+          "memory_projection": {
+            "boundaries": [],
+            "items": [
+              {
+                "kind": "fact_preference",
+                "key": "nickname",
+                "value": "Lin",
+                "epistemic_status": "stated",
+                "source_refs": [
+                  {
+                    "kind": "user_turn",
+                    "id": 3,
+                    "claim": "当前用户明确表达",
+                    "quote": "Just listen. No study tips. Call me Lin, not Maya."
+                  }
+                ],
+                "event_time": null,
+                "scope": "persistent",
+                "scope_ref": null,
+                "valid_from": "2026-12-02T12:45:07.272771Z",
+                "expires_at": null,
+                "supersedes_id": "7a6544d5b79a45d9b6216ff4650b6969",
+                "expected_version": null,
+                "sensitivity": "ordinary",
+                "mention_policy": "allowed",
+                "importance": 5,
+                "boundary_rule": null,
+                "target": null,
+                "support": null,
+                "feedback_valence": "unknown",
+                "schema_version": 2,
+                "memory_id": "8b22e7b0fd8c4550bb6ac0ea7fa71bec",
+                "user_key": "lin",
+                "recorded_at": "2026-12-02T12:45:07.273770Z",
+                "status": "active",
+                "version": 2,
+                "source_cursor": 3
+              }
+            ],
+            "memory_revision": 5,
+            "boundary_revision": 2,
+            "estimated_tokens": 182
+          },
+          "selection_reason": "no_plan",
+          "checked_through_user_index": 0,
+          "support": null,
+          "emotions": []
+        },
+        "deliberation": {
+          "jobs": [],
+          "plans": [],
+          "strategy_selection": null,
+          "critic_reviews": []
+        },
+        "outputs": [
+          {
+            "output_id": "c54f8b346a0040b5af625bd4fb574434",
+            "session_id": "lin-evening-2",
+            "turn_id": 5,
+            "generation": 1,
+            "type": "text",
+            "text": "Lin，我在呢，今天有什么想聊的？",
+            "emoji": "🙂",
+            "plan": null,
+            "purpose": "opening",
+            "offer_id": null,
+            "followup_id": null,
+            "template_version": null,
+            "support": null,
+            "status": "completed",
+            "created_at": "2026-12-02T12:45:07.590042+00:00",
+            "updated_at": "2026-12-02T12:45:07.594045+00:00"
+          }
+        ],
+        "events": [
+          {
+            "schema_version": 2,
+            "event_id": "a64a6cb635ed4dbbb1085cb027570d3e",
+            "idempotency_key": "lin-evening-2:5:c54f8b346a0040b5af625bd4fb574434:playback_started:",
+            "user_key": "lin",
+            "session_id": "lin-evening-2",
+            "turn_id": 5,
+            "output_id": "c54f8b346a0040b5af625bd4fb574434",
+            "offer_id": null,
+            "support_plan_id": null,
+            "event_type": "playback_started",
+            "origin": "server_playback",
+            "payload": {
+              "text": null,
+              "target": null,
+              "attribution": "execution",
+              "valence": "unknown",
+              "action_id": null,
+              "scope": null,
+              "detail": null,
+              "support": null
+            },
+            "evidence": [],
+            "occurred_at": "2026-12-02T12:45:07.591043Z",
+            "recorded_at": "2026-12-02T12:45:07.591043Z"
+          },
+          {
+            "schema_version": 2,
+            "event_id": "4922a18dc6644bcc99372a610d63c903",
+            "idempotency_key": "lin-evening-2:5:c54f8b346a0040b5af625bd4fb574434:playback_completed:",
+            "user_key": "lin",
+            "session_id": "lin-evening-2",
+            "turn_id": 5,
+            "output_id": "c54f8b346a0040b5af625bd4fb574434",
+            "offer_id": null,
+            "support_plan_id": null,
+            "event_type": "playback_completed",
+            "origin": "server_playback",
+            "payload": {
+              "text": null,
+              "target": null,
+              "attribution": "execution",
+              "valence": "unknown",
+              "action_id": null,
+              "scope": null,
+              "detail": null,
+              "support": null
+            },
+            "evidence": [],
+            "occurred_at": "2026-12-02T12:45:07.593041Z",
+            "recorded_at": "2026-12-02T12:45:07.593041Z"
+          }
+        ]
+      },
+      {
+        "turn_id": 6,
+        "role": "user",
+        "input_kind": "user",
+        "text": "I'm still worried about the exam tomorrow.",
+        "signals": {
+          "emotion": null,
+          "events": [],
+          "received_at": "2026-12-02T12:45:07.595042Z"
+        },
+        "stage": "explore",
+        "mode": "normal",
+        "card": null,
+        "risk_level": "none",
+        "created_at": "2026-12-02T12:45:07.595042+00:00",
+        "emotions": [
+          {
+            "emotion": "worry",
+            "subject": "self",
+            "polarity": "affirmed",
+            "time": "current",
+            "basis": "self_report",
+            "quote": "I'm still worried about the exam tomorrow",
+            "evidence": [
+              {
+                "kind": "user_turn",
+                "id": 6,
+                "claim": "当前语境情绪解析",
+                "quote": "I'm still worried about the exam tomorrow."
+              }
+            ]
+          }
+        ],
+        "active_boundaries": [],
+        "policy_frame": {
+          "effective_support_plan_id": null,
+          "effective_support_plan_version": null,
+          "objective": "listen",
+          "response_guidance": [],
+          "avoid": [],
+          "open_question": null,
+          "active_boundaries": [],
+          "allowed_action_ids": [],
+          "memory_projection": {
+            "boundaries": [],
+            "items": [
+              {
+                "kind": "fact_preference",
+                "key": "nickname",
+                "value": "Lin",
+                "epistemic_status": "stated",
+                "source_refs": [
+                  {
+                    "kind": "user_turn",
+                    "id": 3,
+                    "claim": "当前用户明确表达",
+                    "quote": "Just listen. No study tips. Call me Lin, not Maya."
+                  }
+                ],
+                "event_time": null,
+                "scope": "persistent",
+                "scope_ref": null,
+                "valid_from": "2026-12-02T12:45:07.272771Z",
+                "expires_at": null,
+                "supersedes_id": "7a6544d5b79a45d9b6216ff4650b6969",
+                "expected_version": null,
+                "sensitivity": "ordinary",
+                "mention_policy": "allowed",
+                "importance": 5,
+                "boundary_rule": null,
+                "target": null,
+                "support": null,
+                "feedback_valence": "unknown",
+                "schema_version": 2,
+                "memory_id": "8b22e7b0fd8c4550bb6ac0ea7fa71bec",
+                "user_key": "lin",
+                "recorded_at": "2026-12-02T12:45:07.273770Z",
+                "status": "active",
+                "version": 2,
+                "source_cursor": 3
+              }
+            ],
+            "memory_revision": 5,
+            "boundary_revision": 2,
+            "estimated_tokens": 182
+          },
+          "selection_reason": "no_plan",
+          "checked_through_user_index": 0,
+          "support": null,
+          "emotions": [
+            {
+              "emotion": "worry",
+              "subject": "self",
+              "polarity": "affirmed",
+              "time": "current",
+              "basis": "self_report",
+              "quote": "I'm still worried about the exam tomorrow",
+              "evidence": [
+                {
+                  "kind": "user_turn",
+                  "id": 6,
+                  "claim": "当前语境情绪解析",
+                  "quote": "I'm still worried about the exam tomorrow."
+                }
+              ]
+            }
+          ]
+        },
+        "deliberation": {
+          "jobs": [],
+          "plans": [],
+          "strategy_selection": null,
+          "critic_reviews": []
+        },
+        "outputs": [
+          {
+            "output_id": "c09feea810f4413fb2c35a5f682a724d",
+            "session_id": "lin-evening-2",
+            "turn_id": 6,
+            "generation": 2,
+            "type": "text",
+            "text": "Welcome back,",
+            "emoji": "😌",
+            "plan": null,
+            "purpose": "reply",
+            "offer_id": null,
+            "followup_id": null,
+            "template_version": null,
+            "support": null,
+            "status": "completed",
+            "created_at": "2026-12-02T12:45:07.601873+00:00",
+            "updated_at": "2026-12-02T12:45:07.605882+00:00"
+          },
+          {
+            "output_id": "4144e8b84078413ca5f007d84811ad79",
+            "session_id": "lin-evening-2",
+            "turn_id": 6,
+            "generation": 2,
+            "type": "text",
+            "text": "Lin. Take your time tonight.",
+            "emoji": "😌",
+            "plan": null,
+            "purpose": "reply",
+            "offer_id": null,
+            "followup_id": null,
+            "template_version": null,
+            "support": null,
+            "status": "completed",
+            "created_at": "2026-12-02T12:45:07.606885+00:00",
+            "updated_at": "2026-12-02T12:45:07.610895+00:00"
+          }
+        ],
+        "events": [
+          {
+            "schema_version": 2,
+            "event_id": "12b4d9cc712243deb7c76fd260e65a89",
+            "idempotency_key": "lin-evening-2:6:c09feea810f4413fb2c35a5f682a724d:playback_started:",
+            "user_key": "lin",
+            "session_id": "lin-evening-2",
+            "turn_id": 6,
+            "output_id": "c09feea810f4413fb2c35a5f682a724d",
+            "offer_id": null,
+            "support_plan_id": null,
+            "event_type": "playback_started",
+            "origin": "server_playback",
+            "payload": {
+              "text": null,
+              "target": null,
+              "attribution": "execution",
+              "valence": "unknown",
+              "action_id": null,
+              "scope": null,
+              "detail": null,
+              "support": null
+            },
+            "evidence": [],
+            "occurred_at": "2026-12-02T12:45:07.603884Z",
+            "recorded_at": "2026-12-02T12:45:07.603884Z"
+          },
+          {
+            "schema_version": 2,
+            "event_id": "b631dbf9dbf948b38abda3c1952a833a",
+            "idempotency_key": "lin-evening-2:6:c09feea810f4413fb2c35a5f682a724d:playback_completed:",
+            "user_key": "lin",
+            "session_id": "lin-evening-2",
+            "turn_id": 6,
+            "output_id": "c09feea810f4413fb2c35a5f682a724d",
+            "offer_id": null,
+            "support_plan_id": null,
+            "event_type": "playback_completed",
+            "origin": "server_playback",
+            "payload": {
+              "text": null,
+              "target": null,
+              "attribution": "execution",
+              "valence": "unknown",
+              "action_id": null,
+              "scope": null,
+              "detail": null,
+              "support": null
+            },
+            "evidence": [],
+            "occurred_at": "2026-12-02T12:45:07.605882Z",
+            "recorded_at": "2026-12-02T12:45:07.605882Z"
+          },
+          {
+            "schema_version": 2,
+            "event_id": "10d012d4b9414acba714d95071f72687",
+            "idempotency_key": "lin-evening-2:6:4144e8b84078413ca5f007d84811ad79:playback_started:",
+            "user_key": "lin",
+            "session_id": "lin-evening-2",
+            "turn_id": 6,
+            "output_id": "4144e8b84078413ca5f007d84811ad79",
+            "offer_id": null,
+            "support_plan_id": null,
+            "event_type": "playback_started",
+            "origin": "server_playback",
+            "payload": {
+              "text": null,
+              "target": null,
+              "attribution": "execution",
+              "valence": "unknown",
+              "action_id": null,
+              "scope": null,
+              "detail": null,
+              "support": null
+            },
+            "evidence": [],
+            "occurred_at": "2026-12-02T12:45:07.608896Z",
+            "recorded_at": "2026-12-02T12:45:07.608896Z"
+          },
+          {
+            "schema_version": 2,
+            "event_id": "68ce77d16b1442cda5ce8a66dadd7dfe",
+            "idempotency_key": "lin-evening-2:6:4144e8b84078413ca5f007d84811ad79:playback_completed:",
+            "user_key": "lin",
+            "session_id": "lin-evening-2",
+            "turn_id": 6,
+            "output_id": "4144e8b84078413ca5f007d84811ad79",
+            "offer_id": null,
+            "support_plan_id": null,
+            "event_type": "playback_completed",
+            "origin": "server_playback",
+            "payload": {
+              "text": null,
+              "target": null,
+              "attribution": "execution",
+              "valence": "unknown",
+              "action_id": null,
+              "scope": null,
+              "detail": null,
+              "support": null
+            },
+            "evidence": [],
+            "occurred_at": "2026-12-02T12:45:07.610895Z",
+            "recorded_at": "2026-12-02T12:45:07.610895Z"
+          }
+        ]
+      },
+      {
+        "turn_id": 7,
+        "role": "user",
+        "input_kind": "user",
+        "text": "What should I do? Any advice?",
+        "signals": {
+          "emotion": null,
+          "events": [],
+          "received_at": "2026-12-02T12:45:07.613214Z"
+        },
+        "stage": "permission",
+        "mode": "normal",
+        "card": null,
+        "risk_level": "none",
+        "created_at": "2026-12-02T12:45:07.613828+00:00",
+        "emotions": [],
+        "active_boundaries": [],
+        "policy_frame": {
+          "effective_support_plan_id": null,
+          "effective_support_plan_version": null,
+          "objective": "listen",
+          "response_guidance": [],
+          "avoid": [],
+          "open_question": null,
+          "active_boundaries": [],
+          "allowed_action_ids": [],
+          "memory_projection": {
+            "boundaries": [],
+            "items": [
+              {
+                "kind": "fact_preference",
+                "key": "nickname",
+                "value": "Lin",
+                "epistemic_status": "stated",
+                "source_refs": [
+                  {
+                    "kind": "user_turn",
+                    "id": 3,
+                    "claim": "当前用户明确表达",
+                    "quote": "Just listen. No study tips. Call me Lin, not Maya."
+                  }
+                ],
+                "event_time": null,
+                "scope": "persistent",
+                "scope_ref": null,
+                "valid_from": "2026-12-02T12:45:07.272771Z",
+                "expires_at": null,
+                "supersedes_id": "7a6544d5b79a45d9b6216ff4650b6969",
+                "expected_version": null,
+                "sensitivity": "ordinary",
+                "mention_policy": "allowed",
+                "importance": 5,
+                "boundary_rule": null,
+                "target": null,
+                "support": null,
+                "feedback_valence": "unknown",
+                "schema_version": 2,
+                "memory_id": "8b22e7b0fd8c4550bb6ac0ea7fa71bec",
+                "user_key": "lin",
+                "recorded_at": "2026-12-02T12:45:07.273770Z",
+                "status": "active",
+                "version": 2,
+                "source_cursor": 3
+              }
+            ],
+            "memory_revision": 5,
+            "boundary_revision": 2,
+            "estimated_tokens": 182
+          },
+          "selection_reason": "no_plan",
+          "checked_through_user_index": 0,
+          "support": null,
+          "emotions": []
+        },
+        "deliberation": {
+          "jobs": [
+            {
+              "job_id": "37f2b8b4faad40be866a4eee1f713b81",
+              "kind": "deliberation",
+              "status": "completed",
+              "source_turn_id": 7,
+              "triggers": [
+                "ask_for_help"
+              ],
+              "queued_at": "2026-12-02T12:45:07.620170+00:00",
+              "started_at": "2026-12-02T12:45:07.624028+00:00",
+              "finished_at": "2026-12-02T12:45:07.744912+00:00",
+              "result": {
+                "plan": "accepted",
+                "memory": [],
+                "summary": "not_produced",
+                "consolidation_review": null,
+                "budget": {
+                  "calls": 3,
+                  "accounted_output_tokens": 2150,
+                  "accounted_total_tokens": 11960,
+                  "schema_repairs": 0
+                }
+              },
+              "error": null
+            }
+          ],
+          "plans": [
+            {
+              "objective": "listen",
+              "understanding": "先理解当前感受，尊重边界。",
+              "evidence": [
+                {
+                  "kind": "user_turn",
+                  "id": 7,
+                  "claim": "合成用户表达",
+                  "quote": "What should I do? Any advice?"
+                }
+              ],
+              "response_guidance": [
+                "承接当前感受，不重复被拒绝的建议。"
+              ],
+              "open_question": null,
+              "candidate_actions": [],
+              "avoid": [],
+              "observation_targets": [],
+              "schema_version": 2,
+              "plan_id": "96e7af6f2cb04e1a97421f6150eb029c",
+              "version": 1,
+              "candidate_version": 1,
+              "user_key": "lin",
+              "session_id": "lin-evening-2",
+              "topic_revision": 0,
+              "source_turn_id": 7,
+              "source_user_index": 2,
+              "checked_through_user_index": 2,
+              "policy_revision": 0,
+              "base_plan_version": 0,
+              "boundary_revision": 2,
+              "memory_dependency_versions": [],
+              "created_at": "2026-12-02T12:45:07.620170Z",
+              "valid_until": "2026-12-02T12:47:07.620170Z",
+              "max_user_turn_delta": 4,
+              "review_status": "fast_path_non_action",
+              "review_run_id": null,
+              "status": "active",
+              "strategy_selection": {
+                "catalog_version": "course-2.0",
+                "selected_ids": [],
+                "decisions": [
+                  {
+                    "strategy_id": "comparison_reframe",
+                    "version": "course-2.0",
+                    "eligible": false,
+                    "reasons": [
+                      "current_need_has_no_action",
+                      "no_target_match"
+                    ],
+                    "score": 0
+                  },
+                  {
+                    "strategy_id": "concrete_step",
+                    "version": "course-2.0",
+                    "eligible": false,
+                    "reasons": [
+                      "current_need_has_no_action"
+                    ],
+                    "score": 5
+                  },
+                  {
+                    "strategy_id": "exam_steadying",
+                    "version": "course-2.0",
+                    "eligible": false,
+                    "reasons": [
+                      "current_need_has_no_action"
+                    ],
+                    "score": 2
+                  },
+                  {
+                    "strategy_id": "expectation_boundary",
+                    "version": "course-2.0",
+                    "eligible": false,
+                    "reasons": [
+                      "current_need_has_no_action",
+                      "no_target_match"
+                    ],
+                    "score": 0
+                  },
+                  {
+                    "strategy_id": "kind_self_talk",
+                    "version": "course-2.0",
+                    "eligible": false,
+                    "reasons": [
+                      "current_need_has_no_action",
+                      "no_target_match"
+                    ],
+                    "score": 0
+                  },
+                  {
+                    "strategy_id": "safe_communication",
+                    "version": "course-2.0",
+                    "eligible": false,
+                    "reasons": [
+                      "current_need_has_no_action",
+                      "missing_required_context",
+                      "no_target_match"
+                    ],
+                    "score": 0
+                  },
+                  {
+                    "strategy_id": "safe_support",
+                    "version": "course-2.0",
+                    "eligible": false,
+                    "reasons": [
+                      "current_need_has_no_action"
+                    ],
+                    "score": 2
+                  },
+                  {
+                    "strategy_id": "values_exploration",
+                    "version": "course-2.0",
+                    "eligible": false,
+                    "reasons": [
+                      "current_need_has_no_action",
+                      "no_target_match"
+                    ],
+                    "score": 0
+                  },
+                  {
+                    "strategy_id": "worry_parking",
+                    "version": "course-2.0",
+                    "eligible": false,
+                    "reasons": [
+                      "current_need_has_no_action",
+                      "missing_required_context"
+                    ],
+                    "score": 3
+                  }
+                ]
+              }
+            }
+          ],
+          "strategy_selection": {
+            "catalog_version": "course-2.0",
+            "selected_ids": [],
+            "decisions": [
+              {
+                "strategy_id": "comparison_reframe",
+                "version": "course-2.0",
+                "eligible": false,
+                "reasons": [
+                  "current_need_has_no_action",
+                  "no_target_match"
+                ],
+                "score": 0
+              },
+              {
+                "strategy_id": "concrete_step",
+                "version": "course-2.0",
+                "eligible": false,
+                "reasons": [
+                  "current_need_has_no_action"
+                ],
+                "score": 5
+              },
+              {
+                "strategy_id": "exam_steadying",
+                "version": "course-2.0",
+                "eligible": false,
+                "reasons": [
+                  "current_need_has_no_action"
+                ],
+                "score": 2
+              },
+              {
+                "strategy_id": "expectation_boundary",
+                "version": "course-2.0",
+                "eligible": false,
+                "reasons": [
+                  "current_need_has_no_action",
+                  "no_target_match"
+                ],
+                "score": 0
+              },
+              {
+                "strategy_id": "kind_self_talk",
+                "version": "course-2.0",
+                "eligible": false,
+                "reasons": [
+                  "current_need_has_no_action",
+                  "no_target_match"
+                ],
+                "score": 0
+              },
+              {
+                "strategy_id": "safe_communication",
+                "version": "course-2.0",
+                "eligible": false,
+                "reasons": [
+                  "current_need_has_no_action",
+                  "missing_required_context",
+                  "no_target_match"
+                ],
+                "score": 0
+              },
+              {
+                "strategy_id": "safe_support",
+                "version": "course-2.0",
+                "eligible": false,
+                "reasons": [
+                  "current_need_has_no_action"
+                ],
+                "score": 2
+              },
+              {
+                "strategy_id": "values_exploration",
+                "version": "course-2.0",
+                "eligible": false,
+                "reasons": [
+                  "current_need_has_no_action",
+                  "no_target_match"
+                ],
+                "score": 0
+              },
+              {
+                "strategy_id": "worry_parking",
+                "version": "course-2.0",
+                "eligible": false,
+                "reasons": [
+                  "current_need_has_no_action",
+                  "missing_required_context"
+                ],
+                "score": 3
+              }
+            ]
+          },
+          "critic_reviews": []
+        },
+        "outputs": [
+          {
+            "output_id": "84a63070f58447d6a69b1ca591a177ec",
+            "session_id": "lin-evening-2",
+            "turn_id": 7,
+            "generation": 3,
+            "type": "text",
+            "text": "愿意先挑眼下一小处一起看看吗？不想找办法也没关系。",
+            "emoji": "🤔",
+            "plan": null,
+            "purpose": "action_offer",
+            "offer_id": "67d119aedffc4c36b77e441e504ab580",
+            "followup_id": null,
+            "template_version": null,
+            "support": null,
+            "status": "completed",
+            "created_at": "2026-12-02T12:45:07.621510+00:00",
+            "updated_at": "2026-12-02T12:45:07.647392+00:00"
+          }
+        ],
+        "events": [
+          {
+            "schema_version": 2,
+            "event_id": "f3266706f7c94f1b846f326d3c024f6c",
+            "idempotency_key": "lin-evening-2:7:84a63070f58447d6a69b1ca591a177ec:playback_started:",
+            "user_key": "lin",
+            "session_id": "lin-evening-2",
+            "turn_id": 7,
+            "output_id": "84a63070f58447d6a69b1ca591a177ec",
+            "offer_id": "67d119aedffc4c36b77e441e504ab580",
+            "support_plan_id": null,
+            "event_type": "playback_started",
+            "origin": "server_playback",
+            "payload": {
+              "text": null,
+              "target": null,
+              "attribution": "execution",
+              "valence": "unknown",
+              "action_id": null,
+              "scope": null,
+              "detail": null,
+              "support": null
+            },
+            "evidence": [],
+            "occurred_at": "2026-12-02T12:45:07.625035Z",
+            "recorded_at": "2026-12-02T12:45:07.625035Z"
+          },
+          {
+            "schema_version": 2,
+            "event_id": "3073d1dac5d64bc2b8732a0ee085d368",
+            "idempotency_key": "lin-evening-2:7:84a63070f58447d6a69b1ca591a177ec:playback_completed:",
+            "user_key": "lin",
+            "session_id": "lin-evening-2",
+            "turn_id": 7,
+            "output_id": "84a63070f58447d6a69b1ca591a177ec",
+            "offer_id": "67d119aedffc4c36b77e441e504ab580",
+            "support_plan_id": null,
+            "event_type": "playback_completed",
+            "origin": "server_playback",
+            "payload": {
+              "text": null,
+              "target": null,
+              "attribution": "execution",
+              "valence": "unknown",
+              "action_id": null,
+              "scope": null,
+              "detail": null,
+              "support": null
+            },
+            "evidence": [],
+            "occurred_at": "2026-12-02T12:45:07.647392Z",
+            "recorded_at": "2026-12-02T12:45:07.647392Z"
+          }
+        ]
+      }
+    ]
+  }
+}

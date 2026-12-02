@@ -1,5 +1,6 @@
 """Session orchestration. Model and playback I/O never owns dialogue state."""
 
+import json
 import logging
 import sqlite3
 import threading
@@ -15,6 +16,7 @@ from typing import Protocol
 from zoneinfo import ZoneInfo
 
 from companion.llm.client import LLMClient
+from companion.memory.service import _UNSET
 from companion.store import Store
 
 from .config import Config
@@ -356,6 +358,7 @@ class CompanionCore:
                                 else None,
                             }
                         )
+                    prefs = self.cognition.memory.get_companionship_preferences(state.user_key)
                     result = self.machine.apply_rules(
                         state,
                         text,
@@ -363,6 +366,7 @@ class CompanionCore:
                         runtime.snapshot,
                         allowed_exercise_ids=exercise_ids,
                         exercise_conditions_current=exercise_conditions_current,
+                        listen_only_default=bool(prefs["listen_only_default"]),
                     )
                     directive, triggers = (
                         result.directive,
@@ -417,6 +421,7 @@ class CompanionCore:
                         triggers += ("emotion",)
                     if (
                         not directive
+                        and not prefs["listen_only_default"]
                         and runtime.snapshot.offer_exercise
                         and runtime.snapshot.preferred_exercise in exercise_ids
                         and runtime.snapshot.preferred_exercise not in state.exercises_refused
@@ -910,6 +915,7 @@ class CompanionCore:
                     >= self.config.settings.timing.rest_reminder_s
                 ):
                     limit = max(1, limit - 1)
+                prefs = self.get_preferences(state.user_key)
                 for sentence, emoji in self.talker.run(
                     context,
                     history,
@@ -918,6 +924,7 @@ class CompanionCore:
                     violations,
                     step=state.action_turns + 1,
                     sentence_limit=limit,
+                    max_questions_per_turn=prefs["max_questions_per_turn"],
                 ):
                     if not self._gate(runtime, context):
                         return
@@ -1215,6 +1222,198 @@ class CompanionCore:
             self._invalidate_user_plans(user_key)
         self.reasoner.cancel_user(user_key, reason="memory_deleted")
         return deleted
+
+    def get_preferences(self, user_key: str) -> dict[str, bool | int | None]:
+        with self.user_lock(user_key):
+            return self.cognition.memory.get_companionship_preferences(user_key)
+
+    def set_preferences(
+        self,
+        user_key: str,
+        *,
+        listen_only_default: bool | None = None,
+        max_questions_per_turn: int | None = _UNSET,
+    ) -> dict[str, bool | int | None]:
+        changed = False
+        with self.user_lock(user_key):
+            if user_key in self.purging:
+                raise RuntimeError("User is being purged")
+            before = self.cognition.memory.get_companionship_preferences(user_key)
+            updated = self.cognition.memory.set_companionship_preferences(
+                user_key,
+                listen_only_default=listen_only_default,
+                max_questions_per_turn=max_questions_per_turn,
+            )
+            changed = updated != before
+            if changed:
+                self._invalidate_user_plans(user_key)
+                for rt in list(self.sessions.values()):
+                    if rt.state.user_key != user_key:
+                        continue
+                    with rt.lock:
+                        if (
+                            rt.state.lifecycle == "active"
+                            and updated["listen_only_default"]
+                            and rt.state.pending_offer is not None
+                        ):
+                            rt.state.pending_offer = None
+                            if rt.state.stage in (Stage.permission, Stage.action):
+                                self.machine.move(rt.state, Stage.explore)
+                            self.store.save_state(rt.state)
+        if changed:
+            self.reasoner.cancel_user(user_key, reason="preferences_updated")
+        return updated
+
+    def export_session_trace(self, session_id: str, user_key: str) -> dict | None:
+        if not session_id or not user_key:
+            return None
+        rt = self.sessions.get(session_id)
+        with self.user_lock(user_key):
+            if rt is not None:
+                with rt.lock:
+                    if rt.state.user_key != user_key:
+                        return None
+                    session_data = rt.state.model_dump(mode="json")
+            else:
+                rows = self.store.query(
+                    "SELECT state, lifecycle, ended_at, end_reason, final_turn_id, summary "
+                    "FROM sessions WHERE session_id=? AND user_key=?",
+                    (session_id, user_key),
+                )
+                if not rows:
+                    return None
+                row = rows[0]
+                session_data = json.loads(row["state"])
+                session_data["lifecycle"] = row["lifecycle"]
+                for extra_field in ("ended_at", "end_reason", "final_turn_id", "summary"):
+                    if row[extra_field] is not None:
+                        session_data[extra_field] = row[extra_field]
+            preferences = self.cognition.memory.get_companionship_preferences(user_key)
+            turn_rows = self.store.query(
+                "SELECT id, role, input_kind, text, signals, stage, mode, card, risk_level, created_at "
+                "FROM turns WHERE session_id=? AND user_key=? ORDER BY id ASC",
+                (session_id, user_key),
+            )
+            policy_by_turn = {
+                row["turn_id"]: json.loads(row["data"])
+                for row in self.store.query(
+                    "SELECT turn_id, data FROM turn_policies WHERE session_id=? ORDER BY turn_id ASC",
+                    (session_id,),
+                )
+            }
+            outputs_by_turn: dict[int, list[dict]] = {}
+            for row in self.store.query(
+                "SELECT turn_id, data, status, created_at, updated_at "
+                "FROM outputs WHERE session_id=? ORDER BY created_at ASC, rowid ASC",
+                (session_id,),
+            ):
+                item = json.loads(row["data"])
+                item["status"] = row["status"]
+                item["created_at"] = row["created_at"]
+                item["updated_at"] = row["updated_at"]
+                outputs_by_turn.setdefault(row["turn_id"], []).append(item)
+            events_by_turn: dict[int, list[dict]] = {}
+            for row in self.store.query(
+                "SELECT turn_id, data FROM interaction_events "
+                "WHERE session_id=? AND user_key=? ORDER BY recorded_at ASC, rowid ASC",
+                (session_id, user_key),
+            ):
+                if row["turn_id"] is not None:
+                    events_by_turn.setdefault(row["turn_id"], []).append(json.loads(row["data"]))
+            jobs_by_turn: dict[int, list[dict]] = {}
+            strategy_by_turn: dict[int, dict] = {}
+            for row in self.store.query(
+                "SELECT job_id, kind, status, source_turn_id, queued_at, started_at, finished_at, data, result, error "
+                "FROM cognitive_jobs WHERE session_id=? AND user_key=? ORDER BY queued_at ASC, rowid ASC",
+                (session_id, user_key),
+            ):
+                job_data = json.loads(row["data"])
+                tid = row["source_turn_id"]
+                jobs_by_turn.setdefault(tid, []).append(
+                    {
+                        "job_id": row["job_id"],
+                        "kind": row["kind"],
+                        "status": row["status"],
+                        "source_turn_id": tid,
+                        "triggers": job_data.get("triggers", []),
+                        "queued_at": row["queued_at"],
+                        "started_at": row["started_at"],
+                        "finished_at": row["finished_at"],
+                        "result": json.loads(row["result"]) if row["result"] else None,
+                        "error": row["error"],
+                    }
+                )
+                if job_data.get("strategy_selection") is not None:
+                    strategy_by_turn[tid] = job_data["strategy_selection"]
+            plans_by_turn: dict[int, list[dict]] = {}
+            for row in self.store.query(
+                "SELECT status, data FROM support_plans WHERE session_id=? AND user_key=? ORDER BY version ASC",
+                (session_id, user_key),
+            ):
+                plan_data = json.loads(row["data"])
+                plan_data["status"] = row["status"]
+                tid = plan_data["source_turn_id"]
+                plans_by_turn.setdefault(tid, []).append(plan_data)
+                if tid not in strategy_by_turn and plan_data.get("strategy_selection") is not None:
+                    strategy_by_turn[tid] = plan_data["strategy_selection"]
+            reviews_by_turn: dict[int, list[dict]] = {}
+            for row in self.store.query(
+                "SELECT a.run_id, a.job_id, a.attempt, a.model, a.prompt_version, a.candidate_version, "
+                "a.started_at, a.duration_ms, a.status, a.result, a.error, j.source_turn_id "
+                "FROM agent_runs a JOIN cognitive_jobs j USING(job_id) "
+                "WHERE j.session_id=? AND j.user_key=? AND a.role='critic' "
+                "ORDER BY a.started_at ASC, a.rowid ASC",
+                (session_id, user_key),
+            ):
+                reviews_by_turn.setdefault(row["source_turn_id"], []).append(
+                    {
+                        "run_id": row["run_id"],
+                        "job_id": row["job_id"],
+                        "attempt": row["attempt"],
+                        "model": row["model"],
+                        "prompt_version": row["prompt_version"],
+                        "candidate_version": row["candidate_version"],
+                        "started_at": row["started_at"],
+                        "duration_ms": row["duration_ms"],
+                        "status": row["status"],
+                        "result": json.loads(row["result"]) if row["result"] else None,
+                        "error": row["error"],
+                    }
+                )
+            turns = []
+            for row in turn_rows:
+                tid = row["id"]
+                policy = policy_by_turn.get(tid)
+                turns.append(
+                    {
+                        "turn_id": tid,
+                        "role": row["role"],
+                        "input_kind": row["input_kind"],
+                        "text": row["text"],
+                        "signals": json.loads(row["signals"]),
+                        "stage": row["stage"],
+                        "mode": row["mode"],
+                        "card": row["card"],
+                        "risk_level": row["risk_level"],
+                        "created_at": row["created_at"],
+                        "emotions": policy.get("emotions", []) if policy else [],
+                        "active_boundaries": policy.get("active_boundaries", []) if policy else [],
+                        "policy_frame": policy,
+                        "deliberation": {
+                            "jobs": jobs_by_turn.get(tid, []),
+                            "plans": plans_by_turn.get(tid, []),
+                            "strategy_selection": strategy_by_turn.get(tid),
+                            "critic_reviews": reviews_by_turn.get(tid, []),
+                        },
+                        "outputs": outputs_by_turn.get(tid, []),
+                        "events": events_by_turn.get(tid, []),
+                    }
+                )
+            return {
+                "session": session_data,
+                "preferences": preferences,
+                "turns": turns,
+            }
 
     def on_session_end(self, session_id: str, reason: str = "disconnect") -> None:
         runtime = self.sessions.get(session_id)

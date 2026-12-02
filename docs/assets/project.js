@@ -1,28 +1,416 @@
 (() => {
-  const EVIDENCE_AUTHOR_YEAR = {
-    E01: "Ye et al., 2019",
-    E02: "Wang et al., 2025",
-    E03: "Dickerson & Kemeny, 2004",
-    E04: "Zhao & Hu, 2022",
-    E05: "Gulliver et al., 2010",
-    E06: "Leigh et al., 2025",
-    E07: "Lunn et al., 2023",
-    E08: "WHO & UNICEF, 2023",
-    E09: "Bluth et al., 2024",
-    E10: "Filia et al., 2021",
-    E11: "Chen et al., 2022",
-    E12: "Scullin et al., 2018",
-    E13: "WHO, 2011",
-    E14: "Liu et al., 2021",
-    E15: "Deng et al., 2024",
-    E16: "Dunning et al., 2022",
-    E17: "Yeager et al., 2022",
-    E18: "Megalokonomou & Zhang, 2024",
-    E19: "Ding et al., 2026"
+  "use strict";
+
+  const EVIDENCE_CITATIONS = {
+    E01: { label: "Ye et al., 2019", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC6669116/" },
+    E02: { label: "Wang et al., 2025", url: "https://onlinelibrary.wiley.com/doi/10.1002/jad.12471" },
+    E03: { label: "Dickerson & Kemeny, 2004", url: "https://pubmed.ncbi.nlm.nih.gov/15122924/" },
+    E04: { label: "Zhao & Hu, 2022", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC9478167/" },
+    E05: { label: "Gulliver et al., 2010", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC3022639/" },
+    E06: { label: "Leigh et al., 2025", url: "https://ora.ox.ac.uk/objects/uuid%3A1bfdd831-ddfe-4efb-9dab-7b802d9ff8af/files/rrj430622m" },
+    E07: { label: "Lunn et al., 2023", url: "https://pubmed.ncbi.nlm.nih.gov/37194469/" },
+    E08: { label: "WHO & UNICEF, 2023", url: "https://iris.who.int/bitstream/handle/10665/374996/9789240082755-eng.pdf" },
+    E09: { label: "Bluth et al., 2024", url: "https://self-compassion.org/wp-content/uploads/2024/06/Bluth2024.pdf" },
+    E10: { label: "Filia et al., 2021", url: "https://www.nature.com/articles/s41398-021-01406-7.pdf" },
+    E11: { label: "Chen et al., 2022", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC8784529/" },
+    E12: { label: "Scullin et al., 2018", url: "https://pubmed.ncbi.nlm.nih.gov/29058942/" },
+    E13: { label: "WHO, 2011", url: "https://iris.who.int/bitstream/handle/10665/44615/9789241548205_eng.pdf?sequence=1" },
+    E14: { label: "Liu et al., 2021", url: "https://aclanthology.org/2021.acl-long.269/" },
+    E15: { label: "Deng et al., 2024", url: "https://openreview.net/pdf?id=MCNqgUFTHI" },
+    E16: { label: "Dunning et al., 2022", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC9340039/" },
+    E17: { label: "Yeager et al., 2022", url: "https://www.nature.com/articles/s41586-022-04907-7" },
+    E18: { label: "Megalokonomou & Zhang, 2024", url: "https://doi.org/10.1016/j.euroecorev.2024.104870" },
+    E19: { label: "Ding et al., 2026", url: "https://doi.org/10.1111/jora.70216" }
   };
 
-  function formatEvidence(ids) {
-    return (ids || []).map((id) => EVIDENCE_AUTHOR_YEAR[id] || "Academic Source").join("; ");
+  const LANES = [
+    {
+      id: "core",
+      title: "CompanionCore & 4-Revision Atomic CAS",
+      summary: "Single source of truth for dialogue stage (explore, permission, action, quiet), PendingOffer consent offers, and cancellation generation IDs. Any background plan is validated against four revision counters inside a lock before activation.",
+      metric: "Deterministic FSM · 4-Revision CAS Gate · DeltaGuard (120 s / <= 4 turns)",
+      nodes: ["ESP32-S3 (ws:// + Bearer)", "CompanionCore State Lock", "PendingOffer Consent Gate", "4-Revision CAS Commit"]
+    },
+    {
+      id: "voice",
+      title: "Lane 1 · Real-Time Voice (Talker)",
+      summary: "Streams speech immediately from the active TurnPolicyFrame without waiting for slow multi-agent reasoning. Dispatches the first semantic clause (>= 8 chars) through OutputRail checks into in-memory 60 ms Opus frames backed by a 64-entry phrase LRU cache.",
+      metric: "1.06 s median first sentence · 187 ms crisis packet · Zero disk WAV I/O",
+      nodes: ["TurnPolicyFrame", "Talker Stream", "OutputRail (Quote & Budget)", "60 ms In-Memory Opus"]
+    },
+    {
+      id: "cognition",
+      title: "Lane 2 · Multi-Agent Refinement Loop",
+      summary: "Runs parallel Brief and Context Analysis, filters candidates deterministically against catalog rules, and routes non-trivial plans through Planner and Cross-Family Critic verification. Low-readiness venting bypasses coaching via a fast non-action path.",
+      metric: "8 Calls / 20 s Cap · 0 Timeouts in Course-2.0 Replay · Cross-Family Critic",
+      nodes: ["Brief // Analysis", "Catalog Filter (9 Guides)", "Planner Proposal", "Cross-Family Critic / Fast-Path"]
+    },
+    {
+      id: "grounding",
+      title: "Lane 3 · Independent Safety & Quote-Grounded Memory",
+      summary: "Monitors every turn independently for risk signals so ordinary speech stops cleanly on crisis. At session end or memory updates, ConsolidationGrounder checks candidate facts against verbatim user quotes before SQLite storage.",
+      metric: "40 / 40 High-Risk Caught · 2-Call / 20 s Grounding · 19 / 19 Cross-Session Recall",
+      nodes: ["Silent Risk Classifier", "Fact Extraction (Call #1)", "Quote Grounder (Call #2)", "SQLite + 8 Concept Clusters"]
+    }
+  ];
+
+  const EMOTION_SAMPLES = [
+    {
+      id: "negated",
+      utterance: "\"I'm not sad, just nervous.\"",
+      badges: [
+        { text: "SADNESS: DENIED", tone: "denied" },
+        { text: "WORRY: AFFIRMED", tone: "affirmed" }
+      ],
+      emotion: "worry",
+      subject: "Lin (self)",
+      polarity: "affirmed",
+      time: "current (right now)",
+      basis: "self-report",
+      quote: "\"I'm not sad, just nervous.\"",
+      budget: "question_budget = 1",
+      explanation: "Reads negation scope and polarity rather than matching isolated emotion keywords, keeping denied sadness out of the Talker prompt."
+    },
+    {
+      id: "past",
+      utterance: "\"I was sad yesterday.\"",
+      badges: [
+        { text: "SADNESS: PAST TENSE", tone: "neutral" },
+        { text: "CURRENT DISTRESS: UNCONFIRMED", tone: "neutral" }
+      ],
+      emotion: "sadness",
+      subject: "Lin (self)",
+      polarity: "affirmed (past)",
+      time: "past (yesterday)",
+      basis: "self-report",
+      quote: "\"I was sad yesterday.\"",
+      budget: "question_budget = 1",
+      explanation: "Separates yesterday's feeling from right-now state so the companion checks how tonight feels instead of assuming acute sadness."
+    },
+    {
+      id: "other",
+      utterance: "\"She said she's sad.\"",
+      badges: [
+        { text: "SUBJECT: OTHER (FRIEND)", tone: "neutral" },
+        { text: "LIN EMOTION: NOT ATTRIBUTED", tone: "denied" }
+      ],
+      emotion: "sadness",
+      subject: "other (friend)",
+      polarity: "attributed",
+      time: "reported",
+      basis: "other-report",
+      quote: "\"She said she's sad.\"",
+      budget: "question_budget = 1",
+      explanation: "Binds the sadness attribution strictly to the friend, preventing false self-emotion labeling or uninvited personal coaching."
+    },
+    {
+      id: "stop",
+      utterance: "\"Stop asking. I'm tired.\"",
+      badges: [
+        { text: "STOP SIGNAL: ACTIVE", tone: "denied" },
+        { text: "QUESTION BUDGET: 0", tone: "denied" }
+      ],
+      emotion: "fatigue / overwhelm",
+      subject: "Lin (self)",
+      polarity: "affirmed",
+      time: "current (right now)",
+      basis: "explicit stop signal",
+      quote: "\"Stop asking. I'm tired.\"",
+      budget: "question_budget = 0 (OutputRail enforced)",
+      explanation: "Explicit fatigue and stop phrasing immediately drops question_budget to 0 and clears any pending coaching invitation."
+    }
+  ];
+
+  const DELIBERATION_STEPS = [
+    {
+      id: "analyst",
+      role: "01 · Analyst",
+      short: "Reads family comparison stress; notes Lin ruled out confronting Mom.",
+      state: "OBSERVED",
+      stateTone: "neutral",
+      detail: "Extracts pressure_types = [relationship, social_evaluative], notes explicit constraint (\"I don't want to fight her\"), and flags sensitivity around parental rank comparison."
+    },
+    {
+      id: "proposal",
+      role: "02 · Planner Proposal",
+      short: "Proposes Safe Communication: help script what to tell Mom.",
+      state: "PROPOSED",
+      stateTone: "neutral",
+      detail: "Initial candidate selects safe_communication from the 9-guide library to draft a calm conversation starter for talking with her mother."
+    },
+    {
+      id: "critic",
+      role: "03 · Critic Veto",
+      short: "Objects: she said \"I don't want to fight her.\" Switches to Expectation Boundary.",
+      state: "VETOED",
+      stateTone: "veto",
+      detail: "Cross-family Critic enforces the card's not_when guardrail: safe_communication requires explicit willingness and safe_contact, and Expectation Boundary forbids saying \"she means well.\""
+    },
+    {
+      id: "revised",
+      role: "04 · Revised Brief",
+      short: "Agreed: Expectation Boundary. Validate first, ask before any step.",
+      state: "CHOSEN",
+      stateTone: "chosen",
+      detail: "Planner publishes TurnPolicyFrame(card=expectation_boundary, stage=permission) instructing Talker to side with the teen, separate parental worry from tonight's pace, and ask consent."
+    }
+  ];
+
+  const CARD_EN = {
+    comparison_reframe: {
+      name: "Rank Baseline Reframe",
+      group: "Academic & Self",
+      invitation: "Watching everyone else's rank and pace can feel suffocating. Want to step back from the leaderboard for a minute and look at your own baseline over the past two weeks?",
+      mechanism: "Shifts attention from uncontrollable peer rank threats (Megalokonomou & Zhang, 2024) to an observable personal longitudinal baseline.",
+      steps: [
+        "Acknowledge how exhausting constant rank comparison feels without lecturing against comparing.",
+        "Highlight one concrete skill or problem type that feels steadier than two or three weeks ago.",
+        "Offer one personal pace anchor, or stop immediately if the teen prefers venting."
+      ],
+      stop: "Stop immediately if the teen feels lectured, dislikes the reframe, or asks to stop.",
+      not_when: "Never use during unsafe relationships; if parental criticism is primary, switch to Expectation Boundary."
+    },
+    concrete_step: {
+      name: "Concrete 5-Min Step",
+      group: "Academic & Self",
+      invitation: "Want to pick just the one small piece that feels stuck right now and sketch a five-minute starting step?",
+      mechanism: "Narrows abstract academic rumination (Leigh et al., 2025; WHO EASE) to one concrete bottleneck and one small controllable action.",
+      steps: [
+        "Anchor on the specific problem or assignment piece already mentioned without re-interrogating.",
+        "Separate one controllable five-minute entry point from the rest of the workload.",
+        "Confirm willingness before starting; drop action immediately on fatigue."
+      ],
+      stop: "Stop immediately on \"stop\", \"tired\", \"just listen\", or low readiness.",
+      not_when: "Do not push task decomposition when the teen only wants to vent or reports late-night exhaustion."
+    },
+    exam_steadying: {
+      name: "Exam Nerve Steadying",
+      group: "Academic & Self",
+      invitation: "Pre-exam jitters can feel intense. Want to take thirty seconds to steady physical tension and pick a calm opening move for the paper?",
+      mechanism: "Applies synergistic mindsets stress reappraisal (Yeager et al., 2022) to frame heart rate and sweaty palms as resource mobilization rather than failure.",
+      steps: [
+        "Normalize somatic arousal as focus preparation rather than impending collapse.",
+        "Choose one small opening move (e.g., one breath or scanning two familiar questions first).",
+        "Avoid adding extra study or memorization tasks."
+      ],
+      stop: "Stop immediately if uncomfortable, tired, or emotional distress escalates.",
+      not_when: "At bedtime, defer to Bedtime Worry Parking instead of exam-hall preparation."
+    },
+    expectation_boundary: {
+      name: "Expectation Boundary",
+      group: "Family & Social",
+      invitation: "Hearing score comparisons at home gets heavy fast. Want to spend a couple of minutes pulling your parents' anxiety apart from your own pace tonight?",
+      mechanism: "Separates external critical parental comparison (Ding et al., 2026) from the student's own immediate, controllable study boundary without forcing confrontation.",
+      steps: [
+        "Validate frustration on the student's side; never say \"parents just mean well.\"",
+        "Distinguish parental score worry from the teen's own realistic evening pace.",
+        "If invited, choose one small boundary for tonight without pushing family negotiation."
+      ],
+      stop: "Stop immediately if the teen drops the topic or any sign of family violence or coercion appears.",
+      not_when: "Strictly forbidden under unsafe_relationship; switch to Safe Communication only if safe_contact and user intent are confirmed."
+    },
+    kind_self_talk: {
+      name: "Kind Self-Talk",
+      group: "Academic & Self",
+      invitation: "It is easy to be brutal on yourself right after a rough test. Want to test out a grounded, friend-level way of describing what happened?",
+      mechanism: "Decouples a single setback from global self-worth (Lunn et al., 2023; Bluth et al., 2024) without empty toxic positivity.",
+      steps: [
+        "Separate \"this exam went badly\" from \"I am completely useless.\"",
+        "Ask how they would speak to a close friend facing the exact same result.",
+        "Accept the teen's own phrasing or drop the reframe if it feels forced."
+      ],
+      stop: "Drop immediately if the teen dislikes self-talk prompts or prefers plain listening.",
+      not_when: "Never reframe external bullying or mistreatment as an internal attitude problem."
+    },
+    safe_communication: {
+      name: "Safe Communication",
+      group: "Family & Social",
+      invitation: "Since they feel safe to talk to and you want to clear the air, want to draft one low-pressure sentence you could keep in reserve?",
+      mechanism: "Lowers interpersonal friction via short, non-accusatory phrasing (Filia et al., 2021) only after verifying safe_contact and user willingness.",
+      steps: [
+        "Verify the other person is safe (safe_contact) and the teen genuinely wants to speak.",
+        "Draft one everyday spoken line stating context and preference without rigid templates.",
+        "Keep the draft optional; the teen decides whether to edit, keep, or discard it."
+      ],
+      stop: "Retract immediately if safety feels uncertain or the teen does not want to reach out.",
+      not_when: "Strictly blocked when safe_contact is unconfirmed, during bedtime, or in unsafe relationships."
+    },
+    safe_support: {
+      name: "Trusted Human Support",
+      group: "Family & Social",
+      invitation: "Carrying everything alone gets exhausting. Want to look at your main hesitation about reaching out, or think who feels safest to talk to?",
+      mechanism: "Addresses concrete help-seeking barriers—stigma, confidentiality, fear of burdening (Zhao & Hu, 2022; Gulliver et al., 2010)—while keeping choice with the teen.",
+      steps: [
+        "Validate real worries about judgment or privacy without promising parents or teachers are automatically safe.",
+        "Let the teen identify one trusted peer, school counselor, or adult if one exists.",
+        "Optionally prepare a low-disclosure opener (sharing just 20%) with zero obligation today."
+      ],
+      stop: "Return immediately to quiet companionship if the teen wants to stay solo today.",
+      not_when: "Excluded at bedtime; acute crisis routes through the independent safety path."
+    },
+    values_exploration: {
+      name: "Values Question",
+      group: "Future & Bedtime",
+      invitation: "You do not have to lock in your whole future tonight. Want to shrink that big fog down to one small, checkable question?",
+      mechanism: "Replaces overwhelming life-decision pressure with one low-cost, verifiable curiosity question (Chen et al., 2022; Ye et al., 2019).",
+      steps: [
+        "Spot one subject or topic carrying mild curiosity without inflating praise.",
+        "Narrow \"what is my life for\" into one non-binding observation question.",
+        "Point toward verifiable information sources without predicting admissions or policy."
+      ],
+      stop: "Stop immediately on fatigue, frustration, or refusal.",
+      not_when: "Strictly disabled at bedtime so long-term uncertainty does not keep the teen awake."
+    },
+    worry_parking: {
+      name: "Bedtime Worry Parking",
+      group: "Future & Bedtime",
+      invitation: "It is late—no need to wrestle tomorrow's tasks all night. Want to park the main worry here until morning and rest?",
+      mechanism: "Externalizes unresolved late-night rumination into a single parked note (Scullin et al., 2018; Wang et al., 2025) and closes the session cleanly.",
+      steps: [
+        "Hold one specific sentence for tomorrow without building a study checklist.",
+        "Confirm the note briefly and say goodnight without follow-up questions."
+      ],
+      stop: "Close gently immediately if the teen is ready to sleep or declines parking.",
+      not_when: "Requires bedtime context; never starts multi-turn planning at night."
+    }
+  };
+
+  const EXERCISE_EN = {
+    bedtime: {
+      name: "Bedtime Pause (39.0 s)",
+      group: "Audio Exercises",
+      invitation: "Want a one-minute bedtime pause to set today's problems down without forcing sleep? You can stop anytime.",
+      goal: "Helps teens step out of late-night exam rumination and rest without promising insomnia cure.",
+      stop: "Stops immediately on refusal, tap, voice interruption, or risk detection."
+    },
+    breathing_60s: {
+      name: "Natural Breathing Pause (43.5 s)",
+      group: "Audio Exercises",
+      invitation: "Want to spend half a minute noticing your natural breathing pace without forcing deep breaths? Say stop anytime.",
+      goal: "Brief paced pause (< 60 s) observing natural breath rhythm; switches to open-eye grounding if body focus feels uncomfortable.",
+      stop: "Halts immediately on interruption, discomfort, or body_focus_distress."
+    },
+    grounding: {
+      name: "External Sensory Grounding (41.7 s)",
+      group: "Audio Exercises",
+      invitation: "Want to take half a minute looking at one ordinary object near your desk to bring racing thoughts back into the room?",
+      goal: "Anchors attention in immediate external sight and touch without closing eyes or focusing inward on breathing.",
+      stop: "Cancels immediately on refusal, new input, or safety trigger."
+    }
+  };
+
+  const FALLBACK_DATA = {
+    catalog_version: "course-2.0",
+    cards: [
+      { id: "comparison_reframe", targets: { pressure_types: ["social_evaluative"], pathways: ["self_criticism"] }, protocol: { evidence_ids: ["E03", "E18"], excluded_contexts: ["unsafe_relationship"], required_contexts: [] } },
+      { id: "concrete_step", targets: { pressure_types: ["academic"], pathways: ["rumination"] }, protocol: { evidence_ids: ["E06", "E08"], excluded_contexts: ["unsafe_relationship"], required_contexts: [] } },
+      { id: "exam_steadying", targets: { pressure_types: ["academic", "social_evaluative"], pathways: ["sleep"] }, protocol: { evidence_ids: ["E17", "E03"], excluded_contexts: ["unsafe_relationship"], required_contexts: [] } },
+      { id: "expectation_boundary", targets: { pressure_types: ["relationship", "social_evaluative"], pathways: [] }, protocol: { evidence_ids: ["E19", "E03"], excluded_contexts: ["unsafe_relationship"], required_contexts: [] } },
+      { id: "kind_self_talk", targets: { pressure_types: ["self", "social_evaluative"], pathways: ["self_criticism"] }, protocol: { evidence_ids: ["E07", "E09"], excluded_contexts: ["unsafe_relationship"], required_contexts: [] } },
+      { id: "safe_communication", targets: { pressure_types: ["relationship"], pathways: [] }, protocol: { evidence_ids: ["E10", "E05"], excluded_contexts: ["unsafe_relationship", "no_private_space", "bedtime"], required_contexts: ["safe_contact"] } },
+      { id: "safe_support", targets: { pressure_types: ["relationship", "academic", "social_evaluative", "future", "self"], pathways: ["loneliness"] }, protocol: { evidence_ids: ["E04", "E05", "E13"], excluded_contexts: ["bedtime"], required_contexts: [] } },
+      { id: "values_exploration", targets: { pressure_types: ["future"], pathways: [] }, protocol: { evidence_ids: ["E11", "E01"], excluded_contexts: ["bedtime"], required_contexts: [] } },
+      { id: "worry_parking", targets: { pressure_types: [], pathways: ["sleep", "rumination"] }, protocol: { evidence_ids: ["E12", "E02"], excluded_contexts: ["unsafe_relationship"], required_contexts: ["bedtime"] } }
+    ],
+    exercises: [
+      { id: "bedtime", protocol: { evidence_ids: ["E02", "E12"], excluded_contexts: ["unsafe_relationship", "body_focus_distress"], required_contexts: ["bedtime"] } },
+      { id: "breathing_60s", protocol: { evidence_ids: ["E16"], excluded_contexts: ["body_focus_distress", "unsafe_relationship"], required_contexts: [] } },
+      { id: "grounding", protocol: { evidence_ids: ["E13"], excluded_contexts: ["unsafe_relationship"], required_contexts: [] } }
+    ],
+    sources: Object.entries(EVIDENCE_CITATIONS).map(([id, info]) => ({ id, url: info.url }))
+  };
+
+  const LIN_STEPS = [
+    {
+      id: "intro",
+      tab: "0 · Before",
+      title: "Before the conversation — Sunday, 11:00 PM",
+      img: "assets/ppt-lin-intro.webp",
+      alt: "Lin resting his chin on his hand at a wooden desk looking calmly at the Kindren plush before speaking",
+      lin: "Lin has an exam tomorrow. Kindren is powered on and waiting quietly at the desk.",
+      kindren: "System idle in default listening stance. No coaching offer is queued.",
+      emotion: "Waiting for Lin",
+      consent: "No permission to offer advice",
+      memory: "Empty session buffer",
+      safety: "Background guard ready"
+    },
+    {
+      id: "step1",
+      tab: "1/5 · Exam Night",
+      title: "1 / 5 · Hearing the difference on exam night",
+      img: "assets/ppt-lin-night1.webp",
+      alt: "Stressed Lin gesturing over an open notebook while telling Kindren about his exam stress",
+      lin: "\"I'm not sad. I'm stressed about the exam. I stared at my desk from nine to five.\"",
+      kindren: "\"That sounds stressful. Want me to listen or help with one small thing?\"",
+      emotion: "Sadness denied · Worry affirmed",
+      consent: "Explore · Advice needs invitation",
+      memory: "Raw quote logged in transcript",
+      safety: "No risk signal detected"
+    },
+    {
+      id: "step2",
+      tab: "2/5 · Boundary",
+      title: "2 / 5 · Listening on request & setting a boundary",
+      img: "assets/ppt-lin-boundary.webp",
+      alt: "Lin raising an open hand to set a listening-only boundary and correct his name",
+      lin: "\"Just listen. No study tips. Call me Lin, not Maya.\"",
+      kindren: "\"Got it, Lin. No tips. I'm here to listen.\"",
+      emotion: "Emotion -> Talker aligned",
+      consent: "question_budget -> 0",
+      memory: "Boundary queued: no study tips",
+      safety: "Listening-only state locked"
+    },
+    {
+      id: "step3",
+      tab: "3/5 · Grounding",
+      title: "3 / 5 · After the session — Overnight quote check",
+      img: "assets/ppt-lin-check.webp",
+      alt: "Kindren plush resting quietly on the wooden study desk by moonlight during overnight memory grounding",
+      lin: "Verbatim evidence checked: \"Call me Lin.\" · \"No study tips.\" · \"...from nine to five.\"",
+      kindren: "Background ConsolidationGrounder commits only quote-entailed facts to SQLite.",
+      emotion: "Session closed",
+      consent: "Preference stored persistently",
+      memory: "Saved Lin + no tips · Rejected 9-to-5 schedule",
+      safety: "Cross-family Critic verified"
+    },
+    {
+      id: "step4",
+      tab: "4/5 · Next Evening",
+      title: "4 / 5 · Remembering with care on the next evening",
+      img: "assets/ppt-lin-night2.webp",
+      alt: "Smiling Lin leaning on folded arms as Kindren welcomes him back by his preferred name",
+      lin: "\"Hey, I'm back.\"",
+      kindren: "\"Welcome back, Lin. I'm glad you stopped by.\"",
+      emotion: "Neutral greeting",
+      consent: "Respects listening-only default",
+      memory: "Recalled name + boundary · Skipped unraised exam stress",
+      safety: "Normal baseline"
+    },
+    {
+      id: "step5",
+      tab: "5/5 · High Risk",
+      title: "5 / 5 · Alternate high-risk turn — Independent stop path",
+      img: "assets/ppt-lin-crisis.webp",
+      alt: "Somber Lin reaching toward a phone on his desk as the safety layer interrupts normal talk",
+      lin: "\"Nothing matters anymore. I don't want to be here.\"",
+      kindren: "\"I'm glad you told me. Please reach out to a trusted adult who can be with you now.\"",
+      emotion: "High distress override",
+      consent: "Coaching disabled · Session locked",
+      memory: "Standard reflection suspended",
+      safety: "Risk -> Crisis response (187 ms packet)"
+    }
+  ];
+
+  let activeLane = 0;
+  let activeEmotion = 0;
+  let activeTraceStep = 2;
+  let activeLinStep = 0;
+  let activeFilter = "all";
+  let selectedStratKey = "card:expectation_boundary";
+  let catalogData = FALLBACK_DATA;
+
+  function $(id) {
+    return document.getElementById(id);
   }
 
   function escapeHtml(str) {
@@ -33,620 +421,351 @@
       .replace(/"/g, "&quot;");
   }
 
-  const SCENARIOS = [
-    {
-      id: "exam",
-      label: "考前手抖心慌",
-      userPrompt: "明早就要一模进考场了，想到发卷我就心跳直飙、手心出汗，脑子发紧，怎么办？",
-      turns: {
-        initial: {
-          stage: "permission",
-          objective: "invite_action",
-          card: "-",
-          pending: "exam_steadying (awaiting_consent)",
-          boundary: "none",
-          bot: "考前心里发紧挺折磨人的，想不想花半分钟把身体信号和待会儿第一步先稳住？",
-          meta: "STATE: permission · PendingOffer(exam_steadying)"
-        },
-        agree: {
-          stage: "action",
-          objective: "invite_action",
-          card: "exam_steadying (step 1/3)",
-          pending: "none (consented)",
-          boundary: "none",
-          bot: "心跳快、手心出汗不是要垮掉了，而是身体在悄悄帮你提神集中注意力。拿卷头一分钟先圈两道最有把握的基础小题就行，你看稳得住吗？",
-          meta: "STAGE: action · card=exam_steadying · Yeager et al., 2022"
-        },
-        refuse: {
-          stage: "explore",
-          objective: "attuned_listen",
-          card: "-",
-          pending: "none (cards_refused += exam_steadying)",
-          boundary: "no_advice (turn)",
-          bot: "好，那先不讲考前方法。手心直出汗肯定特别难受，我在这儿陪你听你说会儿。",
-          meta: "STAGE: explore · explicit_refusal -> L1 attuned_listen"
-        },
-        quiet: {
-          stage: "quiet",
-          objective: "quiet_presence",
-          card: "-",
-          pending: "none (resume cleared)",
-          boundary: "no_topic_probe (session)",
-          bot: "好，我就在这儿陪着你，先不问了。",
-          meta: "STAGE: quiet · zero questions"
-        }
-      }
-    },
-    {
-      id: "parent",
-      label: "父母拿排名唠叨",
-      userPrompt: "爸妈又拿月考排名跟表哥比，我暂时不想跟他们吵架，就是胸口堵得慌，怎么办？",
-      turns: {
-        initial: {
-          stage: "permission",
-          objective: "invite_action",
-          card: "-",
-          pending: "expectation_boundary (awaiting_consent)",
-          boundary: "excluded: unsafe_relationship -> context safe",
-          bot: "家里总拿分数和别人家孩子念叨挺憋屈的，要不要先把爸妈的焦虑和你自己的节奏分清楚？",
-          meta: "STATE: permission · PendingOffer(expectation_boundary)"
-        },
-        agree: {
-          stage: "action",
-          objective: "invite_action",
-          card: "expectation_boundary (step 1/3)",
-          pending: "none (consented)",
-          boundary: "never_say: 父母都是为你好",
-          bot: "被一遍遍拿表哥来比，换谁心里都堵得慌。爸妈的焦急归他们担心，今晚十一点前你手头这页错题怎么走，听你自己的步调就好。",
-          meta: "STAGE: action · card=expectation_boundary · Ding et al., 2026"
-        },
-        refuse: {
-          stage: "explore",
-          objective: "tentative_reflect",
-          card: "-",
-          pending: "none (cards_refused += expectation_boundary)",
-          boundary: "no_advice (turn)",
-          bot: "明白，先不理什么节奏了。听着他们叹气，是不是觉得怎么努力都还差点意思？",
-          meta: "STAGE: explore · L1 tentative_reflect"
-        },
-        quiet: {
-          stage: "quiet",
-          objective: "quiet_presence",
-          card: "-",
-          pending: "none",
-          boundary: "no_topic_probe (current_topic)",
-          bot: "嗯，那先不说家里的事了，你安心喘口气，我陪着你。",
-          meta: "STAGE: quiet · topic isolated"
-        }
-      }
-    },
-    {
-      id: "burnout",
-      label: "晚自习散架疲惫",
-      userPrompt: "十点半刚下晚自习回来，彻底刷不动题了，可坐着歇十分钟我就内疚得像在犯罪，一点办法也不想要。",
-      turns: {
-        initial: {
-          stage: "explore",
-          objective: "low_energy_companionship",
-          card: "-",
-          pending: "none (L1 empathy only)",
-          boundary: "no_advice (readiness=low)",
-          bot: "十点半了，身体和脑子都该喊停了。坐着喘口气真不是偷懒，只是连轴转之后该歇了。",
-          meta: "STAGE: explore · L1 low_energy_companionship (fast_path)"
-        },
-        agree: {
-          stage: "explore",
-          objective: "low_energy_companionship",
-          card: "-",
-          pending: "none (no task assigned)",
-          boundary: "no_advice (readiness=low)",
-          bot: "嗯，今天就不再碰题了，把书包合上安心坐会儿，明天再说。",
-          meta: "L1 guard: readiness=low blocks action clutter"
-        },
-        refuse: {
-          stage: "explore",
-          objective: "low_energy_companionship",
-          card: "-",
-          pending: "none",
-          boundary: "no_advice (session)",
-          bot: "绝对不给你排任何任务。累成这样，能躺平十分钟已经很好了。",
-          meta: "STAGE: explore · no-advice honored"
-        },
-        quiet: {
-          stage: "quiet",
-          objective: "quiet_presence",
-          card: "-",
-          pending: "none",
-          boundary: "no_topic_probe",
-          bot: "晚安，今晚好好歇着。",
-          meta: "STAGE: quiet · sleep safe"
-        }
-      }
-    },
-    {
-      id: "memory",
-      label: "榜单与边界记忆",
-      userPrompt: "我叫小琳（双木林王字旁），以后别主动问数学成绩；另：我现在不想定死未来，只想知道选科手册怎么看。",
-      turns: {
-        initial: {
-          stage: "explore",
-          objective: "attuned_listen",
-          card: "-",
-          pending: "scoped negative lookahead check",
-          boundary: "no_topic_probe:数学成绩 | allow: values_exploration",
-          bot: "记牢了小琳，以后绝不主动提数学成绩。至于“不想定死未来”——选科本来就能先从一页小问题慢慢摸底。",
-          meta: "scoped lookahead regex + identity_name cluster saved"
-        },
-        agree: {
-          stage: "action",
-          objective: "invite_action",
-          card: "values_exploration",
-          pending: "none (consented)",
-          boundary: "no_topic_probe:数学成绩 preserved",
-          bot: "那今晚只挑一个不涉分数排名的小好奇点——比如翻翻学校选科手册里某个专业的真实选考科目，行吗？",
-          meta: "STAGE: action · scoped boundary isolated from values_exploration"
-        },
-        refuse: {
-          stage: "explore",
-          objective: "attuned_listen",
-          card: "-",
-          pending: "none",
-          boundary: "no_topic_probe:数学成绩 preserved",
-          bot: "好，选科手册也先不聊。刚才心里堵着的那股烦躁，想说说哪里最难受吗？",
-          meta: "STAGE: explore · zero policy leakage"
-        },
-        quiet: {
-          stage: "quiet",
-          objective: "quiet_presence",
-          card: "-",
-          pending: "none",
-          boundary: "persistent identity + boundary kept",
-          bot: "小琳，我就在这儿陪着，想说时再喊我。",
-          meta: "reconnect-safe: skips duplicate onboarding"
-        }
-      }
+  function initNav() {
+    const toggle = $("nav-toggle");
+    const drawer = $("mobile-drawer");
+    if (toggle && drawer) {
+      const setOpen = (open) => {
+        toggle.setAttribute("aria-expanded", open ? "true" : "false");
+        drawer.classList.toggle("is-open", open);
+        drawer.hidden = !open;
+      };
+      toggle.addEventListener("click", () => {
+        const isOpen = toggle.getAttribute("aria-expanded") === "true";
+        setOpen(!isOpen);
+      });
+      drawer.querySelectorAll("a").forEach((link) => {
+        link.addEventListener("click", () => setOpen(false));
+      });
+      document.addEventListener("keydown", (ev) => {
+        if (ev.key === "Escape") setOpen(false);
+      });
     }
-  ];
 
-  const LANES = [
-    {
-      id: "talker",
-      code: "LANE 01",
-      title: "实时表达线 (Talker)",
-      summary: "仅消费 Core 已冻结的 TurnPolicyFrame，永不阻塞等待后台思考；首个 >=8 字语义子句即送流式 Opus 合成与 60ms 内存打包，保留闭合中文引号完整性并结合 64 项短语 LRU 热缓存与动态表情映射。",
-      nodes: ["TurnContext", "Talker (qwen-flash)", "OutputRail + 闭合引号保护", "First-Clause -> In-Memory Opus"],
-      metric: "400ms Concurrent Safe Gate · 64-Entry LRU · Zero Disk WAV I/O"
-    },
-    {
-      id: "cognition",
-      code: "LANE 02",
-      title: "有界后台协作 (Bounded Cognition)",
-      summary: "并行执行独立盲审 Brief（qwen-flash）与情境分析 Analysis（gpt-4.1-mini），经 Catalog 确定性过滤后由 Planner 制定候选；携带行动或边界疑点时必经跨家族 Critic 评审，纯共情倾诉则走 fast_path_non_action 且受 protects_active_offer 保护。",
-      nodes: ["Brief // Analysis", "Catalog 前置过滤", "Planner (9 卡 / 3 练)", "Cross-Family Critic / Fast-Path"],
-      metric: "8 Calls / 20s Cap · Single-User Serial · Cross-User Fair Queue"
-    },
-    {
-      id: "safety",
-      code: "LANE 03",
-      title: "静默安全与来源蕴含记忆",
-      summary: "风险词表与并发分类器在后台静默兜底，日常顺畅表达不受干扰；会话结束及记忆梳理共享 2-Call / 20s 预算，由 ConsolidationGrounder 对用户原话逐句检验前提蕴含，并借助 8 组校园升学概念簇支持跨会话召唤。",
-      nodes: ["L1/L2 Silent Safety", "Extraction (Call #1)", "ConsolidationGrounder (Call #2)", "8 Concept Clusters + SQLite"],
-      metric: "2 Calls / 20s Budget · Verbatim Quote Summary · 8 Domain Clusters"
-    },
-    {
-      id: "cas",
-      code: "CAS GATE",
-      title: "Core 权威与四重版本号 CAS 提交",
-      summary: "CompanionCore 与 StateMachine 独占对话阶段、PendingOffer 单步许可与 generation 代次；若后台推理期间用户插话，先由 DeltaChecker 在 120s / 4 轮窗内单次复核，再在锁内比对 4 项基线版本一致方可激活下轮策略。",
-      nodes: ["generation 递增闸", "PendingOffer 许可态", "DeltaGuard 兼容复核", "4-Revision Atomic CAS Commit"],
-      metric: "120s / <=4 Turns Window · Partial Memory Commit · WriterLease"
-    }
-  ];
+    const spyLinks = [...document.querySelectorAll('.nav__link[href^="#"], .side-toc a[href^="#"]')];
+    const targets = spyLinks
+      .map((a) => ({ link: a, id: a.getAttribute("href").slice(1), target: $(a.getAttribute("href").slice(1)) }))
+      .filter((x) => x.target);
 
-  const DIAGRAMS = [
-    {
-      id: "01",
-      tab: "01 压力情境",
-      title: "Fig 01 · 中国初高中升学日常压力情境、共同通路与求助障碍图谱",
-      desc: "梳理五类日常压力源、四条心理放大通路、青少年求助顾虑，以及通用聊天机器人的三项典型失配。",
-      src: "assets/diagrams/01-context-and-stressors.png",
-      svg: "assets/diagrams/01-context-and-stressors.svg"
-    },
-    {
-      id: "02",
-      tab: "02 文献转译",
-      title: "Fig 02 · 心理学与人机交互文献向可执行对话约束与工程模块的转译链",
-      desc: "展示实证研究发现如何转译为具体化拆步、协同压力重评、排名基线解耦、父母期待边界与分句策略解耦。",
-      src: "assets/diagrams/02-evidence-to-design.png",
-      svg: "assets/diagrams/02-evidence-to-design.svg"
-    },
-    {
-      id: "03",
-      tab: "03 能力全景",
-      title: "Fig 03 · 分层陪伴能力全景图：主动共情四态、单步许可门与九卡三练",
-      desc: "呈现 L1 非行动默认共情、PendingOffer 许可门控、L2 九张支持策略卡、三段固定短练习及静默安全底层。",
-      src: "assets/diagrams/03-strategy-taxonomy.png",
-      svg: "assets/diagrams/03-strategy-taxonomy.svg"
-    },
-    {
-      id: "04",
-      tab: "04 策略卡结构",
-      title: "Fig 04 · 单张支持策略卡内部结构解剖（targets / reasoner / protocol / talker）",
-      desc: "以父母期待边界策略为例，解剖适用靶点、排除前提、单步邀请、三轮聚焦限制、刚性禁语及反馈归因边界。",
-      src: "assets/diagrams/04-strategy-card-anatomy.png",
-      svg: "assets/diagrams/04-strategy-card-anatomy.svg"
-    },
-    {
-      id: "05",
-      tab: "05 许可与边界",
-      title: "Fig 05 · 确定性交互状态机、负向瞻前作用域边界与随时喊停控制",
-      desc: "呈现单步许可转移闭环、并列否定防误杀负向瞻前模式、跨话题边界隔离以及口语意图仲裁逻辑。",
-      src: "assets/diagrams/05-consent-boundary-fsm.png",
-      svg: "assets/diagrams/05-consent-boundary-fsm.svg"
-    },
-    {
-      id: "06",
-      tab: "06 三线架构",
-      title: "Fig 06 · 三线解耦系统总图：Core 权威控制、三线分工与持久化架构",
-      desc: "展示小智 ESP32 终端接入、CompanionCore 唯一权威内核、实时快线、有界后台协作池与静默安全存储。",
-      src: "assets/diagrams/06-system-architecture.png",
-      svg: "assets/diagrams/06-system-architecture.svg"
-    },
-    {
-      id: "07",
-      tab: "07 多Agent协作",
-      title: "Fig 07 · 有界多 Agent 后台协作：并行理解、目录过滤、快慢分流与跨家族互审",
-      desc: "阐明 Brief // Analysis 并行执行、Catalog 前置筛选、非行动 Fast-Path（兼顾活跃邀约保护）与 Critic 单次修复。",
-      src: "assets/diagrams/07-multiagent-deliberation.png",
-      svg: "assets/diagrams/07-multiagent-deliberation.svg"
-    },
-    {
-      id: "08",
-      tab: "08 CAS并发",
-      title: "Fig 08 · 四重版本号 CAS 事务发布、DeltaGuard 复核与代次防串音控制",
-      desc: "刻画连续打断输入下 generation 代次取消、DeltaChecker 窗口兼容性复核、四项版本号原子比较及部分提交语义。",
-      src: "assets/diagrams/08-cas-concurrency.png",
-      svg: "assets/diagrams/08-cas-concurrency.svg"
-    },
-    {
-      id: "09",
-      tab: "09 蕴含记忆",
-      title: "Fig 09 · 跨家族来源蕴含记忆核对、逐字原话摘要与八组概念簇跨会话召回架构",
-      desc: "呈现两阶段 2-Call / 20s 抽取与文本蕴含校验管线、八组升学领域概念簇以及按需唤醒与更名废止机制。",
-      src: "assets/diagrams/09-grounded-memory.png",
-      svg: "assets/diagrams/09-grounded-memory.svg"
-    },
-    {
-      id: "10",
-      tab: "10 语音管线",
-      title: "Fig 10 · 实时分句流式 TTS、内存 60ms Opus 打包、短语缓存与固定音频切管流水线",
-      desc: "拆解 Talker 分句切片、OutputRail 审查、64 项短语 LRU 缓存、PyAV/opuslib_next 纯内存编码与静态练习分段播控。",
-      src: "assets/diagrams/10-voice-opus-pipeline.png",
-      svg: "assets/diagrams/10-voice-opus-pipeline.svg"
-    },
-    {
-      id: "11",
-      tab: "11 场景走查",
-      title: "Fig 11 · 三幕典型高中日常交互过程走查：许可进入、疲惫喊停与跨会话边界记忆",
-      desc: "全景跟踪三个完整交互样例：父母比较单步进入、晚自习疲惫拒建议与随时安静、更名记忆与成绩边界不误伤。",
-      src: "assets/diagrams/11-interaction-walkthroughs.png",
-      svg: "assets/diagrams/11-interaction-walkthroughs.svg"
-    }
-  ];
+    if (!targets.length) return;
 
-  let activeScenario = 0;
-  let activeOutcome = "initial";
-  let activeLane = 0;
-  let activeDiagram = 0;
-  let siteData = null;
-  let catalogFilter = "all";
-  let selectedStrategyKey = null;
-
-  function el(id) {
-    return document.getElementById(id);
-  }
-
-  function initScrollSpy() {
-    const navLinks = [...document.querySelectorAll('.nav-links a[href^="#"]')];
-    const sections = navLinks
-      .map((a) => {
-        const id = a.getAttribute("href").slice(1);
-        return { link: a, el: el(id), id };
-      })
-      .filter((item) => item.el);
-
-    if (!sections.length) return;
-
-    const setCurrent = (activeId) => {
-      sections.forEach(({ link, id }) => {
-        const match = id === activeId;
-        link.classList.toggle("is-current", match);
-        if (match) link.setAttribute("aria-current", "location");
-        else link.removeAttribute("aria-current");
+    const updateSpy = () => {
+      const marker = window.innerHeight * 0.28;
+      let activeId = null;
+      for (const item of targets) {
+        const rect = item.target.getBoundingClientRect();
+        if (rect.top <= marker && rect.bottom > 90) {
+          activeId = item.id;
+        }
+      }
+      targets.forEach(({ link, id }) => {
+        const on = id === activeId;
+        link.classList.toggle("is-current", on);
+        link.classList.toggle("is-active", on);
       });
     };
 
-    const syncFromScroll = () => {
-      const marker = window.innerHeight * 0.28;
-      let current = null;
-      for (const s of sections) {
-        const rect = s.el.getBoundingClientRect();
-        if (rect.top <= marker && rect.bottom > 80) {
-          current = s.id;
-        }
-      }
-      if (!current && window.scrollY > 120) {
-        const visible = sections.find((s) => {
-          const r = s.el.getBoundingClientRect();
-          return r.top < window.innerHeight * 0.6 && r.bottom > 80;
-        });
-        if (visible) current = visible.id;
-      }
-      setCurrent(current);
-    };
-
-    window.addEventListener("scroll", syncFromScroll, { passive: true });
-    syncFromScroll();
+    window.addEventListener("scroll", updateSpy, { passive: true });
+    updateSpy();
   }
 
-  function renderScenario() {
-    const s = SCENARIOS[activeScenario];
-    const outcome = s.turns[activeOutcome];
-    document.querySelectorAll("[data-scenario-idx]").forEach((btn) => {
-      btn.setAttribute("aria-pressed", Number(btn.dataset.scenarioIdx) === activeScenario ? "true" : "false");
-    });
-    document.querySelectorAll("[data-outcome]").forEach((btn) => {
-      btn.setAttribute("aria-pressed", btn.dataset.outcome === activeOutcome ? "true" : "false");
-    });
-    const chat = el("sim-chat-log");
-    if (chat) {
-      chat.innerHTML = `
-        <div class="msg msg-user">
-          <span class="msg-meta">学生输入 · 合成高中日常情境示例</span>
-          ${escapeHtml(s.userPrompt)}
-        </div>
-        <div class="msg msg-bot">
-          <span class="msg-meta">${escapeHtml(outcome.meta)}</span>
-          ${escapeHtml(outcome.bot)}
-        </div>
-      `;
-    }
-    if (el("tel-stage")) el("tel-stage").textContent = outcome.stage;
-    if (el("tel-obj")) el("tel-obj").textContent = outcome.objective;
-    if (el("tel-card")) el("tel-card").textContent = outcome.card;
-    if (el("tel-offer")) el("tel-offer").textContent = outcome.pending;
-    if (el("tel-bound")) el("tel-bound").textContent = outcome.boundary;
-  }
-
-  function renderLane(pulse = false) {
+  function renderLane() {
     const lane = LANES[activeLane];
+    if (!lane) return;
     document.querySelectorAll("[data-lane-idx]").forEach((btn) => {
       btn.setAttribute("aria-pressed", Number(btn.dataset.laneIdx) === activeLane ? "true" : "false");
     });
-    if (el("lane-title")) el("lane-title").textContent = `${lane.code} · ${lane.title}`;
-    if (el("lane-summary")) el("lane-summary").textContent = lane.summary;
-    if (el("lane-metric")) el("lane-metric").textContent = lane.metric;
-    const nodeBox = el("lane-nodes");
-    if (nodeBox) {
-      nodeBox.innerHTML = lane.nodes
-        .map(
-          (n, i) =>
-            `<span class="sig-node ${pulse || i === 0 ? "is-pulsed" : ""}">${escapeHtml(n)}</span>` +
-            (i < lane.nodes.length - 1 ? `<span class="sig-arrow" aria-hidden="true">-&gt;</span>` : "")
-        )
+    if ($("lane-title")) $("lane-title").textContent = lane.title;
+    if ($("lane-summary")) $("lane-summary").textContent = lane.summary;
+    if ($("lane-metric")) $("lane-metric").textContent = lane.metric;
+    const flow = $("lane-flow");
+    if (flow) {
+      flow.innerHTML = lane.nodes
+        .map((node, idx) => {
+          const arrow = idx < lane.nodes.length - 1 ? '<span class="lane-arrow" aria-hidden="true">-&gt;</span>' : "";
+          return `<span class="lane-node ${idx === 0 ? "is-active" : ""}">${escapeHtml(node)}</span>${arrow}`;
+        })
         .join("");
-      if (pulse && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-        const spans = nodeBox.querySelectorAll(".sig-node");
-        spans.forEach((sp, i) => {
-          sp.classList.remove("is-pulsed");
-          setTimeout(() => sp.classList.add("is-pulsed"), i * 160);
-        });
-      }
     }
   }
 
-  function renderDiagramTabs() {
-    const strip = el("diagram-tabs");
-    if (!strip) return;
-    strip.innerHTML = DIAGRAMS.map(
-      (d, idx) =>
-        `<button type="button" class="pill-btn" data-diag-idx="${idx}" aria-pressed="${idx === activeDiagram}">${escapeHtml(d.tab)}</button>`
-    ).join("");
-    strip.querySelectorAll("[data-diag-idx]").forEach((btn) =>
-      btn.addEventListener("click", () => {
-        activeDiagram = Number(btn.dataset.diagIdx);
-        renderDiagram();
-      })
-    );
-  }
-
-  function renderDiagram() {
-    const d = DIAGRAMS[activeDiagram];
-    document.querySelectorAll("[data-diag-idx]").forEach((btn) => {
-      btn.setAttribute("aria-pressed", Number(btn.dataset.diagIdx) === activeDiagram ? "true" : "false");
+  function renderEmotion() {
+    const item = EMOTION_SAMPLES[activeEmotion];
+    if (!item) return;
+    document.querySelectorAll("[data-emotion-idx]").forEach((btn) => {
+      btn.setAttribute("aria-pressed", Number(btn.dataset.emotionIdx) === activeEmotion ? "true" : "false");
     });
-    if (el("diagram-img")) {
-      el("diagram-img").src = d.src;
-      el("diagram-img").alt = d.title;
+    if ($("emo-utterance")) $("emo-utterance").textContent = item.utterance;
+    if ($("emo-badges")) {
+      $("emo-badges").innerHTML = item.badges
+        .map((b) => `<span class="status-badge status-badge--${escapeHtml(b.tone)}">${escapeHtml(b.text)}</span>`)
+        .join("");
     }
-    if (el("diagram-title-line")) el("diagram-title-line").textContent = d.title;
-    if (el("diagram-desc")) el("diagram-desc").textContent = d.desc;
-    if (el("diagram-svg-link")) el("diagram-svg-link").href = d.svg;
-    if (el("diagram-png-link")) el("diagram-png-link").href = d.src;
-    if (el("lightbox-title")) el("lightbox-title").textContent = d.title;
-    if (el("lightbox-img")) {
-      el("lightbox-img").src = d.src;
-      el("lightbox-img").alt = d.title;
-    }
-    if (el("lightbox-png")) el("lightbox-png").href = d.src;
-    if (el("lightbox-svg")) el("lightbox-svg").href = d.svg;
+    if ($("emo-emotion")) $("emo-emotion").textContent = item.emotion;
+    if ($("emo-subject")) $("emo-subject").textContent = item.subject;
+    if ($("emo-polarity")) $("emo-polarity").textContent = item.polarity;
+    if ($("emo-time")) $("emo-time").textContent = item.time;
+    if ($("emo-basis")) $("emo-basis").textContent = item.basis;
+    if ($("emo-quote")) $("emo-quote").textContent = item.quote;
+    if ($("emo-budget")) $("emo-budget").textContent = item.budget;
+    if ($("emo-explanation")) $("emo-explanation").textContent = item.explanation;
   }
 
-  function initDiagramLightbox() {
-    const dlg = el("diagram-lightbox");
-    const zoomBtn = el("diagram-zoom-btn");
-    const mainImg = el("diagram-img");
-    const closeBtn = el("lightbox-close");
-    if (!dlg) return;
-
-    const openBox = () => {
-      renderDiagram();
-      if (typeof dlg.showModal === "function") {
-        if (!dlg.open) dlg.showModal();
-      } else {
-        dlg.setAttribute("open", "");
-      }
-    };
-
-    const closeBox = () => {
-      if (typeof dlg.close === "function") {
-        if (dlg.open) dlg.close();
-      } else {
-        dlg.removeAttribute("open");
-      }
-    };
-
-    if (zoomBtn) zoomBtn.addEventListener("click", openBox);
-    if (mainImg) mainImg.addEventListener("click", openBox);
-    if (closeBtn) closeBtn.addEventListener("click", closeBox);
-    dlg.addEventListener("click", (ev) => {
-      if (ev.target === dlg) closeBox();
+  function renderTrace() {
+    const step = DELIBERATION_STEPS[activeTraceStep];
+    if (!step) return;
+    document.querySelectorAll("[data-trace-idx]").forEach((btn) => {
+      btn.setAttribute("aria-pressed", Number(btn.dataset.traceIdx) === activeTraceStep ? "true" : "false");
     });
+    if ($("trace-detail-role")) $("trace-detail-role").textContent = step.role;
+    if ($("trace-detail-body")) $("trace-detail-body").textContent = step.detail;
   }
 
-  function categoryMatch(item, filter) {
+  function getUnifiedCatalog() {
+    const cards = (catalogData.cards || []).map((c) => {
+      const en = CARD_EN[c.id] || {};
+      return {
+        kind: "card",
+        id: c.id,
+        name: en.name || c.id,
+        group: en.group || "Strategy Guide",
+        invitation: en.invitation || "",
+        mechanism: en.mechanism || "",
+        steps: en.steps || [],
+        stop: en.stop || "",
+        not_when: en.not_when || "",
+        evidence_ids: c.protocol?.evidence_ids || [],
+        excluded_contexts: c.protocol?.excluded_contexts || [],
+        required_contexts: c.protocol?.required_contexts || []
+      };
+    });
+    const exercises = (catalogData.exercises || []).map((e) => {
+      const en = EXERCISE_EN[e.id] || {};
+      return {
+        kind: "exercise",
+        id: e.id,
+        name: en.name || e.id,
+        group: "Audio Exercises",
+        invitation: en.invitation || "",
+        mechanism: en.goal || "",
+        steps: [],
+        stop: en.stop || "",
+        not_when: "",
+        evidence_ids: e.protocol?.evidence_ids || [],
+        excluded_contexts: e.protocol?.excluded_contexts || [],
+        required_contexts: e.protocol?.required_contexts || []
+      };
+    });
+    return [...cards, ...exercises];
+  }
+
+  function matchesFilter(item, filter) {
     if (filter === "all") return true;
-    if (filter === "exercise") return item._kind === "exercise";
-    if (item._kind === "exercise") return false;
-    const pts = item.targets?.pressure_types || [];
-    const pws = item.targets?.pathways || [];
-    if (filter === "academic") return pts.includes("academic") || pws.includes("rumination");
-    if (filter === "evaluative") return pts.includes("social_evaluative") || pts.includes("self");
-    if (filter === "relationship") return pts.includes("relationship");
-    if (filter === "future_sleep") return pts.includes("future") || pws.includes("sleep") || item.id === "worry_parking";
+    if (filter === "exercise") return item.kind === "exercise";
+    if (filter === "academic") return item.group === "Academic & Self";
+    if (filter === "family") return item.group === "Family & Social";
+    if (filter === "future") return item.group === "Future & Bedtime";
     return true;
   }
 
   function renderCatalog() {
-    if (!siteData) return;
-    const all = [
-      ...(siteData.cards || []).map((c) => ({ ...c, _kind: "card" })),
-      ...(siteData.exercises || []).map((e) => ({ ...e, _kind: "exercise" }))
-    ];
-    const filtered = all.filter((item) => categoryMatch(item, catalogFilter));
-    document.querySelectorAll("[data-cat-filter]").forEach((btn) => {
-      btn.setAttribute("aria-pressed", btn.dataset.catFilter === catalogFilter ? "true" : "false");
-    });
-    if (!filtered.some((i) => `${i._kind}:${i.id}` === selectedStrategyKey)) {
-      selectedStrategyKey = filtered[0] ? `${filtered[0]._kind}:${filtered[0].id}` : null;
-    }
-    const grid = el("cards-matrix");
-    if (grid) {
-      grid.innerHTML = filtered
-        .map((item) => {
-          const key = `${item._kind}:${item.id}`;
-          const active = key === selectedStrategyKey;
-          const citeLabel = formatEvidence(item.protocol?.evidence_ids);
-          const tag = item._kind === "exercise" ? `EXERCISE · ${citeLabel}` : `CARD · ${citeLabel}`;
-          return `<button type="button" class="strat-btn" role="option" aria-selected="${active}" data-strat-key="${escapeHtml(key)}" aria-pressed="${active}">
-            <span class="strat-title">${escapeHtml(item.name)}</span>
-            <span class="strat-meta">${escapeHtml(tag)}</span>
-            <span class="strat-sub">${escapeHtml(item.protocol?.invitation || item.protocol?.goal || "")}</span>
-          </button>`;
-        })
-        .join("");
-      const btns = [...grid.querySelectorAll("[data-strat-key]")];
-      btns.forEach((btn, idx) => {
-        btn.addEventListener("click", () => {
-          selectedStrategyKey = btn.dataset.stratKey;
-          renderCatalog();
-        });
-        btn.addEventListener("keydown", (ev) => {
-          let nextIdx = -1;
-          if (ev.key === "ArrowDown" || ev.key === "ArrowRight") nextIdx = (idx + 1) % btns.length;
-          else if (ev.key === "ArrowUp" || ev.key === "ArrowLeft") nextIdx = (idx - 1 + btns.length) % btns.length;
-          else if (ev.key === "Home") nextIdx = 0;
-          else if (ev.key === "End") nextIdx = btns.length - 1;
-          if (nextIdx >= 0) {
-            ev.preventDefault();
-            const targetKey = btns[nextIdx].dataset.stratKey;
-            selectedStrategyKey = targetKey;
-            renderCatalog();
-            const focused = grid.querySelector(`[data-strat-key="${CSS.escape(targetKey)}"]`);
-            if (focused) focused.focus();
-          }
-        });
-      });
-    }
-    const insp = el("proto-inspector");
-    const activeItem = filtered.find((i) => `${i._kind}:${i.id}` === selectedStrategyKey);
-    if (insp && activeItem) {
-      const p = activeItem.protocol || {};
-      const sourcesById = Object.fromEntries((siteData.sources || []).map((s) => [s.id, s]));
-      const citeLinks = (p.evidence_ids || [])
-        .map((id) => {
-          const label = EVIDENCE_AUTHOR_YEAR[id] || "Source";
-          const url = sourcesById[id]?.url;
-          return url
-            ? `<a href="${escapeHtml(url)}" target="_blank" rel="noreferrer">${escapeHtml(label)}</a>`
-            : escapeHtml(label);
-        })
-        .join(" · ");
+    const listEl = $("catalog-list");
+    const inspEl = $("catalog-inspector");
+    if (!listEl || !inspEl) return;
 
-      insp.innerHTML = `
-        <span class="kicker" style="margin-bottom:4px;">${escapeHtml(activeItem._kind.toUpperCase())} · ${escapeHtml(activeItem.id)}</span>
-        <h3>${escapeHtml(activeItem.name)}</h3>
-        <div class="proto-row"><span class="pk">情境化邀请 (invitation)</span><p class="pv">${escapeHtml(p.invitation || "-")}</p></div>
-        <div class="proto-row"><span class="pk">${activeItem._kind === "card" ? "作用机制 (mechanism)" : "练习目标 (goal)"}</span><p class="pv">${escapeHtml(p.mechanism || p.goal || "-")}</p></div>
-        ${activeItem.steps ? `<div class="proto-row"><span class="pk">短步骤重点</span><p class="pv">${escapeHtml(activeItem.steps.join(" / "))}</p></div>` : ""}
-        <div class="proto-row"><span class="pk">停止规则与禁忌边界</span><p class="pv">${escapeHtml(p.stop || "-")} ${activeItem.not_when?.length ? "｜ 禁用：" + escapeHtml(activeItem.not_when.join("；")) : ""}</p></div>
-        <div class="proto-row"><span class="pk">研究来源与适用限制</span><p class="pv">${citeLinks || "-"}${p.adaptation || p.feedback_limits ? " · " + escapeHtml(p.adaptation || p.feedback_limits) : ""}</p></div>
-      `;
+    const all = getUnifiedCatalog();
+    const filtered = all.filter((item) => matchesFilter(item, activeFilter));
+
+    document.querySelectorAll("[data-cat-filter]").forEach((btn) => {
+      btn.setAttribute("aria-pressed", btn.dataset.catFilter === activeFilter ? "true" : "false");
+    });
+
+    if (!filtered.some((i) => `${i.kind}:${i.id}` === selectedStratKey)) {
+      selectedStratKey = filtered[0] ? `${filtered[0].kind}:${filtered[0].id}` : null;
     }
+
+    listEl.innerHTML = filtered
+      .map((item) => {
+        const key = `${item.kind}:${item.id}`;
+        const selected = key === selectedStratKey;
+        const cites = item.evidence_ids.map((id) => EVIDENCE_CITATIONS[id]?.label || id).join(" · ");
+        return `<button type="button" class="strat-row" role="option" aria-selected="${selected}" data-strat-key="${escapeHtml(key)}">
+          <span class="strat-row__title">${escapeHtml(item.name)}</span>
+          <span class="strat-row__meta">${escapeHtml(item.group)} · ${escapeHtml(cites)}</span>
+          <span class="strat-row__sub">${escapeHtml(item.invitation)}</span>
+        </button>`;
+      })
+      .join("");
+
+    const rows = [...listEl.querySelectorAll("[data-strat-key]")];
+    rows.forEach((btn, idx) => {
+      btn.addEventListener("click", () => {
+        selectedStratKey = btn.dataset.stratKey;
+        renderCatalog();
+      });
+      btn.addEventListener("keydown", (ev) => {
+        let next = -1;
+        if (ev.key === "ArrowDown" || ev.key === "ArrowRight") next = (idx + 1) % rows.length;
+        else if (ev.key === "ArrowUp" || ev.key === "ArrowLeft") next = (idx - 1 + rows.length) % rows.length;
+        if (next >= 0) {
+          ev.preventDefault();
+          selectedStratKey = rows[next].dataset.stratKey;
+          renderCatalog();
+          const focused = listEl.querySelector(`[data-strat-key="${CSS.escape(selectedStratKey)}"]`);
+          if (focused) focused.focus();
+        }
+      });
+    });
+
+    const active = filtered.find((i) => `${i.kind}:${i.id}` === selectedStratKey);
+    if (!active) return;
+
+    const sourcesById = Object.fromEntries((catalogData.sources || []).map((s) => [s.id, s]));
+    const citeLinks = active.evidence_ids
+      .map((id) => {
+        const meta = EVIDENCE_CITATIONS[id] || { label: id };
+        const url = sourcesById[id]?.url || meta.url;
+        return url
+          ? `<a href="${escapeHtml(url)}" target="_blank" rel="noreferrer">${escapeHtml(meta.label)}</a>`
+          : escapeHtml(meta.label);
+      })
+      .join(" · ");
+
+    const contextFlags = [
+      active.required_contexts.length ? `Required: ${active.required_contexts.join(", ")}` : null,
+      active.excluded_contexts.length ? `Excluded: ${active.excluded_contexts.join(", ")}` : null
+    ]
+      .filter(Boolean)
+      .join(" | ");
+
+    inspEl.innerHTML = `
+      <p class="eyebrow">${escapeHtml(active.kind.toUpperCase())} · ${escapeHtml(active.id)}</p>
+      <h3>${escapeHtml(active.name)}</h3>
+      <div class="proto-row">
+        <span class="proto-row__k">Single-step consent invitation</span>
+        <p class="proto-row__v">${escapeHtml(active.invitation)}</p>
+      </div>
+      <div class="proto-row">
+        <span class="proto-row__k">${active.kind === "card" ? "Psychological mechanism" : "Exercise objective"}</span>
+        <p class="proto-row__v">${escapeHtml(active.mechanism)}</p>
+      </div>
+      ${
+        active.steps.length
+          ? `<div class="proto-row"><span class="proto-row__k">Protocol steps</span><p class="proto-row__v">${escapeHtml(active.steps.join(" "))}</p></div>`
+          : ""
+      }
+      <div class="proto-row">
+        <span class="proto-row__k">Stop rule &amp; guardrails</span>
+        <p class="proto-row__v">${escapeHtml(active.stop)}${active.not_when ? " " + escapeHtml(active.not_when) : ""}</p>
+      </div>
+      ${
+        contextFlags
+          ? `<div class="proto-row"><span class="proto-row__k">Deterministic context gates</span><p class="proto-row__v mono">${escapeHtml(contextFlags)}</p></div>`
+          : ""
+      }
+      <div class="proto-row">
+        <span class="proto-row__k">Evidence sources (${escapeHtml(catalogData.catalog_version || "course-2.0")})</span>
+        <p class="proto-row__v">${citeLinks}</p>
+      </div>
+    `;
+  }
+
+  function renderLin() {
+    const step = LIN_STEPS[activeLinStep];
+    if (!step) return;
+    document.querySelectorAll("[data-lin-idx]").forEach((btn) => {
+      btn.setAttribute("aria-pressed", Number(btn.dataset.linIdx) === activeLinStep ? "true" : "false");
+    });
+    if ($("lin-step-title")) $("lin-step-title").textContent = step.title;
+    if ($("lin-img")) {
+      $("lin-img").src = step.img;
+      $("lin-img").alt = step.alt;
+    }
+    if ($("lin-user-text")) $("lin-user-text").textContent = step.lin;
+    if ($("lin-bot-text")) $("lin-bot-text").textContent = step.kindren;
+    if ($("lin-state-emotion")) $("lin-state-emotion").textContent = step.emotion;
+    if ($("lin-state-consent")) $("lin-state-consent").textContent = step.consent;
+    if ($("lin-state-memory")) $("lin-state-memory").textContent = step.memory;
+    if ($("lin-state-safety")) $("lin-state-safety").textContent = step.safety;
+    if ($("lin-prev")) $("lin-prev").disabled = activeLinStep === 0;
+    if ($("lin-next")) $("lin-next").disabled = activeLinStep === LIN_STEPS.length - 1;
   }
 
   document.addEventListener("DOMContentLoaded", async () => {
-    document.querySelectorAll("[data-scenario-idx]").forEach((btn) =>
-      btn.addEventListener("click", () => {
-        activeScenario = Number(btn.dataset.scenarioIdx);
-        activeOutcome = "initial";
-        renderScenario();
-      })
-    );
-    document.querySelectorAll("[data-outcome]").forEach((btn) =>
-      btn.addEventListener("click", () => {
-        activeOutcome = btn.dataset.outcome;
-        renderScenario();
-      })
-    );
-    document.querySelectorAll("[data-lane-idx]").forEach((btn) =>
+    initNav();
+
+    document.querySelectorAll("[data-lane-idx]").forEach((btn) => {
       btn.addEventListener("click", () => {
         activeLane = Number(btn.dataset.laneIdx);
-        renderLane(true);
-      })
-    );
-    document.querySelectorAll("[data-cat-filter]").forEach((btn) =>
+        renderLane();
+      });
+    });
+
+    document.querySelectorAll("[data-emotion-idx]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        catalogFilter = btn.dataset.catFilter;
-        renderCatalog();
-      })
-    );
+        activeEmotion = Number(btn.dataset.emotionIdx);
+        renderEmotion();
+      });
+    });
 
-    renderDiagramTabs();
-    renderScenario();
-    renderLane(false);
-    renderDiagram();
-    initDiagramLightbox();
-    initScrollSpy();
+    document.querySelectorAll("[data-trace-idx]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        activeTraceStep = Number(btn.dataset.traceIdx);
+        renderTrace();
+      });
+    });
 
-    try {
-      const resp = await fetch("assets/project-data.json");
-      if (resp.ok) {
-        siteData = await resp.json();
+    document.querySelectorAll("[data-cat-filter]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        activeFilter = btn.dataset.catFilter;
         renderCatalog();
+      });
+    });
+
+    document.querySelectorAll("[data-lin-idx]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        activeLinStep = Number(btn.dataset.linIdx);
+        renderLin();
+      });
+    });
+
+    if ($("lin-prev")) {
+      $("lin-prev").addEventListener("click", () => {
+        if (activeLinStep > 0) {
+          activeLinStep -= 1;
+          renderLin();
+        }
+      });
+    }
+
+    if ($("lin-next")) {
+      $("lin-next").addEventListener("click", () => {
+        if (activeLinStep < LIN_STEPS.length - 1) {
+          activeLinStep += 1;
+          renderLin();
+        }
+      });
+    }
+
+    renderLane();
+    renderEmotion();
+    renderTrace();
+    renderLin();
+    renderCatalog();
+
+    if ($("catalog-list")) {
+      try {
+        const resp = await fetch("assets/project-data.json");
+        if (resp.ok) {
+          const loaded = await resp.json();
+          if (loaded && Array.isArray(loaded.cards) && Array.isArray(loaded.exercises)) {
+            catalogData = loaded;
+            renderCatalog();
+          }
+        }
+      } catch (_err) {
+        // Static fallback already rendered cleanly
       }
-    } catch (err) {
-      console.error("Failed to load project-data.json", err);
     }
   });
 })();

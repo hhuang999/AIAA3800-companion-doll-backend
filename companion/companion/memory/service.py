@@ -11,6 +11,9 @@ from companion.cognition.base import EvidenceRef, utcnow
 from .concepts import enriched_terms, targets_overlap, terms  # noqa: F401
 from .models import MemoryBundle, MemoryCandidate, MemoryItem
 
+COMPANIONSHIP_PREFERENCES_FIELD = "companionship_preferences"
+_UNSET = object()
+
 
 def estimate_tokens(value: object) -> int:
     # Conservative reservation heuristic: 2 tokens/non-ASCII character and
@@ -503,6 +506,96 @@ class MemoryService:
                 (int(old.kind == "interaction_boundary"), user_key),
             )
             return old.model_copy(update={"status": "invalidated"})
+
+    @staticmethod
+    def _parse_companionship_preferences(raw: str | None) -> dict[str, bool | int | None]:
+        default: dict[str, bool | int | None] = {
+            "listen_only_default": False,
+            "max_questions_per_turn": None,
+        }
+        if not raw:
+            return default
+        data = json.loads(raw)
+        if not isinstance(data, dict):
+            return default
+        listen_only = data.get("listen_only_default", False)
+        max_q = data.get("max_questions_per_turn", None)
+        return {
+            "listen_only_default": bool(listen_only),
+            "max_questions_per_turn": max_q
+            if (max_q is None or (not isinstance(max_q, bool) and max_q in (0, 1)))
+            else None,
+        }
+
+    def get_companionship_preferences(self, user_key: str) -> dict[str, bool | int | None]:
+        if not user_key:
+            raise ValueError("user_key is required")
+        rows = self.store.query(
+            "SELECT value FROM profile WHERE user_key=? AND field=?",
+            (user_key, COMPANIONSHIP_PREFERENCES_FIELD),
+        )
+        return self._parse_companionship_preferences(rows[0]["value"] if rows else None)
+
+    def set_companionship_preferences(
+        self,
+        user_key: str,
+        *,
+        listen_only_default: bool | None = None,
+        max_questions_per_turn: int | None = _UNSET,
+        source_turn_id: int = 0,
+    ) -> dict[str, bool | int | None]:
+        if not user_key:
+            raise ValueError("user_key is required")
+        if listen_only_default is not None and not isinstance(listen_only_default, bool):
+            raise ValueError("listen_only_default must be a boolean")
+        if max_questions_per_turn is not _UNSET and (
+            max_questions_per_turn is not None
+            and (isinstance(max_questions_per_turn, bool) or max_questions_per_turn not in (0, 1))
+        ):
+            raise ValueError("max_questions_per_turn must be None, 0, or 1")
+        now = self.clock().isoformat()
+        with self.store.transaction() as db:
+            db.execute(
+                "INSERT OR IGNORE INTO users(user_key,created_at) VALUES (?,?)",
+                (user_key, now),
+            )
+            db.execute(
+                "INSERT OR IGNORE INTO user_revisions(user_key) VALUES (?)",
+                (user_key,),
+            )
+            row = db.execute(
+                "SELECT value FROM profile WHERE user_key=? AND field=?",
+                (user_key, COMPANIONSHIP_PREFERENCES_FIELD),
+            ).fetchone()
+            current = self._parse_companionship_preferences(row[0] if row else None)
+            updated: dict[str, bool | int | None] = {
+                "listen_only_default": (
+                    listen_only_default
+                    if listen_only_default is not None
+                    else current["listen_only_default"]
+                ),
+                "max_questions_per_turn": (
+                    max_questions_per_turn
+                    if max_questions_per_turn is not _UNSET
+                    else current["max_questions_per_turn"]
+                ),
+            }
+            turn_id = int(source_turn_id)
+            db.execute(
+                "INSERT INTO profile VALUES (?,?,?,?,?,?) "
+                "ON CONFLICT(user_key,field) DO UPDATE SET "
+                "value=excluded.value,source_turn_id=excluded.source_turn_id,"
+                "source_turn_ids=excluded.source_turn_ids,updated_at=excluded.updated_at",
+                (
+                    user_key,
+                    COMPANIONSHIP_PREFERENCES_FIELD,
+                    json.dumps(updated, ensure_ascii=False, separators=(",", ":")),
+                    turn_id,
+                    json.dumps([turn_id] if turn_id else []),
+                    now,
+                ),
+            )
+            return updated
 
     def explicit_boundary(self, text, state, turn_id):
         """Conservative bilingual controls; scoped topic extraction avoids global false blocks."""

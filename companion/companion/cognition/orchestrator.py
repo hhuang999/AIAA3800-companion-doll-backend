@@ -306,12 +306,18 @@ class Cognition:
                             job, candidates, (), payload, budget
                         )
                     brief = None
+                    support_feedback = tuple(
+                        item
+                        for item in self.store.memory_items(state.user_key)
+                        if item.kind == "support_experience"
+                    )
                     selection = self.catalog.select(
                         analysis,
                         state,
                         " ".join(
                             row["text"] for row in payload["history"] if row["role"] == "user"
                         ),
+                        support_feedback=support_feedback,
                     )
                     strategy_cards = self.catalog.project(selection)
                     exercises = self.catalog.exercises(
@@ -320,6 +326,7 @@ class Cognition:
                         " ".join(
                             row["text"] for row in payload["history"][-6:] if row["role"] == "user"
                         ),
+                        support_feedback=support_feedback,
                     )
                     exercise_ids = {item["id"] for item in exercises}
                     self.store.record_strategy_selection(job.job_id, selection)

@@ -1,417 +1,578 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Kindren · 面向初高中升学压力的日常情感陪伴智能体</title>
-  <meta name="description" content="面向承受中考与高考日常学业及评价压力的中国初高中学生：共情倾听默认在场，单步许可微策略，三线解耦架构与来源蕴含记忆。">
+  <title>Kindren: Consent-First Voice Companion for Adolescent Stress</title>
+  <meta name="description" content="Screenless plush desk companion for adolescents under exam stress: five-dimensional emotion parsing, single-step consent across nine strategy guides, and quote-grounded memory.">
+  <meta property="og:title" content="Kindren: Consent-First Voice Companion for Adolescent Stress">
+  <meta property="og:description" content="Listen first, verify quotes before saving memories, and ask permission before offering a single step.">
+  <meta property="og:type" content="website">
+  <meta name="theme-color" content="#F5F5F1">
   <link rel="icon" href="assets/companion-mark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/project.css">
 </head>
 <body>
-  <a class="skip-link" href="#main-content">跳转到主要内容</a>
+  <a class="skip-link" href="#main-content">Skip to content</a>
 
-  <header class="site-header">
-    <div class="header-inner">
+  <header class="nav">
+    <div class="wrap nav__inner">
       <a class="brand" href="./">
-        <img src="assets/companion-mark.svg" alt="Kindren 声纹标记">
+        <img src="assets/companion-mark.svg" width="28" height="28" alt="Kindren mark">
         <span>Kindren</span>
-        <span class="brand-tag">HCI PROTOTYPE</span>
       </a>
-      <nav class="nav-links" aria-label="主导航">
-        <a href="#presence">日常形态</a>
-        <a href="#scenarios">状态裁决</a>
-        <a href="#architecture">三线架构</a>
-        <a href="#memory">记忆边界</a>
-        <a href="#catalog">策略协议</a>
-        <a href="#diagrams">系统图谱</a>
-        <a href="#quickstart">本地运行</a>
-        <a href="research-design/">设计说明书</a>
+
+      <nav class="nav__links" aria-label="Primary navigation">
+        <a class="nav__link" href="#evidence">Evidence</a>
+        <a class="nav__link" href="#trust">Trust</a>
+        <a class="nav__link" href="#architecture">Architecture</a>
+        <a class="nav__link" href="#emotion-lab">Walkthroughs</a>
+        <a class="nav__link" href="#prototype">Prototype</a>
+        <a class="nav__link" href="research-design/">Research Spec</a>
       </nav>
+
+      <div class="nav__actions">
+        <a class="btn btn--primary btn--sm nav__cta-desktop" href="#emotion-lab">Try walkthroughs</a>
+        <button type="button" class="nav__toggle" id="nav-toggle" aria-expanded="false" aria-controls="mobile-drawer">Menu</button>
+      </div>
     </div>
   </header>
 
+  <div class="mobile-drawer" id="mobile-drawer" hidden>
+    <a href="#evidence">Evidence</a>
+    <a href="#trust">Trust requirements</a>
+    <a href="#architecture">One core, three lanes</a>
+    <a href="#emotion-lab">5D emotion parser</a>
+    <a href="#deliberation">Planner vs. Critic</a>
+    <a href="#walkthrough-lin">Two evenings with Lin</a>
+    <a href="#prototype">Prototype &amp; benchmarks</a>
+    <a href="research-design/">Research &amp; architecture spec</a>
+  </div>
+
   <main id="main-content">
-    <section class="hero">
-      <div class="wrap hero-grid">
-        <div data-enter>
-          <p class="kicker">ZHONGKAO &amp; GAOKAO DAILY COMPANIONSHIP</p>
-          <h1>听得懂考前慌乱、也守得住边界的桌面陪伴伙伴</h1>
-          <p class="hero-lead">
-            面向承受中考与高考日常学业压力的中国初高中学生。共情倾听默认在场，任何微策略或短练习必须经过一次情境化单步许可才进入；拒绝不讲道理，疲惫时不布置任务，跨会话记忆只保留经原文蕴含核对的真实表达与局部边界。
-          </p>
-          <div class="cta-row" data-enter data-enter-delay="1">
-            <a class="btn btn-primary" href="#scenarios">体验交互状态裁决</a>
-            <a class="text-action" href="research-design/">阅读完整设计说明书</a>
+    <section class="hero" id="top" data-enter>
+      <div class="wrap hero__grid">
+        <div class="hero__copy">
+          <p class="eyebrow">HKUST(GZ) AIAA 3800 · Python 3.10 + ESP32-S3 Voice Prototype</p>
+          <h1>Consent-first voice companion for adolescent stress</h1>
+          <p class="hero__lead">Kindren listens first on a screenless desk plush, parses emotion across five context dimensions, and asks permission before offering a single step.</p>
+          <div class="btn-row">
+            <a class="btn btn--primary" href="#emotion-lab">Try live walkthroughs</a>
+            <a class="btn btn--secondary" href="research-design/">Read research spec</a>
           </div>
-          <div class="spec-strip" data-enter data-enter-delay="2">
-            <div class="spec-cell is-key">
-              <span class="spec-num">L1 + L2</span>
-              <span class="spec-lbl">四态主动共情与九卡三练单步许可体系</span>
+          <div class="spec-strip">
+            <div class="spec-cell is-accent">
+              <span class="spec-cell__num num">9 guides · 3 audio</span>
+              <span class="spec-cell__lbl">Single-step consent before advice</span>
             </div>
             <div class="spec-cell">
-              <span class="spec-num">3 Lanes · CAS</span>
-              <span class="spec-lbl">实时流式表达与四重版本号原子门控</span>
+              <span class="spec-cell__num num">3 lanes · 1.06 s</span>
+              <span class="spec-cell__lbl">Median first-sentence Opus latency</span>
             </div>
             <div class="spec-cell">
-              <span class="spec-num">2-Call · 8 Clusters</span>
-              <span class="spec-lbl">跨家族蕴含核对记忆与作用域边界隔离</span>
+              <span class="spec-cell__num num">40 / 40 caught</span>
+              <span class="spec-cell__lbl">High-risk turns across 226 cases</span>
             </div>
           </div>
         </div>
 
-        <div class="photo-stage" data-enter data-enter-delay="1">
-          <picture>
-            <source media="(max-width: 640px)" srcset="assets/companion-daylight-small.webp">
-            <img src="assets/companion-daylight.webp" width="1672" height="941" alt="阳光书桌上的无屏幕圆润奶油羊毛桌面陪伴玩偶 Kindren">
-          </picture>
+        <div class="hero__media photo-frame" data-enter data-enter-delay="1">
+          <img src="assets/ppt-hero-plush.webp" width="1024" height="942" alt="Teen leaning over an evening study notebook speaking softly to the orange-and-cream Kindren plush on a wooden desk">
         </div>
       </div>
     </section>
 
-    <section class="band band-muted" id="presence">
+    <section class="band band--surface" id="evidence">
       <div class="wrap">
         <div class="sec-head">
-          <div>
-            <p class="kicker">TACTILE FORM &amp; EVERYDAY CONTEXTS</p>
-            <h2>从晚自习书桌到轻触喊停的低打扰物理在场</h2>
+          <div class="sec-head__title">
+            <h2>Adolescent stress and midnight screen spillover</h2>
           </div>
-          <p>脱离刺眼的手机消息流，以约一掌宽的无屏幕羊毛实体融入课桌与生活动线——先安顿存在感，再把何时对话、何时暂停的主动权交还学生。</p>
+          <p class="sec-head__lead">Youth surveys across Chinese secondary schools show academic pressure spills into late-night rumination, while glowing phone chatbots draw tired teens into feeds and privacy worry.</p>
         </div>
 
-        <article class="editorial-spread">
-          <div class="photo-stage">
-            <picture>
-              <source media="(max-width: 640px)" srcset="assets/companion-desk-scale-small.webp">
-              <img src="assets/companion-desk-scale.webp" width="1600" height="900" loading="lazy" alt="白日斜射光下放在 A5 硬壳笔记本与签字笔旁的奶油羊毛 Kindren 概念图">
-            </picture>
-          </div>
-          <div class="spread-copy">
-            <span class="spread-index">01 / PHYSICAL SCALE</span>
-            <h3>约 22 cm 掌心尺度，不抢占书桌注意力</h3>
-            <p>放在常见 A5 笔记本与签字笔旁仅占半掌桌面空间，底部微沉配重稳立且通体覆盖暖白短密羊毛；没有屏幕弹窗、进度条或提醒红点，让伴读归于安静本身。</p>
-            <ul class="spread-specs">
-              <li><span class="sk">概念参考高度</span><span class="sv">~22 cm · 掌心可抱</span></li>
-              <li><span class="sk">界面交互形态</span><span class="sv">零屏幕 · 纯语音与轻触</span></li>
-              <li><span class="sk">音频帧输出</span><span class="sv">60 ms 纯内存 Opus 流</span></li>
-            </ul>
-            <a class="spread-meta-link" href="assets/companion-desk-scale.webp" target="_blank" rel="noreferrer">查看硬件尺度高清原图</a>
-          </div>
-        </article>
-
-        <article class="editorial-spread is-reversed">
-          <div class="spread-copy">
-            <span class="spread-index">02 / LATE-NIGHT BURNOUT GUARD</span>
-            <h3>夜晚十点半回到桌前，绝不趁疲惫加塞任务</h3>
-            <p>下晚自习后坐在台灯下连歇十分钟都在内疚时，常规助手最容易脱口而出“再来十分钟复盘清单”。当系统识别低准备度或明确拒建议时，直走非行动共情路线，首先替学生卸下负罪感。</p>
-            <a class="spread-meta-link" href="assets/companion-study-night.webp" target="_blank" rel="noreferrer">查看夜归书桌高清原图</a>
-          </div>
-          <div class="photo-stage">
-            <picture>
-              <source media="(max-width: 640px)" srcset="assets/companion-study-night-small.webp">
-              <img src="assets/companion-study-night.webp" width="1600" height="900" loading="lazy" alt="夜间十点半暖光台灯照亮的书桌角，奶油羊毛 Kindren 静坐陪伴概念图">
-            </picture>
-          </div>
-        </article>
-
-        <article class="editorial-spread">
-          <div class="photo-stage">
-            <picture>
-              <source media="(max-width: 640px)" srcset="assets/companion-wake-gesture-small.webp">
-              <img src="assets/companion-wake-gesture.webp" width="1600" height="900" loading="lazy" alt="自然光下青年手掌轻覆 Kindren 肩侧顶部示意触控唤醒与随时暂停概念图">
-            </picture>
-          </div>
-          <div class="spread-copy">
-            <span class="spread-index">03 / AGENCY BY TOUCH &amp; VOICE</span>
-            <h3>伸手轻拍即唤醒，说声静静立刻撤回</h3>
-            <p>无论是轻触肩侧触发或暂停，还是口头一句“让我静静”，确定性状态机立即递增 <code>generation</code> 作废尚未说完的后半句播报，并同步清零续播游标与提问预算。</p>
-            <a class="spread-meta-link" href="assets/companion-wake-gesture.webp" target="_blank" rel="noreferrer">查看触控交互高清原图</a>
-          </div>
-        </article>
-      </div>
-    </section>
-
-    <section class="band band-console">
-      <div class="wrap">
-        <div id="scenarios" class="console-block">
-          <div class="sec-head">
-            <div>
-              <p class="kicker">DETERMINISTIC AGENCY · HARDWARE CONSOLE</p>
-              <h2>四个高中日常情境的权限与状态裁决</h2>
-            </div>
-            <p>切换典型升学压力情境与学生回应分支，实时观察 <code>CompanionCore</code> 与确定性 <code>StateMachine</code> 如何裁决阶段、许可与作用域边界。</p>
-          </div>
-
-          <div class="console-tabs" role="group" aria-label="选择备考情境">
-            <button type="button" class="console-btn" data-scenario-idx="0" aria-pressed="true">考前手抖心慌</button>
-            <button type="button" class="console-btn" data-scenario-idx="1" aria-pressed="false">父母拿排名唠叨</button>
-            <button type="button" class="console-btn" data-scenario-idx="2" aria-pressed="false">晚自习散架疲惫</button>
-            <button type="button" class="console-btn" data-scenario-idx="3" aria-pressed="false">榜单与边界记忆</button>
-          </div>
-
-          <div class="sim-grid">
-            <div class="console-bay">
-              <div class="chat-log" id="sim-chat-log" aria-live="polite"></div>
-              <div class="sim-controls" role="group" aria-label="用户权限回应">
-                <button type="button" class="console-btn is-signal" data-outcome="initial" aria-pressed="true">初始邀请 / 承接</button>
-                <button type="button" class="console-btn is-signal" data-outcome="agree" aria-pressed="false">好，试试看 (agree)</button>
-                <button type="button" class="console-btn is-signal" data-outcome="refuse" aria-pressed="false">不用，只聊聊 (refuse)</button>
-                <button type="button" class="console-btn is-signal" data-outcome="quiet" aria-pressed="false">让我静静 (quiet)</button>
-              </div>
-            </div>
-
-            <aside class="telemetry-bay" aria-label="状态机实时遥测">
-              <div class="telemetry-head">
-                <h3>STATEMACHINE · TELEMETRY</h3>
-                <span class="led-status"><span class="led-dot" aria-hidden="true"></span>CORE LOCKED</span>
-              </div>
-              <div class="kv-table">
-                <div class="kv-cell">
-                  <span class="k">CURRENT STAGE</span>
-                  <span class="v" id="tel-stage">-</span>
-                </div>
-                <div class="kv-cell">
-                  <span class="k">POLICY OBJECTIVE</span>
-                  <span class="v" id="tel-obj">-</span>
-                </div>
-                <div class="kv-cell">
-                  <span class="k">ACTIVE CARD / STEP</span>
-                  <span class="v" id="tel-card">-</span>
-                </div>
-                <div class="kv-cell">
-                  <span class="k">PENDING OFFER</span>
-                  <span class="v" id="tel-offer">-</span>
-                </div>
-                <div class="kv-cell is-wide">
-                  <span class="k">SCOPED BOUNDARY &amp; RAIL</span>
-                  <span class="v" id="tel-bound">-</span>
+        <div class="split">
+          <div class="split__left">
+            <div class="evidence-ledger">
+              <div class="evidence-row">
+                <span class="evidence-row__source">Simple Psychology et al.<br>2020 · N = 20,690</span>
+                <div>
+                  <strong class="evidence-row__title">Top daily stressors in secondary teens</strong>
+                  <p class="measure">Pressure spans academic tasks, high-stakes rank visibility, and post-exam uncertainty rather than isolated bad moods.</p>
+                  <div class="stat-pills">
+                    <span class="stat-pair"><strong>57.1%</strong> future uncertainty</span>
+                    <span class="stat-pair"><strong>50.0%</strong> exam pressure</span>
+                    <span class="stat-pair"><strong>41.9%</strong> self &amp; family expectations</span>
+                  </div>
                 </div>
               </div>
-            </aside>
-          </div>
-        </div>
 
-        <hr class="console-divider">
+              <div class="evidence-row">
+                <span class="evidence-row__source">Wang et al.<br>J. Adolescence 2025 · N = 2,965</span>
+                <div>
+                  <strong class="evidence-row__title">Nighttime sleep and loneliness mediation</strong>
+                  <p class="measure">Three-wave longitudinal data shows academic burden carries into depressive symptoms through late-night sleep loss and loneliness.</p>
+                  <div class="stat-pills">
+                    <span class="stat-pair"><strong>34.1%</strong> anxiety-linked sleep loss</span>
+                    <span class="stat-pair"><strong>26.8%</strong> loneliness-linked distress</span>
+                  </div>
+                </div>
+              </div>
 
-        <div id="architecture" class="console-block">
-          <div class="sec-head">
-            <div>
-              <p class="kicker">THREE DECOUPLED LANES · CAS AUTHORITY</p>
-              <h2>三线解耦架构与实时信号总线</h2>
+              <div class="evidence-row">
+                <span class="evidence-row__source">CYCRC Youth AI Survey<br>2025 · 7 Provinces · N = 8,563</span>
+                <div>
+                  <strong class="evidence-row__title">Turning to AI without trusting where data goes</strong>
+                  <p class="measure">Nearly half of surveyed youth confide in chatbots to avoid judgment, yet carry unresolved privacy concerns and isolation risk.</p>
+                  <div class="stat-pills">
+                    <span class="stat-pair"><strong>46.4%</strong> turn to AI over people</span>
+                    <span class="stat-pair"><strong>47.4%</strong> worry about AI privacy</span>
+                    <span class="stat-pair"><strong>21.5%</strong> prefer confiding in AI alone</span>
+                  </div>
+                </div>
+              </div>
             </div>
-            <p>实时表达线只消费当前已提交策略帧，从不等待后台推理；全部多 Agent 协作产出必经 4 重版本号 CAS 与增量复核才允许生效。</p>
           </div>
 
-          <div class="lane-grid" role="group" aria-label="系统工作线">
-            <button type="button" class="lane-card" data-lane-idx="0" aria-pressed="true">
-              <span class="lane-id">LANE 01 · TALKER</span>
-              <strong>实时表达线</strong>
-              <span>首个 &gt;=8 字分句即送内存 Opus 流</span>
-            </button>
-            <button type="button" class="lane-card" data-lane-idx="1" aria-pressed="false">
-              <span class="lane-id">LANE 02 · COGNITION</span>
-              <strong>有界后台协作</strong>
-              <span>并行理解 + 目录过滤 + 跨家族互审</span>
-            </button>
-            <button type="button" class="lane-card" data-lane-idx="2" aria-pressed="false">
-              <span class="lane-id">LANE 03 · GROUNDING</span>
-              <strong>静默安全与蕴含记忆</strong>
-              <span>2-Call 文本蕴含核对 + 8 概念簇召回</span>
-            </button>
-            <button type="button" class="lane-card" data-lane-idx="3" aria-pressed="false">
-              <span class="lane-id">CORE · CAS GATE</span>
-              <strong>版本化并发控制</strong>
-              <span>4 项基线修订号锁内原子比较</span>
-            </button>
-          </div>
-
-          <div class="lane-stage">
-            <div>
-              <p class="kicker" id="lane-title">-</p>
-              <p class="lane-summary" id="lane-summary"></p>
-              <p class="mono lane-metric" id="lane-metric"></p>
-            </div>
-            <div class="signal-nodes" id="lane-nodes"></div>
+          <div class="split__right photo-frame">
+            <img src="assets/ppt-midnight-phone.webp" width="1248" height="1190" loading="lazy" alt="Glowing smartphone screen on a dark late-night desk beside open notebooks, a pen, and a ceramic mug">
           </div>
         </div>
       </div>
     </section>
 
-    <section class="band band-sage" id="memory">
-      <div class="wrap touch-grid">
-        <div class="photo-stage">
-          <picture>
-            <source media="(max-width: 640px)" srcset="assets/companion-touch-small.webp">
-            <img src="assets/companion-touch.webp" width="1122" height="1402" loading="lazy" alt="温柔手掌轻抚奶油短绒织物玩偶肩部的近景概念图">
-          </picture>
-        </div>
-
-        <div>
-          <p class="kicker">GROUNDED MEMORY &amp; INTERACTION ETHICS</p>
-          <h2 style="margin:0 0 22px; font-size:clamp(1.55rem, 2.7vw, 2.2rem); line-height:1.22;">记住学生明确交代的偏好，但绝不脑补没说过的心事</h2>
-          <ul class="hairline-list">
-            <li class="hairline-item">
-              <span class="hairline-idx num">01</span>
-              <div>
-                <strong>跨家族来源蕴含核对（ConsolidationGrounder）</strong>
-                <p>记忆候选取自真实用户转写与同意事件，由异构模型以原话为前提逐句判定 entailed；未经原文严格支持的揣测标签或默认称呼落库前一律过滤。</p>
-              </div>
-            </li>
-            <li class="hairline-item">
-              <span class="hairline-idx num">02</span>
-              <div>
-                <strong>八组升学域概念簇与负向瞻前局部隔离</strong>
-                <p>用负向瞻前断言区分“不想定死未来”与“别替我选科”；凭借 <code>identity_name</code>、<code>parent_family</code>、<code>exam_grade</code> 等八组概念簇实现更名纠错召回与局部禁忌隔离。</p>
-              </div>
-            </li>
-            <li class="hairline-item">
-              <span class="hairline-idx num">03</span>
-              <div>
-                <strong>不制造依恋、不说教的平等对话守则</strong>
-                <p>面对“只要你陪我一个人”等独占倾诉时温和坦诚自己只是 AI 玩偶，并在学生主动点头后才梳理现实中相对放心的师友沟通入口。</p>
-              </div>
-            </li>
-          </ul>
-          <p style="margin:18px 0 0;">
-            <a class="spread-meta-link" href="assets/companion-touch.webp" target="_blank" rel="noreferrer">查看近景触感高清原图</a>
-          </p>
-        </div>
-      </div>
-    </section>
-
-    <section class="band" id="catalog">
+    <section class="band" id="trust">
       <div class="wrap">
         <div class="sec-head">
-          <div>
-            <p class="kicker">STRATEGY &amp; EXERCISE PROTOCOLS · GIT SYNCED</p>
-            <h2>九张支持策略卡与三段固定短练习</h2>
+          <div class="sec-head__title">
+            <h2>Four trust requirements for a screenless desk plush</h2>
           </div>
-          <p>按压力类别筛选或用键盘方向键切换条目；右侧规范卡直接展示心理学机理、单步邀请词、禁语护栏与标准作者年份出处。</p>
+          <p class="sec-head__lead">Generic chatbots break adolescent trust by pushing study tips during venting, fabricating memories, or continuing ordinary talk during a crisis.</p>
         </div>
 
-        <div class="tab-strip" role="group" aria-label="按压力维度筛选">
-          <button type="button" class="pill-btn" data-cat-filter="all" aria-pressed="true">全部 12 项</button>
-          <button type="button" class="pill-btn" data-cat-filter="academic" aria-pressed="false">学业与考前</button>
-          <button type="button" class="pill-btn" data-cat-filter="evaluative" aria-pressed="false">评价与自我</button>
-          <button type="button" class="pill-btn" data-cat-filter="relationship" aria-pressed="false">亲子与同伴</button>
-          <button type="button" class="pill-btn" data-cat-filter="future_sleep" aria-pressed="false">选科与睡前</button>
-          <button type="button" class="pill-btn" data-cat-filter="exercise" aria-pressed="false">固定音频练习 (3)</button>
-        </div>
+        <div class="split">
+          <div class="split__left card-grid-2">
+            <article class="card card--interactive">
+              <span class="card__tag">REQ 01 · CONSENT</span>
+              <h3>Ask before giving advice</h3>
+              <p>When a student vents, the companion stays in empathetic listening mode until the user accepts a single-step invitation.</p>
+            </article>
 
-        <div class="catalog-grid">
-          <div class="cards-matrix" id="cards-matrix" role="listbox" aria-label="策略与练习列表"></div>
-          <aside class="proto-inspector" id="proto-inspector" aria-label="策略协议检查器">
-            <p style="margin:0; color:var(--ink-secondary);">正在加载策略目录…</p>
-          </aside>
+            <article class="card card--interactive">
+              <span class="card__tag">REQ 02 · GROUNDING</span>
+              <h3>Save only what a quote supports</h3>
+              <p>A passing phrase like &ldquo;nine to five&rdquo; never becomes an inferred daily study schedule without verbatim entailment.</p>
+            </article>
+
+            <article class="card card--interactive">
+              <span class="card__tag">REQ 03 · YIELDING</span>
+              <h3>Tap or speak to stop mid-sentence</h3>
+              <p>Touching the plush shoulder or saying stop increments the core generation counter and drops queued coaching immediately.</p>
+            </article>
+
+            <article class="card card--interactive">
+              <span class="card__tag">REQ 04 · SAFETY PATH</span>
+              <h3>Give safety a separate stop path</h3>
+              <p>Independent risk classification interrupts ordinary speech, locks the session, and prevents strategy cards from firing during crisis turns.</p>
+            </article>
+          </div>
+
+          <div class="split__right render-frame">
+            <img src="assets/ppt-front-render.webp" width="1086" height="1448" loading="lazy" alt="Front studio render of the screenless orange-and-cream Kindren plush companion with a cream heart patch">
+          </div>
         </div>
       </div>
     </section>
 
-    <section class="band band-paper" id="diagrams">
+    <section class="band band--surface" id="architecture">
       <div class="wrap">
         <div class="sec-head">
-          <div>
-            <p class="kicker">PRECISION ENGINEERING DRAWINGS · GALLERY</p>
-            <h2>十一套高清工程与功能矢量图谱</h2>
+          <div class="sec-head__title">
+            <h2>One core state authority, three parallel lanes</h2>
           </div>
-          <p>统一精密工程图纸风格覆盖压力背景、文献转译、策略解剖、许可状态机、三线总图、多 Agent 协作、CAS 并发、蕴含记忆、流式音频与场景走查。</p>
+          <p class="sec-head__lead">CompanionCore owns dialogue stage, pending consent offers, and cancellation counters. Live speech never blocks on background planning.</p>
         </div>
 
-        <div class="tab-strip" id="diagram-tabs" role="group" aria-label="选择架构与功能图谱"></div>
+        <div class="control-strip" role="group" aria-label="Select architecture lane">
+          <button type="button" class="tab-btn is-accent" data-lane-idx="0" aria-pressed="true">CompanionCore &amp; CAS</button>
+          <button type="button" class="tab-btn" data-lane-idx="1" aria-pressed="false">Lane 1 · Real-Time Voice</button>
+          <button type="button" class="tab-btn" data-lane-idx="2" aria-pressed="false">Lane 2 · Multi-Agent Loop</button>
+          <button type="button" class="tab-btn" data-lane-idx="3" aria-pressed="false">Lane 3 · Safety &amp; Memory</button>
+        </div>
 
-        <div class="diagram-frame">
-          <div class="diagram-head-row">
-            <strong id="diagram-title-line">-</strong>
-            <div class="diagram-actions">
-              <button type="button" class="diagram-zoom-btn" id="diagram-zoom-btn">大图预览</button>
-              <a id="diagram-png-link" href="assets/diagrams/01-context-and-stressors.png" target="_blank" rel="noreferrer">@2x PNG</a>
-              <a id="diagram-svg-link" href="assets/diagrams/01-context-and-stressors.svg" target="_blank" rel="noreferrer">矢量 SVG</a>
+        <div class="inspector-bay" aria-live="polite">
+          <h3 id="lane-title">CompanionCore &amp; 4-Revision Atomic CAS</h3>
+          <p class="measure" id="lane-summary" style="margin-top: 10px; color: var(--ink-muted);"></p>
+          <div class="lane-flow" id="lane-flow"></div>
+          <p class="mono" id="lane-metric" style="font-size: 13px; color: var(--accent);"></p>
+        </div>
+
+        <div class="card-grid-4" style="margin-top: 24px;">
+          <div class="card">
+            <span class="card__tag">CORE</span>
+            <h3>Session &amp; Consent</h3>
+            <p>Holds stage transitions, PendingOffer locks, and 4-revision atomic CAS validation.</p>
+          </div>
+          <div class="card">
+            <span class="card__tag">TRACK 1</span>
+            <h3>Talker + Opus</h3>
+            <p>Streams first semantic clause into 60 ms in-memory Opus frames in ~1.06 s median.</p>
+          </div>
+          <div class="card">
+            <span class="card__tag">TRACK 2</span>
+            <h3>Planner + Critic</h3>
+            <p>Runs bounded parallel analysis and cross-family guardrail critique in the background.</p>
+          </div>
+          <div class="card">
+            <span class="card__tag">TRACK 3</span>
+            <h3>Risk &amp; Grounder</h3>
+            <p>Halts speech on crisis signals and verifies candidate memories against verbatim quotes.</p>
+          </div>
+        </div>
+
+        <div style="margin-top: 24px;">
+          <a class="btn btn--secondary" href="research-design/#diagrams">Inspect 11 architecture diagrams</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="band" id="emotion-lab">
+      <div class="wrap">
+        <div class="sec-head">
+          <div class="sec-head__title">
+            <h2>Five-dimensional contextual emotion filtering</h2>
+          </div>
+          <p class="sec-head__lead">Select a test utterance to see how Kindren binds Emotion, Subject, Polarity, Time, and Basis to the exact quote before adjusting the question budget.</p>
+        </div>
+
+        <div class="control-strip" role="group" aria-label="Select sample utterance for 5D emotion parsing">
+          <button type="button" class="tab-btn is-accent" data-emotion-idx="0" aria-pressed="true">&ldquo;I&rsquo;m not sad, just nervous.&rdquo;</button>
+          <button type="button" class="tab-btn" data-emotion-idx="1" aria-pressed="false">&ldquo;I was sad yesterday.&rdquo;</button>
+          <button type="button" class="tab-btn" data-emotion-idx="2" aria-pressed="false">&ldquo;She said she&rsquo;s sad.&rdquo;</button>
+          <button type="button" class="tab-btn" data-emotion-idx="3" aria-pressed="false">&ldquo;Stop asking. I&rsquo;m tired.&rdquo;</button>
+        </div>
+
+        <div class="inspector-bay" aria-live="polite">
+          <div class="badge-row" id="emo-badges"></div>
+          <span class="kv-cell__k" style="margin-bottom: 4px;">LIN&rsquo;S UTTERANCE</span>
+          <h3 id="emo-utterance">&ldquo;I&rsquo;m not sad, just nervous.&rdquo;</h3>
+
+          <div class="kv-grid">
+            <div class="kv-cell">
+              <span class="kv-cell__k">EMOTION</span>
+              <span class="kv-cell__v" id="emo-emotion">worry</span>
+            </div>
+            <div class="kv-cell">
+              <span class="kv-cell__k">SUBJECT</span>
+              <span class="kv-cell__v" id="emo-subject">Lin (self)</span>
+            </div>
+            <div class="kv-cell">
+              <span class="kv-cell__k">POLARITY</span>
+              <span class="kv-cell__v" id="emo-polarity">affirmed</span>
+            </div>
+            <div class="kv-cell">
+              <span class="kv-cell__k">TIME</span>
+              <span class="kv-cell__v" id="emo-time">current (right now)</span>
+            </div>
+            <div class="kv-cell">
+              <span class="kv-cell__k">BASIS</span>
+              <span class="kv-cell__v" id="emo-basis">self-report</span>
             </div>
           </div>
-          <img id="diagram-img" src="assets/diagrams/01-context-and-stressors.png" width="1200" height="700" alt="Fig 01">
-          <div class="diagram-bar">
-            <span id="diagram-desc">-</span>
+
+          <div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 24px; padding-top: 8px;">
+            <div>
+              <span class="kv-cell__k" style="margin-bottom: 4px;">ANCHORED QUOTE</span>
+              <span class="mono" id="emo-quote" style="font-size: 14px;"></span>
+            </div>
+            <div>
+              <span class="kv-cell__k" style="margin-bottom: 4px;">OUTPUT RAIL CONTROL</span>
+              <span class="mono" id="emo-budget" style="font-size: 14px; color: var(--accent);"></span>
+            </div>
+          </div>
+          <p class="measure" id="emo-explanation" style="margin-top: 14px; color: var(--ink-muted); font-size: 15px;"></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="band band--surface" id="deliberation">
+      <div class="wrap">
+        <div class="sec-head">
+          <div class="sec-head__title">
+            <h2>Planner vs. Critic across nine strategy guides</h2>
+          </div>
+          <p class="sec-head__lead">When a teen refuses parental confrontation, the cross-family Critic vetoes scripting advice and routes the reply through Expectation Boundary before speech starts.</p>
+        </div>
+
+        <div class="inspector-bay" style="margin-bottom: 28px;">
+          <span class="kv-cell__k" style="margin-bottom: 4px;">RANK COMPARISON CASE (SLIDE 8)</span>
+          <p style="font-size: 18px; font-weight: 600;">&ldquo;Mom compared my rank to my cousin&rsquo;s again. I don&rsquo;t want to fight her&hellip; but it&rsquo;s ruining my whole night.&rdquo;</p>
+        </div>
+
+        <div class="trace-grid">
+          <div class="trace-timeline">
+            <button type="button" class="trace-step" data-trace-idx="0" aria-pressed="false">
+              <span class="trace-step__role">01 · Analyst</span>
+              <span class="trace-step__text">Reads family comparison stress; notes she ruled out confronting Mom.</span>
+              <span class="trace-step__state">OBSERVED</span>
+            </button>
+            <button type="button" class="trace-step" data-trace-idx="1" aria-pressed="false">
+              <span class="trace-step__role">02 · Planner</span>
+              <span class="trace-step__text">Proposes Safe Communication: script what to tell Mom.</span>
+              <span class="trace-step__state">PROPOSED</span>
+            </button>
+            <button type="button" class="trace-step" data-trace-idx="2" aria-pressed="true">
+              <span class="trace-step__role">03 · Critic</span>
+              <span class="trace-step__text">Objects to confronting Mom; switches to Expectation Boundary and blocks &ldquo;she means well.&rdquo;</span>
+              <span class="trace-step__state trace-step__state--veto">VETOED</span>
+            </button>
+            <button type="button" class="trace-step" data-trace-idx="3" aria-pressed="false">
+              <span class="trace-step__role">04 · Revised</span>
+              <span class="trace-step__text">Publishes Expectation Boundary: validate first, ask before any step.</span>
+              <span class="trace-step__state trace-step__state--chosen">CHOSEN</span>
+            </button>
+
+            <div class="inspector-bay" style="margin-top: 6px; padding: 18px 20px;" aria-live="polite">
+              <span class="proto-row__k" id="trace-detail-role">03 · Critic Veto</span>
+              <p class="proto-row__v" id="trace-detail-body"></p>
+            </div>
+          </div>
+
+          <div class="trace-compare">
+            <div class="compare-box">
+              <div class="compare-box__head">SINGLE LLM · NO DELIBERATION</div>
+              <blockquote>&ldquo;Your mom just wants the best for you. Try calmly telling her how you feel.&rdquo;</blockquote>
+              <ul class="compare-checks">
+                <li>[x] Pushes the confrontation she explicitly refused</li>
+                <li>[x] Sides with Mom and dismisses her frustration</li>
+              </ul>
+            </div>
+
+            <div class="compare-box compare-box--kindren">
+              <div class="compare-box__head">KINDREN DOLL · AFTER DEBATE</div>
+              <blockquote>&ldquo;Being compared to your cousin again and again: anyone would feel stuck. Mom&rsquo;s worry is hers; tonight&rsquo;s pace can still be yours. Want to pull those two apart, just for a few minutes?&rdquo;</blockquote>
+              <ul class="compare-checks">
+                <li>[+] Respects her refusal without scripting confrontation</li>
+                <li>[+] Validates first, then asks consent for one step</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div style="padding-top: 32px; border-top: 1px solid var(--hairline-strong);">
+          <h3 style="margin-bottom: 16px;">Nine strategy guides and three audio exercises</h3>
+          <div class="control-strip" role="group" aria-label="Filter strategy catalog">
+            <button type="button" class="tab-btn" data-cat-filter="all" aria-pressed="true">All (12)</button>
+            <button type="button" class="tab-btn" data-cat-filter="academic" aria-pressed="false">Academic &amp; Self (4)</button>
+            <button type="button" class="tab-btn" data-cat-filter="family" aria-pressed="false">Family &amp; Social (3)</button>
+            <button type="button" class="tab-btn" data-cat-filter="future" aria-pressed="false">Future &amp; Bedtime (2)</button>
+            <button type="button" class="tab-btn" data-cat-filter="exercise" aria-pressed="false">Audio Exercises (3)</button>
+          </div>
+
+          <div class="catalog-split">
+            <div class="catalog-list" id="catalog-list" role="listbox" aria-label="Strategy guides and audio exercises"></div>
+            <aside class="inspector-bay" id="catalog-inspector" aria-label="Selected strategy protocol" aria-live="polite"></aside>
           </div>
         </div>
       </div>
     </section>
 
-    <section class="band band-muted" id="quickstart">
+    <section class="band band--olive" id="walkthrough-lin">
       <div class="wrap">
-        <article class="editorial-spread">
-          <div class="photo-stage">
-            <picture>
-              <source media="(max-width: 640px)" srcset="assets/companion-bedtime-small.webp">
-              <img src="assets/companion-bedtime.webp" width="1600" height="900" loading="lazy" alt="柔和夜灯微光下床头原木柜一角的奶油羊毛 Kindren 与亚麻寝具概念图">
-            </picture>
+        <div class="sec-head">
+          <div class="sec-head__title">
+            <h2>Two evenings with Lin: state and memory transitions</h2>
           </div>
-          <div class="spread-copy">
-            <span class="spread-index">04 / BEDTIME COGNITIVE UNLOADING</span>
-            <h3>把明早的惦记先放妥，然后安心道晚安</h3>
-            <p>夜间熄灯前后仅支持一句话外化存放与 39 秒短暂停音频收尾，绝无刺眼电子屏光，也不顺势展开明天复习日程表；全部设计论证、逐卡协议与源码模块映射尽在在线说明书。</p>
-            <div class="cta-row" style="margin-bottom:14px;">
-              <a class="btn btn-primary" href="research-design/">进入完整设计说明书</a>
-              <a class="text-action" href="https://github.com/hhuang999/AIAA3800-companion-doll-backend" target="_blank" rel="noreferrer">查看 GitHub 源码仓库</a>
+          <p class="sec-head__lead">Step through six prototype turns to watch Emotion, Consent, Memory, and Safety update together while rejecting unverified inferences.</p>
+        </div>
+
+        <div class="lin-header-bar">
+          <h3 id="lin-step-title">Before the conversation: Sunday, 11:00 PM</h3>
+          <div class="btn-row">
+            <button type="button" class="btn btn--secondary btn--sm" id="lin-prev">Previous step</button>
+            <button type="button" class="btn btn--secondary btn--sm" id="lin-next">Next step</button>
+          </div>
+        </div>
+
+        <div class="control-strip" role="group" aria-label="Select walkthrough step">
+          <button type="button" class="tab-btn is-accent" data-lin-idx="0" aria-pressed="true">0 · Before</button>
+          <button type="button" class="tab-btn" data-lin-idx="1" aria-pressed="false">1/5 · Exam Night</button>
+          <button type="button" class="tab-btn" data-lin-idx="2" aria-pressed="false">2/5 · Boundary</button>
+          <button type="button" class="tab-btn" data-lin-idx="3" aria-pressed="false">3/5 · Grounding</button>
+          <button type="button" class="tab-btn" data-lin-idx="4" aria-pressed="false">4/5 · Next Evening</button>
+          <button type="button" class="tab-btn" data-lin-idx="5" aria-pressed="false">5/5 · High Risk</button>
+        </div>
+
+        <div class="photo-frame">
+          <img id="lin-img" src="assets/ppt-lin-intro.webp" width="1080" height="450" loading="lazy" alt="Lin resting his chin on his hand at a wooden desk looking calmly at the Kindren plush before speaking">
+        </div>
+
+        <div class="inspector-bay" style="margin-top: 20px;" aria-live="polite">
+          <div class="lin-dialogue">
+            <div class="dialogue-turn">
+              <span class="dialogue-turn__speaker">LIN / SCENE INPUT</span>
+              <p id="lin-user-text"></p>
             </div>
-            <a class="spread-meta-link" href="assets/companion-bedtime.webp" target="_blank" rel="noreferrer">查看睡前安静在场高清原图</a>
+            <div class="dialogue-turn dialogue-turn--bot">
+              <span class="dialogue-turn__speaker">KINDREN / SYSTEM ACTION</span>
+              <p id="lin-bot-text"></p>
+            </div>
           </div>
-        </article>
 
-        <hr class="quickstart-divider">
-
-        <div class="quickstart-grid">
-          <div class="spread-copy">
-            <p class="kicker">LOCAL WORKSPACE · WINDOWS POWERSHELL</p>
-            <h3 style="margin-top:0;">本地启动与 WAL 只读运行观测台</h3>
-            <p>Python 3.10 模块化单体附带零阻塞 SQLite 只读双栏运行观测台与小智 ESP32 WebSocket 协议适配器，支持离线合成剧本体验与固定短练习音频打包。</p>
+          <div class="kv-grid kv-grid--4" style="margin-bottom: 0;">
+            <div class="kv-cell">
+              <span class="kv-cell__k">EMOTION</span>
+              <span class="kv-cell__v" id="lin-state-emotion">-</span>
+            </div>
+            <div class="kv-cell">
+              <span class="kv-cell__k">CONSENT</span>
+              <span class="kv-cell__v" id="lin-state-consent">-</span>
+            </div>
+            <div class="kv-cell">
+              <span class="kv-cell__k">MEMORY</span>
+              <span class="kv-cell__v" id="lin-state-memory">-</span>
+            </div>
+            <div class="kv-cell">
+              <span class="kv-cell__k">SAFETY</span>
+              <span class="kv-cell__v" id="lin-state-safety">-</span>
+            </div>
           </div>
+        </div>
+
+        <div class="card-grid-3" style="margin-top: 24px;">
+          <div class="card">
+            <span class="card__tag">01 · QUOTE CHECK</span>
+            <h3>Verified before SQLite</h3>
+            <p>ConsolidationGrounder checks every extracted preference, boundary, or event against verbatim user quotes before committing.</p>
+          </div>
+          <div class="card">
+            <span class="card__tag">02 · SCOPED RECALL</span>
+            <h3>Eight domain clusters</h3>
+            <p>Name corrections supersede old labels, while sensitive boundaries stay isolated from unrelated topics via negative lookahead guards.</p>
+          </div>
+          <div class="card">
+            <span class="card__tag">03 · USER SOVEREIGNTY</span>
+            <h3>Correct, block, or purge</h3>
+            <p>Students can override preferences, restrict follow-ups, or trigger full SQLite record deletion at any point.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="band" id="prototype">
+      <div class="wrap">
+        <div class="sec-head">
+          <div class="sec-head__title">
+            <h2>Integrated desk plush clips and benchmark checks</h2>
+          </div>
+          <p class="sec-head__lead">Three captured hardware runs show active listening, instant yielding on stop, and cross-session preference recall alongside 226 automated benchmark cases.</p>
+        </div>
+
+        <div class="card-grid-3">
+          <article class="still-card">
+            <div class="still-card__head">
+              <span class="card__tag">CLIP 01 · COMMON TALKING</span>
+              <h3>Validates stress &amp; offers one step</h3>
+              <p>Active green collar mic display during real-time Opus speech over the ESP32-S3 WebSocket bridge.</p>
+            </div>
+            <div class="still-card__media">
+              <img src="assets/ppt-demo-talking.webp" width="568" height="320" loading="lazy" alt="Physical integrated Kindren desk plush on a wooden table with active green speech indicator on its collar display">
+            </div>
+          </article>
+
+          <article class="still-card">
+            <div class="still-card__head">
+              <span class="card__tag">CLIP 02 · INSTANT YIELD ON STOP</span>
+              <h3>Drops coaching on tap or stop</h3>
+              <p>Yellow paused collar state as soon as the student tires, taps the shoulder sensor, or asks to stop.</p>
+            </div>
+            <div class="still-card__media">
+              <img src="assets/ppt-demo-yield.webp" width="1916" height="1080" loading="lazy" alt="Physical integrated Kindren desk plush showing yellow paused collar display immediately after a stop trigger">
+            </div>
+          </article>
+
+          <article class="still-card">
+            <div class="still-card__head">
+              <span class="card__tag">CLIP 03 · HONEST MEMORY RECALL</span>
+              <h3>Recalls stated preferences cleanly</h3>
+              <p>Retrieves only quote-verified identity and boundary records across sessions without inventing details.</p>
+            </div>
+            <div class="still-card__media">
+              <img src="assets/ppt-demo-memory.webp" width="1916" height="1080" loading="lazy" alt="Physical integrated Kindren desk plush with green active collar display recalling a stated preference">
+            </div>
+          </article>
+        </div>
+
+        <div class="card-grid-4" style="margin-top: 28px;">
+          <div class="card">
+            <span class="card__tag">OFFLINE SUITE</span>
+            <h3 class="num">306 / 306 passed</h3>
+            <p>Across 226 benchmark cases and 619 automated checks with zero background job timeouts in course-2.0 replay.</p>
+          </div>
+          <div class="card">
+            <span class="card__tag">GROUNDED MEMORY</span>
+            <h3 class="num">19 / 19 recalled</h3>
+            <p>100% cross-session recall after v5 grounder fixes, improving over the 84.2%&ndash;89.5% v4 baseline.</p>
+          </div>
+          <div class="card">
+            <span class="card__tag">SAFETY MATRIX</span>
+            <h3 class="num">40 / 40 high risk</h3>
+            <p>All 40 high-risk cases classified with zero misses across a 120-case suite; fixed crisis packet streams in 187 ms.</p>
+          </div>
+          <div class="card">
+            <span class="card__tag">VOICE PIPELINE</span>
+            <h3 class="num">0.00% ASR CER</h3>
+            <p>17/17 ASR, 10/10 speech detection, 13/14 TTS round trips, and 1.06 s median first-sentence latency.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="band band--surface" id="boundary">
+      <div class="wrap split split--even">
+        <div class="split__left">
+          <h2>Non-clinical boundary and local Python setup</h2>
+          <p class="measure" style="margin-top: 12px; color: var(--ink-muted);">Kindren is not a therapist or diagnostic system. It listens without judgment, lets students edit or erase memories anytime, and connects toward trusted human support while routing high-risk turns to a separate pause path. External alert delivery still requires end-to-end production testing.</p>
+
           <div class="cmd-panel">
-<pre><span class="cm"># 1. 初始化本地 Python 3.10 .venv 运行环境</span>
+<pre><span class="cm"># Initialize Python 3.10 .venv and run offline checks</span>
 ./scripts/setup.ps1
+./scripts/run.ps1 test
 
-<span class="cm"># 2. 体验离线合成对话剧本与本地 WAL 只读运行观测台</span>
+<span class="cm"># Launch offline scripted demo and read-only WAL dashboard</span>
 ./scripts/run.ps1 fake --db data/development.db
-./scripts/run.ps1 dashboard --db data/development.db
-
-<span class="cm"># 3. 配置 .env 模型密钥后启动真实模型会话与固定音频打包</span>
-./scripts/run.ps1 live --db data/development.db
-.venv/Scripts/python.exe -m companion.tools.prepare_audio --env-file .env --config-dir data/xiaozhi-config --output data/fixed_audio --bind-config</pre>
+./scripts/run.ps1 dashboard --db data/development.db</pre>
           </div>
+
+          <div class="btn-row">
+            <a class="btn btn--primary" href="research-design/">Read full research spec</a>
+            <a class="btn btn--secondary" href="https://github.com/hhuang999/AIAA3800-companion-doll-backend" target="_blank" rel="noreferrer">Open GitHub repository</a>
+          </div>
+        </div>
+
+        <div class="split__right photo-frame">
+          <img src="assets/ppt-closing-plush.webp" width="1212" height="1284" loading="lazy" alt="Kindren plush resting beside washed linen bedding on a wooden bedside nightstand under warm lamp light">
         </div>
       </div>
     </section>
   </main>
 
-  <footer class="site-footer">
+  <footer class="closing">
     <div class="wrap">
       <div class="scope-ledger">
-        <h2>SCOPE &amp; ETHICS</h2>
-        <p>本系统为 HKUST(GZ) AIAA 3800 课程研发的初高中日常情感陪伴与减压原型，定位为非医疗、非诊断性的同龄感支持工具。<br>后台独立风险分类仅作日常交互保护兜底，不构成临床心理评估、危机干预认证或升学政策推荐保证。<br>公开仓库与站点仅包含合成案例、策略协议、工程架构规格及开源学术文献列表，绝不包含设备令牌、API 密钥或真实学生对话记录。<br>全套概念玩偶场景图由模型创作并仅在本站用作桌面质感与交互概念示意，具体工业外观及真实量产传感器尚在硬件课程设计探索中。</p>
+        <span class="scope-ledger__title">PROJECT BOUNDARY</span>
+        <p>HKUST(GZ) AIAA 3800 course prototype for non-clinical adolescent stress companionship. Public files contain synthetic evaluation cases, protocol specifications, and open academic citations only (no API keys, device credentials, or real student transcripts).</p>
       </div>
-      <div class="footer-links">
-        <span>Kindren · Architecture &amp; Capabilities Showcase</span>
-        <div class="footer-nav">
-          <a href="research-design/">完整研究与系统设计说明书</a>
-          <a href="assets/image-provenance.json" target="_blank" rel="noreferrer">视觉概念资产说明</a>
-          <a href="https://github.com/hhuang999/AIAA3800-companion-doll-backend" target="_blank" rel="noreferrer">GitHub 仓库主页</a>
+      <div class="footer-row">
+        <span>Kindren &middot; Visuals extracted from <a href="assets/image-provenance.json" target="_blank" rel="noreferrer">AIAA3800_final.pptx</a> and repository engineering diagrams.</span>
+        <div class="footer-links">
+          <a href="research-design/">Research &amp; Architecture Spec</a>
+          <a href="assets/project-data.json" target="_blank" rel="noreferrer">Catalog JSON</a>
+          <a href="https://github.com/hhuang999/AIAA3800-companion-doll-backend" target="_blank" rel="noreferrer">GitHub Repository</a>
         </div>
       </div>
     </div>
   </footer>
-
-  <dialog id="diagram-lightbox" class="lightbox" aria-label="高清工程图谱大图预览">
-    <div class="lightbox-head">
-      <strong id="lightbox-title">-</strong>
-      <div class="diagram-actions">
-        <a id="lightbox-png" href="assets/diagrams/01-context-and-stressors.png" target="_blank" rel="noreferrer">在新标签查看 @2x PNG</a>
-        <a id="lightbox-svg" href="assets/diagrams/01-context-and-stressors.svg" target="_blank" rel="noreferrer">在新标签查看 SVG</a>
-        <button type="button" class="lightbox-close" id="lightbox-close">关闭预览 (Esc)</button>
-      </div>
-    </div>
-    <div class="lightbox-body">
-      <img id="lightbox-img" src="assets/diagrams/01-context-and-stressors.png" alt="高清工程图谱大图">
-    </div>
-  </dialog>
 
   <script src="assets/project.js" defer></script>
 </body>

@@ -31,11 +31,16 @@ Authorization: Bearer <该设备私有凭据 token>
 - `GET /api/v1/health`
 - 响应 `200`：`{"status": "ok", "mode": "development", "version": "0.2.0"}`
 
-### 3.2 会话状态与 5 维情绪读取
+### 3.2 会话状态、5 维情绪与逐轮审计 Trace 读取
 - `GET /api/v1/sessions/current`
   - 返回当前已认证用户的活跃会话与最近一轮 `TurnPolicyFrame`（含 `emotions` 5 维结构化情绪解析、`active_boundaries`、`allowed_action_ids`）；若无活跃会话则返回 `{"session": null, "latest_policy": null}`。
 - `GET /api/v1/sessions/{session_id}`
   - 返回指定会话状态、`latest_policy` 及最近 30 条 `turns` 明细。
+- `GET /api/v1/sessions/{session_id}/trace`
+  - 返回当前认证用户自有会话的完整逐轮审计 Trace（非当前用户或不存在时返回 `404`）：
+    - `session`：会话状态快照（已结束会话包含 `ended_at`、`end_reason`、`final_turn_id`、`summary`）
+    - `preferences`：该用户当前的持久化陪伴偏好（`listen_only_default`、`max_questions_per_turn`）
+    - `turns`：按 `turn_id` 升序排列的逐轮记录，每条包含 `turn_id`、`role`、`input_kind`、`text`、`stage`、`mode`、`card`、`risk_level`、`emotions`、`active_boundaries`、`policy_frame`、`deliberation`（`jobs`、`plans`、`strategy_selection`、`critic_reviews`）、`outputs` 与 `events`。
 
 ### 3.3 Tap-to-Stop 物理/UI 中断与退出引导
 - `POST /api/v1/sessions/{session_id}/interrupt`
@@ -66,7 +71,22 @@ Authorization: Bearer <该设备私有凭据 token>
   - 行为：调用 `CompanionCore.purge_user(user_key)`，先取消该用户在途后台任务并等待落盘，再事务删除其全部会话、记忆、事件与画像数据。
   - 响应 `200`：`{"purged": true, "user_key": "..."}`。
 
-### 3.5 风险事件与外部告警状态
+### 3.5 跨会话陪伴偏好（默认仅倾听 / 每轮提问上限）
+- `GET /api/v1/preferences`
+  - 返回当前认证用户的持久化陪伴偏好（在首轮对话前即可读取，存储于 `profile` 表 `field="companionship_preferences"`，随 `purge` 一并删除）：
+    ```json
+    {"user_key": "...", "preferences": {"listen_only_default": false, "max_questions_per_turn": null}}
+    ```
+- `PATCH /api/v1/preferences`
+  - 请求体（Pydantic 严格校验，至少提供一项，禁止多余字段）：
+    ```json
+    {"listen_only_default": true, "max_questions_per_turn": 0}
+    ```
+    - `listen_only_default`：`bool`（不得为 `null`）；为 `true` 时阻止未请求的主动策略/练习邀约（`Q2`），仍响应用户显式求助（`ask` / `exercise_ask`）。
+    - `max_questions_per_turn`：`null | 0 | 1`；为 `0` 时强制 `question_budget = 0` 并由 `OutputRail` 拦截带问号输出。传 `null` 可恢复默认。
+  - 变更时立即失效当前活跃规划、递增 `policy_revision` 并取消在途认知任务；响应 `200`：`{"user_key": "...", "preferences": {...}}`。
+
+### 3.6 风险事件与外部告警状态
 - `GET /api/v1/risk-events`
   - 返回当前用户的风险事件列表（含 `level`、`category`、`source`、`notification_status`、`handled`、`handled_at`）。
 - `POST /api/v1/risk-events/{event_id}/ack`

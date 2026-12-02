@@ -1,251 +1,232 @@
 <div align="center">
 
 <h1>Kindren</h1>
-<p><strong>面向中国初高中升学压力的日常情感陪伴智能体与确定性多 Agent 后端</strong></p>
+<p><strong>Consent-First Voice Companion &amp; Deterministic Multi-Agent Backend for Adolescent Stress</strong></p>
 
 <p>
-  <a href="https://hhuang999.github.io/AIAA3800-companion-doll-backend/"><img src="https://img.shields.io/badge/Interactive_Showcase-Warm_Daylight-bf471b?style=flat-square" alt="互动展示主页"></a>
-  <a href="https://hhuang999.github.io/AIAA3800-companion-doll-backend/research-design/"><img src="https://img.shields.io/badge/Design_Monograph-Architecture_%26_Research-3b5246?style=flat-square" alt="研究与架构说明书"></a>
+  <a href="https://hhuang999.github.io/AIAA3800-companion-doll-backend/"><img src="https://img.shields.io/badge/Interactive_Showcase-Kindren_Site-bf471b?style=flat-square" alt="Interactive Showcase"></a>
+  <a href="https://hhuang999.github.io/AIAA3800-companion-doll-backend/research-design/"><img src="https://img.shields.io/badge/Research_%26_Architecture-Design_Monograph-3b5246?style=flat-square" alt="Research and Architecture Monograph"></a>
   <a href="ENGINEERING.md"><img src="https://img.shields.io/badge/Runtime-Python_3.10-252c27?style=flat-square" alt="Python 3.10"></a>
 </p>
 
 <p>
-  <a href="https://hhuang999.github.io/AIAA3800-companion-doll-backend/"><strong>在线互动展示站</strong></a> ·
-  <a href="https://hhuang999.github.io/AIAA3800-companion-doll-backend/research-design/"><strong>研究与架构说明书（网页版）</strong></a> ·
-  <a href="companion/docs/research-design/PROJECT_RESEARCH_AND_SYSTEM_DESIGN.md"><strong>说明书 Markdown</strong></a> ·
-  <a href="ENGINEERING.md"><strong>工程启动入口</strong></a>
+  <a href="https://hhuang999.github.io/AIAA3800-companion-doll-backend/"><strong>Interactive Showcase</strong></a> ·
+  <a href="https://hhuang999.github.io/AIAA3800-companion-doll-backend/research-design/"><strong>Research &amp; Architecture Monograph</strong></a> ·
+  <a href="companion/docs/BACKEND_API_CONTRACT.md"><strong>Backend API Contract</strong></a> ·
+  <a href="companion/docs/evidence/HCI_CLOSED_LOOP_EVAL.md"><strong>Closed-Loop HCI Eval</strong></a> ·
+  <a href="ENGINEERING.md"><strong>Engineering Quickstart</strong></a>
 </p>
 
-<a href="docs/assets/companion-daylight.webp">
-  <img src="docs/assets/companion-daylight.webp" alt="阳光书桌上的无屏幕圆润奶油羊毛桌面陪伴玩偶 Kindren 概念图" width="840">
+<a href="docs/assets/ppt-hero-plush.webp">
+  <img src="docs/assets/ppt-hero-plush.webp" alt="Teen speaking softly to the Kindren plush companion at a late-night study desk" width="760">
 </a>
 
 </div>
 
 ---
 
-## 核心设计主张与实体在场
+> **Listen first. Guide only when invited. Remember honestly. Protect quietly.**
 
-> [!NOTE]
-> **核心交互铁律**：共情倾听默认在场；任何小步建议与短练习必须经学生情境化单步许可才进入；拒绝不讲道理，疲惫时不布置任务；跨会话记忆只保留经用户原文严格蕴含核对的事实与局部边界。
+Kindren is an AIAA 3800 Human-Centered AI prototype built in Python 3.10 for an ESP32-S3 screenless plush voice companion. It addresses routine academic, social-evaluative, and late-night stress among secondary-school students without pulling them back onto glowing phone screens or pushing unsolicited advice.
 
-夜晚十点半下晚自习回到房间，学生叹一口气，往往并不缺一份“学习规划教程”。通用对话模型在此类日常倾诉中常见三类失配：**听见半句委屈便抢着输出 1-2-3 改进清单；依赖粗粒度关键词一刀切屏蔽合理讨论；以及把模型自身揣测悄无声息写进长期用户记忆。**
+---
 
-围绕“语音必须实时呼吸、策略必须深思且绝对尊重学生边界”的张力，后端基于 Python 3.10 与小智 ESP32 端协议构建模块化单体并严格实行**三线解耦**：
+## 1. Adolescent Stress & Survey Insights
 
-1. **实时表达线（Talker Lane）**：严格消费当前已生效策略帧发声，绝不等待后台推理；首个 `>= 8` 字自然意群连带闭合引号即送流式 Opus 合成并在纯内存中完成 `60 ms` 打包。
-2. **有界后台协作线（Bounded Cognition Lane）**：`Brief // Analysis` 并行理解，经 `Catalog` 确定性筛选后由 `Planner` 制定方案；日常纯倾诉直走自适应快路径，携带行动邀请或边界疑点时必经跨家族 `Critic` 把关。
-3. **静默安全与蕴含记忆线（Safety, Grounded Memory & CAS）**：独立安全层静默兜底而不抢占日常主线；会话记忆与逐字摘要在两步有界预算内执行前提蕴含核对，再借助八组升学域概念簇与四重版本号 CAS 写入 SQLite。
+Late at night after study hours, teens rarely lack another generic study schedule—they want calm, judgment-free companionship. Empirical surveys highlight why both everyday stressors and existing conversational tools fall short:
+
+- **Top Daily Stressors in Secondary Teens** (*Simple Psychology et al., 2020*, $N = 20{,}690$): Future uncertainty (**57.1%**), exam pressure (**50.0%**), and self & family expectations (**41.9%**).
+- **Nighttime Spillover** (*Wang et al., Journal of Adolescence 2025*, $N = 2{,}965$): **34.1%** report anxiety-linked sleep loss from late-night rumination, and **26.8%** experience loneliness-linked distress.
+- **Youth AI Usage & Help-Seeking Tension** (*CYCRC 7-Province Youth AI Survey, 2025*, $N = 8{,}563$; *Zhao & Hu, 2022*, $N = 3{,}480$; *Gulliver et al., 2010*): **46.4%** turn to AI over people when upset to avoid judgment, **47.4%** worry about AI privacy and where disclosures go, and **21.5%** prefer confiding in AI alone—creating a risk of withdrawing from trusted human support while staring at midnight phone feeds.
 
 <p align="center">
-  <a href="docs/assets/companion-desk-scale.webp">
-    <img src="docs/assets/companion-desk-scale-small.webp" alt="约 22cm 掌心可抱的暖白奶油短密羊毛桌面玩偶尺度示意" width="760">
+  <a href="docs/assets/ppt-midnight-phone.webp">
+    <img src="docs/assets/ppt-midnight-phone.webp" alt="Glowing smartphone screen on a late-night dark study desk beside notebooks" width="440">
   </a>
 </p>
 
-### 典型日常与交互概念场景
+![Daily adolescent stressors, psychological pathways, and help-seeking barriers](docs/assets/diagrams/01-context-and-stressors.png)
 
-<table align="center">
+---
+
+## 2. Consent-First Feature Design
+
+Conversational companions commonly lose trust in three ways: **unwanted advice** (dumping a 5-step study plan when a teen just wants to vent), **invented memories** (turning an isolated phrase like `"9 to 5."` into an assumed daily schedule), and **replies that will not stop** when a user interrupts or signals distress.
+
+Kindren translates 19 psychology and HCI sources ([`references.bib`](companion/docs/reference-pack/references.bib)) into a screenless desk plush and deterministic interaction rules:
+
+<table>
   <tr>
-    <td width="50%" align="center" valign="top">
-      <a href="docs/assets/companion-study-night.webp">
-        <img src="docs/assets/companion-study-night-small.webp" alt="晚自习归来书桌低负担陪伴" width="100%">
-      </a><br>
-      <strong>晚自习归来 · 低负担书桌陪伴</strong><br>
-      <sub>暖黄台灯下静坐桌角，先接住精疲力竭，绝不趁疲惫加塞任务清单</sub>
+    <td width="38%" align="center" valign="middle">
+      <a href="docs/assets/ppt-front-render.webp">
+        <img src="docs/assets/ppt-front-render.webp" alt="Kindren front-view screenless plush design render" width="240">
+      </a>
     </td>
-    <td width="50%" align="center" valign="top">
-      <a href="docs/assets/companion-wake-gesture.webp">
-        <img src="docs/assets/companion-wake-gesture-small.webp" alt="轻触唤醒与随时喊停交互" width="100%">
-      </a><br>
-      <strong>轻触唤醒与随时喊停 · 交互控制权在手</strong><br>
-      <sub>伸手轻拍或一句话喊停立即递增 <code>generation</code> 作废在途语音输出</sub>
+    <td width="62%" valign="top">
+      <ul>
+        <li><strong>Ask Before Giving Advice (Tier-1 Default)</strong>: Routine venting stays in listening-first Tier-1 presence (<code>attuned_listen</code>, <code>tentative_reflect</code>, <code>low_energy_companionship</code>, <code>quiet_presence</code>). Any Tier-2 strategy card or breathing exercise requires a single-step <code>PendingOffer</code> opt-in—blocked automatically when <code>listen_only_default</code> is enabled or <code>readiness == "low"</code>.</li>
+        <li><strong>Tap-to-Stop Physical Sovereignty</strong>: Tapping the plush or calling <code>POST /api/v1/sessions/{session_id}/interrupt</code> immediately increments <code>generation</code>, drains outbound audio, exits active guidance back to listening, and resets <code>question_budget</code> to <code>0</code> when requested.</li>
+        <li><strong>Screen-Free Bedtime Presence</strong>: Voice-only interaction avoids late-night screen glare, social feeds, and study-app notifications while keeping conversations bounded and non-exclusive.</li>
+      </ul>
+    </td>
+  </tr>
+</table>
+
+![Evidence-to-design translation from psychology and HCI literature to runtime constraints](docs/assets/diagrams/02-evidence-to-design.png)
+
+---
+
+## 3. One Core, Three Lanes & 9-Strategy Deliberation
+
+`CompanionCore` (`companion/companion/core/`) acts as the single authority for session state, `StateMachine` consent transitions, and monotonic `generation` cancellation across three decoupled execution lanes:
+
+1. **Lane 1 — Real-Time Voice (`Talker` + `OutputRail` + In-Memory Opus)**: Reads only the currently committed `TurnPolicyFrame` and never waits for slow background reasoning. Streaming clauses (`>= 8` characters outside closing quotes) dispatch directly to `gpt-4o-mini-tts` and pack into `60 ms` in-memory Opus frames (`PyAV` + `opuslib_next` with a 64-entry packet LRU cache), achieving ~1.1 s first-sentence latency.
+2. **Lane 2 — Bounded Multi-Agent Refinement (`Brief // Analysis -> Catalog -> Planner -> Cross-Family Critic`)**: Operates under a strict `8 LLM Calls / 20 s` budget (`qwen-flash` + `gpt-4.1-mini`). After `Catalog` deterministically filters candidates (including prior `support_experience` feedback), pure listening turns take `fast_path_non_action` without blocking; action proposals or boundary tensions undergo cross-family `Critic` review and publish via quadruple-version transactional CAS (`topic_revision`, `policy_revision`, `boundary_revision`, `base_plan_version`).
+3. **Lane 3 — Independent Safety & Grounded Memory**: Runs out-of-band from the voice lane so safety screening (`400 ms` gate) and 2-call memory grounding never stall routine empathy.
+
+![One Core, Three Lanes system architecture](docs/assets/diagrams/06-system-architecture.png)
+
+<details>
+<summary><strong>Expand: 9 Strategy Cards, 3 Short Exercises (&lt; 90s), and Multi-Agent Deliberation Diagrams</strong></summary>
+
+<br>
+
+- **Academic & Self**: `concrete_step` (one 5-minute next step), `exam_steadying` (pre-exam arousal reappraisal), `kind_self_talk` (friend-standard realism), `comparison_reframe` (personal baseline over public rank).
+- **Family & Social**: `expectation_boundary` (separating parental anxiety from tonight's pace; blocked in `unsafe_relationship`), `safe_communication` (low-pressure phrasing when `safe_contact` holds), `safe_support` (bridging to a trusted human).
+- **Future & Bedtime**: `values_exploration` (one verifiable curiosity question; blocked at bedtime), `worry_parking` (externalizing one bedtime concern and stopping).
+- **3 Fixed-Audio Exercises (`< 90s`, 24 pre-synthesized segments)**: `breathing_60s` (43.5s), `grounding` (41.7s), and `bedtime` (39.0s).
+
+![Bounded multi-agent deliberation with cross-family critic](docs/assets/diagrams/07-multiagent-deliberation.png)
+
+![Layered strategy taxonomy and consent FSM](docs/assets/diagrams/03-strategy-taxonomy.png)
+
+</details>
+
+---
+
+## 4. 5D Contextual Emotion, Grounded Memory & User Sovereignty
+
+### Five-Dimensional Contextual Emotion Understanding
+
+Instead of brittle keyword matching, Kindren parses **Emotion**, **Subject**, **Polarity**, **Time**, and **Basis** anchored to a verbatim quote:
+
+| Sample Utterance | Structured Parse (`Emotion · Subject · Polarity · Time · Basis`) | System Effect |
+| --- | --- | --- |
+| *"I'm not sad, just nervous."* | `sadness` (`denied`) · `worry` (`affirmed`) · `self` · `current` · `self-report` | Validates nervousness without mislabeling sadness |
+| *"I was sad yesterday."* | `sadness` · `self` · `affirmed` · `past` · `self-report` | Separates past feelings from current state |
+| *"She said she's sad."* | `sadness` · `other` · `affirmed` · `current` · `reported_other` | Keeps friend's feeling separate from user state |
+| *"Stop asking. I'm tired."* | `fatigue` · `self` · `affirmed` · `current` · `stop_signal` | Sets `question_budget = 0` and stops follow-ups |
+
+### Source-Entailed Grounded Memory & User Control
+
+Memory extraction and `end_consolidation` share a bounded `2 Calls / 20 s` budget (`companion/companion/cognition/consolidation.py` & `memory/`):
+- **Premise-Entailment Gate**: `ConsolidationGrounder` checks each candidate fact sentence against verbatim `user_turn` quotes (`PREMISE -> HYPOTHESIS`) before writing SQLite, preventing ungrounded inferences like turning `"9 to 5."` into a daily schedule.
+- **8 Concept Clusters & Feedback Adaptation**: Zero-dependency domain clusters (`parent_family`, `exam_grade`, `peer_school`, `future_track`, `sleep_burnout`, `appearance_self`, `time_plan`, `identity_name`) isolate scoped boundaries (`no_advice:<target>`, `no_topic_probe:<topic>`), while `support_experience` feedback boosts helpful strategies and excludes disliked ones across sessions.
+- **User Sovereignty & Persistent Preferences**: Users can inspect, edit (preserving `superseded` history), block (`no_memory_mention`), invalidate, or purge all records (`CompanionCore.purge_user` / `/api/v1/memories/*`), and persist `listen_only_default` and `max_questions_per_turn` preferences (`/api/v1/preferences` or natural-language requests).
+
+![Source-entailed grounded memory and 8 school concept clusters](docs/assets/diagrams/09-grounded-memory.png)
+
+### Two Evenings with Lin (Prototype Walkthrough)
+
+<table>
+  <tr>
+    <td width="33%" align="center" valign="top">
+      <a href="docs/assets/ppt-lin-night1.webp"><img src="docs/assets/ppt-lin-night1.webp" alt="Step 1: Exam Night stress venting" width="100%"></a><br>
+      <strong>1. Exam Night</strong><br>
+      <sub><code>sadness</code> denied, <code>worry</code> affirmed; listens and asks before suggesting a step.</sub>
+    </td>
+    <td width="33%" align="center" valign="top">
+      <a href="docs/assets/ppt-lin-boundary.webp"><img src="docs/assets/ppt-lin-boundary.webp" alt="Step 2: Setting a Boundary" width="100%"></a><br>
+      <strong>2. Setting a Boundary</strong><br>
+      <sub>"Just listen. No study tips. Call me Lin." Locks <code>question_budget = 0</code>.</sub>
+    </td>
+    <td width="33%" align="center" valign="top">
+      <a href="docs/assets/ppt-lin-check.webp"><img src="docs/assets/ppt-lin-check.webp" alt="Step 3: Overnight Grounding Check" width="100%"></a><br>
+      <strong>3. Overnight Check</strong><br>
+      <sub>Saves name &amp; boundary; rejects inferred "9 to 5" schedule without premise support.</sub>
     </td>
   </tr>
   <tr>
-    <td width="50%" align="center" valign="top">
-      <a href="docs/assets/companion-bedtime.webp">
-        <img src="docs/assets/companion-bedtime-small.webp" alt="睡前床头微光安静在场" width="100%">
-      </a><br>
-      <strong>睡前床头微光 · 认知卸载与夜间收尾</strong><br>
-      <sub>零屏幕蓝光与指示灯打扰，仅作一句话封存明早惦记与温和道晚安</sub>
+    <td width="33%" align="center" valign="top">
+      <a href="docs/assets/ppt-lin-night2.webp"><img src="docs/assets/ppt-lin-night2.webp" alt="Step 4: Next Evening recall" width="100%"></a><br>
+      <strong>4. Next Evening</strong><br>
+      <sub>Greets Lin by preferred name and holds off on exam advice until invited.</sub>
     </td>
-    <td width="50%" align="center" valign="top">
-      <a href="docs/assets/companion-touch.webp">
-        <img src="docs/assets/companion-touch-small.webp" alt="温和织物触感与平等非独占对话" width="100%">
-      </a><br>
-      <strong>来源蕴含记忆 · 平等非独占守则</strong><br>
-      <sub>只记住原话明确支持过的偏好与局部边界，不制造依恋、不强迫倾诉</sub>
+    <td width="33%" align="center" valign="top">
+      <a href="docs/assets/ppt-lin-crisis.webp"><img src="docs/assets/ppt-lin-crisis.webp" alt="Step 5: Alternate High-Risk Turn" width="100%"></a><br>
+      <strong>5. High-Risk Alternate</strong><br>
+      <sub>Independent risk check halts normal speech and surfaces trusted-adult support.</sub>
+    </td>
+    <td width="33%" align="center" valign="top">
+      <a href="docs/assets/ppt-lin-intro.webp"><img src="docs/assets/ppt-lin-intro.webp" alt="Before the conversation: Sunday 11:00 PM" width="100%"></a><br>
+      <strong>Desk Presence</strong><br>
+      <sub>Sunday 11:00 PM baseline: waiting quietly with no unsolicited advice.</sub>
+    </td>
+  </tr>
+</table>
+
+### Physical Desk Prototype (Real Demo Stills)
+
+Video poster frames extracted directly from the integrated ESP32-S3 plush hardware demo in `AIAA3800_final.pptx` (Slide 14; original MP4 clips remain in the presentation deck):
+
+<table align="center">
+  <tr>
+    <td width="33%" align="center" valign="top">
+      <a href="docs/assets/ppt-demo-talking.webp"><img src="docs/assets/ppt-demo-talking.webp" alt="Clip 01 still: Common talking on physical desk plush" width="100%"></a><br>
+      <strong>Clip 01 · Common Talking</strong><br>
+      <sub>Validates exam stress and offers optional guidance on invitation.</sub>
+    </td>
+    <td width="33%" align="center" valign="top">
+      <a href="docs/assets/ppt-demo-yield.webp"><img src="docs/assets/ppt-demo-yield.webp" alt="Clip 02 still: Instant Yield on Stop on physical desk plush" width="100%"></a><br>
+      <strong>Clip 02 · Instant Yield on Stop</strong><br>
+      <sub>Coaching stops immediately when the user tires or taps the plush.</sub>
+    </td>
+    <td width="33%" align="center" valign="top">
+      <a href="docs/assets/ppt-demo-memory.webp"><img src="docs/assets/ppt-demo-memory.webp" alt="Clip 03 still: Honest Memory Recall on physical desk plush" width="100%"></a><br>
+      <strong>Clip 03 · Honest Memory Recall</strong><br>
+      <sub>Recalls only explicitly grounded preferences without fabricating details.</sub>
     </td>
   </tr>
 </table>
 
 ---
 
-## 1. 场景洞察：中国初高中升学日常压力与支持需求
+## 5. Reproducible Evaluation & Backend API / Hardware Contracts
 
-“想到考试就心慌”背后往往混杂着完全不同的现场处境——一道题连续卡壳、月考红榜公布后不敢看同桌进度、被父母拿亲戚排名比较但暂不想争吵，或下晚自习累散了架却因为停下歇十分钟而自责。
+### Real Backend Contracts
 
-系统基于青少年压力实证研究，将现场归约为**五类可并发叠加的压力维度**（学业负担、社会评价、家庭与同伴关系、未来选科迷茫、自我苛责）与**四条心理放大通路**（抽象反刍、过度自我批评、睡眠扰动、孤立扛压），并直面学生“怕被说教、顾虑面子隐私、怕给忙碌家人添负担”三项求助阻力（*Zhao & Hu, 2022*; *Gulliver et al., 2010*）。
+- **Authenticated HTTP Control API & Hardware WebSocket**: Documented in [`companion/docs/BACKEND_API_CONTRACT.md`](companion/docs/BACKEND_API_CONTRACT.md). Both HTTP (`/api/v1/*`) and Xiaozhi ESP32-S3 WebSocket (`ws://<host>:8000/xiaozhi/v1/`) share device-scoped Bearer credentials (`device-access.json`) mapped server-side to `user_key`, exposing `/sessions/*`, `/sessions/{id}/interrupt` (Tap-to-Stop), `/preferences`, `/memories/*`, `/risk-events/*`, and per-turn trace export.
+- **Local Quickstart** (see [`ENGINEERING.md`](ENGINEERING.md) for full setup and CLI commands):
+  ```powershell
+  ./scripts/setup.ps1
+  ./scripts/run.ps1 fake --db data/development.db
+  ./scripts/run.ps1 api --db data/development.db --access-file data/device-access.json --port 8080
+  ./scripts/run.ps1 test
+  ```
 
-![中国初高中升学日常压力情境、共同通路与求助障碍图谱](docs/assets/diagrams/01-context-and-stressors.png)
+### Verified Benchmarks & Reproducible Evaluation
 
----
-
-## 2. 研究转译：心理学与 HCI 文献向工程约束的映射
-
-项目汇集 19 项青少年压力心理学与可控对话系统研究（文末附录列出完整标准文献与 DOI 链接），将其严格转译为策略机理、触发边界与模块硬约束：
-
-![心理学与人机交互文献向可执行对话约束与工程模块的转译链](docs/assets/diagrams/02-evidence-to-design.png)
-
-| 核心研究线索 | 心理学与人机交互发现 | 落地后的系统规则与策略 |
-| --- | --- | --- |
-| *Ye et al. (2019)*；*Wang et al. (2025)*；*Dickerson & Kemeny (2004)* | 中国中学生压力呈多维交织；睡眠障碍与孤独承担统计中介作用；不可控社会评价显著拉升急性应激唤醒 | 五维并列压力与四条通路标注；夜间严禁诱导多步骤长规划 |
-| *Yeager et al. (2022)*；*Leigh et al. (2025)*；*WHO & UNICEF (2023)* | 协同心态重评考前激活信号；具体化加工显著优于抽象泛化反刍 | `exam_steadying` 与 `concrete_step`，聚焦眼下五分钟可起头微步 |
-| *Megalokonomou & Zhang (2024)*；*Ding et al. (2026)* | 高可见度横向排名加剧掉队退缩；父母批评比较诱发温和边界冲突 | `comparison_reframe` 与 `expectation_boundary`（高危关系严格禁用） |
-| *Lunn et al. (2023)*；*Bluth et al. (2024)*；*Chen et al. (2022)* | 区分高标准与自我苛责完美主义；高一低负担生涯探索促进准备度 | `kind_self_talk` 好友视角改写与 `values_exploration`（睡前禁开） |
-| *Scullin et al. (2018)*；*Dunning et al. (2022)*；*Liu et al. (2021)*；*Deng et al. (2024)* | 睡前简短外化卸载减轻唤醒；正念须提供外部替代与停下权利；策略规划与语音生成分离 | `worry_parking`、`< 90s` 固定短练与 L1/L2 硬分层状态控制 |
-
----
-
-## 3. 分层陪伴体系与 L1 无许可共情矩阵
-
-> [!TIP]
-> **L1 默认无需许可 vs. L2 单步 `PendingOffer`**：未收到清晰求助、高疲惫低准备度（`readiness=low`）或被学生拒绝后，系统自动驻留于 L1；任何行动建议或音频练习必须先经过一次单步许可邀请并由 `StateMachine` 独占放行。
-
-| L1 目标姿态 (`objective`) | 典型适用处境 | 口语与行为硬约束 |
-| --- | --- | --- |
-| **`attuned_listen`** | 刚倾诉具体委屈，或明确要求“只聊聊不想要办法” | 紧贴刚才听到的具体细节接住情绪，少反问、零说教 |
-| **`tentative_reflect`** | 表达中流露矛盾感、欲言又止或双层夹心情绪 | 以容易被学生推翻纠正的试探口气轻声反映感受 |
-| **`low_energy_companionship`** | 晚自习归来极度疲惫（`readiness=low`）或对休息怀有内疚 | 正常化极度疲劳、明确去内疚，**严禁**布置任何学习任务 |
-| **`quiet_presence`** | 学生主动说出“让我静静”或夜间收尾 | 一句简短确认在场，提问预算锁为 `0` |
-
-<details>
-<summary><strong>展开查看：全部 9 张 L2 支持策略卡、3 段固定短练习与 3 张策略/状态机图谱（Fig 03–05）</strong></summary>
-
-<br>
-
-![分层陪伴能力全景图：主动共情四态、单步许可门、九张支持策略卡与三段短练习](docs/assets/diagrams/03-strategy-taxonomy.png)
-
-### L2 九张支持策略卡（`PendingOffer` 许可后最多三轮）
-
-1. **`concrete_step`（从反复想转向具体的一步）**：针对学业反复空转（*Leigh et al., 2025*; *WHO & UNICEF, 2023*），承接已说出片段缩出一个五分钟可起头的小事，疲惫或纯倾诉禁用。
-2. **`exam_steadying`（考前紧绷稳住身体信号）**：针对模考与考前心跳手抖（*Yeager et al., 2022*; *Dickerson & Kemeny, 2004*），正常化生理激活并定开考第一步，严重惊恐切回 L1/着陆，禁用“肯定能考好”。
-3. **`kind_self_talk`（把全盘苛责换回平实的说法）**：面向一次考砸即否定整个人（*Lunn et al., 2023*; *Bluth et al., 2024*），借对待好朋友标准改出贴合事实一句，遇校园欺凌绝不归因个人想法，禁空洞鸡汤。
-4. **`comparison_reframe`（从榜单横向比回到自己的基线）**：针对成绩榜与同伴内卷掉队感（*Megalokonomou & Zhang, 2024*; *Dickerson & Kemeny, 2004*），回看自身两周具体小变化而不否认升学竞争。
-5. **`expectation_boundary`（把父母的焦虑和自己节奏分开）**：针对父母拿分数与亲戚比较而暂不愿冲突（*Ding et al., 2026*; *Dickerson & Kemeny, 2004*），划清家长焦急与个人今晚步调；`unsafe_relationship` 严禁启用并禁止输出“父母都是为你好”。
-6. **`safe_communication`（顺一句低压力的沟通说法）**：仅在确认 `safe_contact` 且不含安全威胁与睡前场景时（*Filia et al., 2021*; *Gulliver et al., 2010*），拟一句日常口语备用，决定权留给学生。
-7. **`safe_support`（挑一个让你放心的现实支持入口）**：针对孤立硬扛与求助障碍（*Zhao & Hu, 2022*; *Gulliver et al., 2010*; *WHO, 2011*），公开拆解面子与保密顾虑，禁做独占暗示或强迫倾诉。
-8. **`values_exploration`（挑一个目前好奇的方向小问题）**：针对新高考选科犹豫与意义迷茫（*Chen et al., 2022*; *Ye et al., 2019*），缩成可查证的小好奇点，严禁算命式断语，**睡前及拒建议边界严格禁用**。
-9. **`worry_parking`（睡前把一件担心先存我这儿）**：仅限睡前 `bedtime`（*Scullin et al., 2018*; *Wang et al., 2025*），外化封存一句明早担心并温和道晚安，严禁展开任务清单。
-
-![单张支持策略卡内部结构解剖：靶点、准入排除、单步许可与表达护栏](docs/assets/diagrams/04-strategy-card-anatomy.png)
-
-### 三段 `< 90s` 短语音练习与确定性许可状态机
-
-- `breathing_60s`（自然呼吸小暂停 · 约 44 秒，*Dunning et al., 2022*，不适躯体焦点禁用）、`grounding`（看看身边的一样东西 · 约 42 秒，*WHO, 2011*，借桌面物品外部定位）与 `bedtime`（睡前短暂停 · 约 39 秒，*Scullin et al., 2018*）。
-- `rules.yaml` 结合负向瞻前解析自然口语 `agree`；任意拒听或“让我静静”立即清空 `resume_script_id` 记入拒绝集合，重连 `wake` 先检索历史发言跳过冗余新手开场。
-
-![确定性交互状态机、单步许可转移、作用域边界隔离与随时喊停控制](docs/assets/diagrams/05-consent-boundary-fsm.png)
-
-</details>
-
----
-
-## 4. 三线解耦架构与有界多 Agent 协作
-
-`CompanionCore` 与 `StateMachine` 独占阶段流转、`PendingOffer` 许可态及代次递增取消权。后台以 `8 LLM Calls / 20s` 封顶并行运行盲审 `Brief`（`qwen-flash`）与结构化 `Analysis`（`gpt-4.1-mini`）；`Catalog` 确定性剔除违规或不合语境卡片后，`Planner` 在纯粹倾听且不覆盖活跃邀约（`not protects_active_offer`）时直走 `fast_path_non_action`，携行动邀请或边界疑问时必经跨家族 `Critic`（`qwen-flash`）把关。
-
-![三线解耦系统总图：CompanionCore 权威控制、三线分工与持久化架构](docs/assets/diagrams/06-system-architecture.png)
-
-![有界多 Agent 后台协作：并行理解、目录过滤、快慢分流与跨家族互审](docs/assets/diagrams/07-multiagent-deliberation.png)
-
----
-
-## 5. 跨会话来源蕴含记忆与并发控制管线
-
-- **来源蕴含记忆与八组概念簇**：共用 `2 Calls / 20s` 预算——首步从真实 `user_turn` 与同意记录抽出候选及原话 `summary_evidence`；次步由跨家族 `ConsolidationGrounder` 逐句检验前提蕴含拦截揣测，支持更名废止（`superseded`），并依托 `parent_family`、`exam_grade`、`identity_name` 等八组升学概念簇搭配负向瞻前实现精准唤醒与局部禁忌隔离。
-- **四重版本号 CAS 与纯内存 Opus 流**：`DeltaChecker` 在 `120s / 4 轮` 内校验插话兼容性，锁内严格比对 `(topic_revision, policy_revision, boundary_revision, base_plan_version)` 四项一致方激活下轮策略（过期时已核对记忆支持部分提交）；`Talker` 对首个 `>= 8` 字语义切片连带闭合引号即送流式 TTS，配合 64 项短语热缓存、`400ms` 并行安全门与 `PyAV` + `opuslib_next` 纯内存 `60ms` Opus 打包零磁盘落盘。
-
-![跨家族来源蕴含记忆核对、逐字原话摘要与八组概念簇跨会话召回架构](docs/assets/diagrams/09-grounded-memory.png)
-
-<details>
-<summary><strong>展开查看：CAS 并发控制与流式 Opus 音频流水线图谱及三幕交互走查（Fig 08, 10, 11）</strong></summary>
-
-<br>
-
-![四重版本号 CAS 事务发布、DeltaGuard 复核与代次防串音控制](docs/assets/diagrams/08-cas-concurrency.png)
-
-![实时分句流式 TTS、内存 60ms Opus 打包、短语热缓存与固定音频切管流水线](docs/assets/diagrams/10-voice-opus-pipeline.png)
-
-1. **父母比较压力与单步许可进入**：抱怨父母拿表哥比排名后先发出 `expectation_boundary` 情境邀请，经学生口语同意方展开第一步自身节奏梳理。
-2. **晚归疲惫与随时喊停**：十点半拒绝对策走 `low_energy_companionship` + `fast_path_non_action` 去内疚，追说“让我静静”时递增 `generation` 立刻清空续问进入 `quiet_presence`。
-3. **跨会话更名与作用域隔离**：更名“小琳（王字旁）”与禁问成绩边界经蕴含校验落库；重连跳过多余开场并经 `identity_name` 精准复述称呼，同时顺畅支持睡前 `worry_parking`。
-
-![三幕典型高中日常交互过程走查：许可进入、疲惫喊停与跨会话边界记忆](docs/assets/diagrams/11-interaction-walkthroughs.png)
-
-</details>
-
----
-
-## 6. 仓库导航、本地启动与标准文献附录
-
-<details>
-<summary><strong>仓库代码模块与全套 11 张矢量图谱直接索引（PNG / SVG）</strong></summary>
-
-<br>
-
-| 目录 / 模块 | 职责说明 |
+| Evidence Artifact | Scope & Key Measurements |
 | --- | --- |
-| [`companion/companion/core/`](companion/companion/core/) | `CompanionCore` 状态核、`StateMachine`、单步许可 `PendingOffer`、`helpers.py`、`Talker`、`OutputRail` 与静默安全门 `risk.py` |
-| [`companion/companion/cognition/`](companion/companion/cognition/) | `Scheduler` 公平调度、`Orchestrator` 快慢通路与 CAS 发布、`Brief`/`Analysis`/`Planner`/`Critic`/`DeltaChecker`、`policy.py` |
-| [`companion/companion/memory/`](companion/companion/memory/) · [`store/`](companion/companion/store/) | 八组概念簇（`concepts.py`）、`ConsolidationGrounder` 来源蕴含核对、SQLite `WriterLease` 单写者与事务迁移 |
-| [`companion/companion/content/`](companion/companion/content/) · [`config/`](companion/companion/config/) | 九张策略卡与三段短练习 YAML、提示词模板 `.j2`、内容目录与固定音频配置清单 |
-| [`companion/companion/adapters/`](companion/companion/adapters/) · [`dashboard/`](companion/companion/dashboard/) | 小智 WebSocket/Opus 内存适配器、命令行交互与 WAL 只读双栏运行观测台（`app.py`） |
-| [`xiaozhi_patch/`](xiaozhi_patch/) · [`scripts/`](scripts/) · [`docs/`](docs/) | 小智上游固定提交 `92337881` 端侧补丁、站点数据导出脚本 `build_project_site.py`、静态展示站与 [`docs/README.md`](docs/README.md) 视觉资产索引 |
+| [`HCI_CLOSED_LOOP_EVAL.md`](companion/docs/evidence/HCI_CLOSED_LOOP_EVAL.md) | Reproducible closed-loop evaluation (`scripts/eval_hci_closed_loop.py`) covering 5D emotion polarity/scope, persistent `listen_only_default` / `max_questions_per_turn`, cross-session `support_experience` adaptation, Tap-to-Stop interruption, and per-turn trace export. |
+| [`course-2.0-bench.json`](companion/docs/evidence/course-2.0-bench.json) | `2026-11-21` multi-turn live-model replay (**22/22 scenarios**, **12/12 targets**, **0 timeouts**, cognition P50 **5889.1 ms**); streaming text 1st-sentence P50 **1109.5 ms** ($n=30$); Xiaozhi loopback Opus client 1st-packet P50 **2656.0 ms** ($n=30$, 0 failures). |
+| [`online-regression-20261109.json`](companion/docs/evidence/online-regression-20261109.json) | `2026-11-09` synthetic safety matrix ($n=120$): **40/40** high-risk recall, **0.0** false-high rate, `16.0 ms` crisis abort-to-stop. |
+| [`grounded-memory-20261109.json`](companion/docs/evidence/grounded-memory-20261109.json) | `2026-11-09` grounded memory verification: **8/8** extraction boundary checks and **6/6** counterfactual premise-entailment checks. |
 
-| 序号 | 图谱主题 | 位图预览 (`@2x PNG`) | 无损矢量 (`SVG`) |
-| --- | --- | --- | --- |
-| 01 | 升学日常压力情境、放大通路与求助障碍 | [PNG](docs/assets/diagrams/01-context-and-stressors.png) | [SVG](docs/assets/diagrams/01-context-and-stressors.svg) |
-| 02 | 心理学与人机交互文献向工程约束转译链 | [PNG](docs/assets/diagrams/02-evidence-to-design.png) | [SVG](docs/assets/diagrams/02-evidence-to-design.svg) |
-| 03 | L1 四态、单步许可门与九卡三练分层全景 | [PNG](docs/assets/diagrams/03-strategy-taxonomy.png) | [SVG](docs/assets/diagrams/03-strategy-taxonomy.svg) |
-| 04 | 单张支持策略卡内部协议字段解剖 | [PNG](docs/assets/diagrams/04-strategy-card-anatomy.png) | [SVG](docs/assets/diagrams/04-strategy-card-anatomy.svg) |
-| 05 | 确定性交互状态机、局部边界与喊停控制 | [PNG](docs/assets/diagrams/05-consent-boundary-fsm.png) | [SVG](docs/assets/diagrams/05-consent-boundary-fsm.svg) |
-| 06 | 三线解耦系统总图与权威控制架构 | [PNG](docs/assets/diagrams/06-system-architecture.png) | [SVG](docs/assets/diagrams/06-system-architecture.svg) |
-| 07 | 有界多 Agent 后台协作与快慢路径分流 | [PNG](docs/assets/diagrams/07-multiagent-deliberation.png) | [SVG](docs/assets/diagrams/07-multiagent-deliberation.svg) |
-| 08 | 四重版本号 CAS 事务发布与代次并发控制 | [PNG](docs/assets/diagrams/08-cas-concurrency.png) | [SVG](docs/assets/diagrams/08-cas-concurrency.svg) |
-| 09 | 跨家族来源蕴含记忆核对与八组概念簇召回 | [PNG](docs/assets/diagrams/09-grounded-memory.png) | [SVG](docs/assets/diagrams/09-grounded-memory.svg) |
-| 10 | 实时分句流式 TTS 与内存 60ms Opus 流水线 | [PNG](docs/assets/diagrams/10-voice-opus-pipeline.png) | [SVG](docs/assets/diagrams/10-voice-opus-pipeline.svg) |
-| 11 | 三幕典型初高中日常备考交互过程走查 | [PNG](docs/assets/diagrams/11-interaction-walkthroughs.png) | [SVG](docs/assets/diagrams/11-interaction-walkthroughs.svg) |
+---
 
-</details>
+## 6. Quiet Engineering Boundary
+
+Kindren is a non-clinical, non-diagnostic HKUST(GZ) AIAA 3800 course prototype evaluated with synthetic scenarios and adult role-play rather than minor subjects. Its orthogonal safety check (`risk.py` L1 lexicon + async L2 `qwen-flash` + fixed `crisis.yaml` handoff and optional bounded `alert_webhook`) acts strictly as an engineering stop-path—not a clinical assessment or certified crisis-response service. No API keys, device tokens, SQLite databases, or real user recordings are committed to this repository.
+
+<p align="center">
+  <a href="docs/assets/ppt-closing-plush.webp">
+    <img src="docs/assets/ppt-closing-plush.webp" alt="Kindren plush standing quietly on a wooden bedside nightstand under warm evening lamp light" width="300">
+  </a>
+</p>
 
 <details>
-<summary><strong>Windows PowerShell 本地运行与站点导出命令</strong></summary>
-
-<br>
-
-环境与硬件部署详情参见 [`ENGINEERING.md`](ENGINEERING.md)、[`V2_OPERATIONS.md`](companion/docs/V2_OPERATIONS.md) 与 [`XIAOZHI_HANDOFF.md`](companion/docs/XIAOZHI_HANDOFF.md)：
-
-```powershell
-# 1. 初始化本地 Python 3.10 .venv 运行环境
-./scripts/setup.ps1
-
-# 2. 启动离线合成剧本对话、真实模型对话（需在 .env 配好 AIHUBMIXKEY）或本地只读运行观测台
-./scripts/run.ps1 fake --db data/development.db
-./scripts/run.ps1 live --db data/development.db
-./scripts/run.ps1 dashboard --db data/development.db
-
-# 3. 合成固定音频脚本并从指定提交树导出站点数据
-.venv/Scripts/python.exe -m companion.tools.upgrade_config data/xiaozhi-config
-.venv/Scripts/python.exe -m companion.tools.prepare_audio --env-file .env --config-dir data/xiaozhi-config --output data/fixed_audio --bind-config
-.venv/Scripts/python.exe scripts/build_project_site.py --revision HEAD
-```
-
-</details>
-
-<details>
-<summary><strong>完整学术与公共卫生参考文献（19 项经核对文献）</strong></summary>
+<summary><strong>Appendix: 19 Verified Academic &amp; Public-Health References</strong></summary>
 
 <br>
 
@@ -270,9 +251,3 @@
 19. Zhao, Y., & Hu, B. (2022). *A multilevel model of the help-seeking behaviors among adolescents with mental health problems*. Frontiers in Integrative Neuroscience, 16, 946842. DOI: `10.3389/fnint.2022.946842`. [PMC](https://pmc.ncbi.nlm.nih.gov/articles/PMC9478167/)
 
 </details>
-
----
-
-## Scope & Ethics
-
-本系统为 HKUST(GZ) AIAA 3800 课程研发的初高中日常情感陪伴与减压原型，定位为非医疗、非诊断性的同龄感支持工具。后台独立风险分类仅作日常交互保护兜底，不构成临床心理评估、危机干预认证或升学政策推荐保证。公开仓库与站点仅包含合成案例、策略协议、工程架构规格及开源学术文献列表，绝不包含设备令牌、API 密钥或真实学生对话记录。全套概念玩偶场景图由模型创作并仅用作桌面质感与交互概念示意，具体工业外观及真实量产传感器尚在硬件课程设计探索中。

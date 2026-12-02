@@ -148,6 +148,7 @@ class StateMachine:
         *,
         allowed_exercise_ids: tuple[str, ...] = (),
         exercise_conditions_current: bool = False,
+        listen_only_default: bool = False,
     ) -> RuleResult:
         now = time.monotonic() if now is None else now
         settings = self.config.settings.dialogue
@@ -339,7 +340,8 @@ class StateMachine:
             ):
                 if proposal.to == Stage.permission:
                     if (
-                        snapshot.assessment.seeker_state.emotion_intensity != "high"
+                        not listen_only_default
+                        and snapshot.assessment.seeker_state.emotion_intensity != "high"
                         and state.permission_asked_topic != state.topic_revision
                     ):
                         exercise_id = snapshot.preferred_exercise

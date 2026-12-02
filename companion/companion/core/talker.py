@@ -95,6 +95,7 @@ class Talker:
         violations: list[str],
         step: int = 1,
         sentence_limit: int | None = None,
+        max_questions_per_turn: int | None = None,
     ) -> Iterator[tuple[str, str]]:
         config = self.config
         sentence_limit = sentence_limit or config.settings.dialogue.max_sentences
@@ -113,7 +114,8 @@ class Talker:
             or any(mark in context.text for mark in ("?", "？"))
         )
         if (
-            context.stage.value == "quiet"
+            max_questions_per_turn == 0
+            or context.stage.value == "quiet"
             or context.policy_frame.objective
             in ("quiet", "quiet_presence", "low_energy_companionship")
             or any(

@@ -12,7 +12,7 @@ from typing import Literal
 from urllib.parse import parse_qs, urlparse
 
 from dotenv import load_dotenv
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
 from companion import __version__
 from companion.adapters.cli import build_core
@@ -46,6 +46,25 @@ class MemoryBlockRequest(StrictRequest):
 
 class PurgeRequest(StrictRequest):
     confirm: Literal["DELETE_ALL"]
+
+
+class PreferencesUpdateRequest(StrictRequest):
+    listen_only_default: bool | None = None
+    max_questions_per_turn: Literal[0, 1] | None = None
+
+    @field_validator("listen_only_default", mode="before")
+    @classmethod
+    def _validate_listen_only(cls, value: object) -> object:
+        if value is not None and not isinstance(value, bool):
+            raise ValueError("listen_only_default must be a boolean")
+        return value
+
+    @field_validator("max_questions_per_turn", mode="before")
+    @classmethod
+    def _validate_max_questions(cls, value: object) -> object:
+        if value is not None and (isinstance(value, bool) or value not in (0, 1)):
+            raise ValueError("max_questions_per_turn must be null, 0, or 1")
+        return value
 
 
 class CompanionAPIServer(ThreadingHTTPServer):
@@ -175,6 +194,13 @@ class CompanionAPIHandler(BaseHTTPRequestHandler):
                 active = self._session_summary(latest_rt.state.session_id, user_key)
             self._send_json(HTTPStatus.OK, active or {"session": None, "latest_policy": None})
             return
+        if len(parts) == 5 and parts[:3] == ["api", "v1", "sessions"] and parts[4] == "trace":
+            trace = core.export_session_trace(parts[3], user_key)
+            if trace is None:
+                self._send_json(HTTPStatus.NOT_FOUND, {"error": "SESSION_NOT_FOUND"})
+                return
+            self._send_json(HTTPStatus.OK, trace)
+            return
         if len(parts) == 4 and parts[:3] == ["api", "v1", "sessions"]:
             summary = self._session_summary(parts[3], user_key)
             if summary is None:
@@ -186,6 +212,10 @@ class CompanionAPIHandler(BaseHTTPRequestHandler):
                 (parts[3],),
             )
             self._send_json(HTTPStatus.OK, {**summary, "turns": list(reversed(turns))})
+            return
+        if parts == ["api", "v1", "preferences"]:
+            prefs = core.get_preferences(user_key)
+            self._send_json(HTTPStatus.OK, {"user_key": user_key, "preferences": prefs})
             return
         if parts == ["api", "v1", "memories"]:
             params = parse_qs(parsed.query)
@@ -300,6 +330,29 @@ class CompanionAPIHandler(BaseHTTPRequestHandler):
         parts = [p for p in parsed.path.strip("/").split("/") if p]
         user_key = self._authenticate()
         if user_key is None:
+            return
+        if parts == ["api", "v1", "preferences"]:
+            try:
+                body = self._read_json(PreferencesUpdateRequest)
+                if not body.model_fields_set:
+                    raise ValueError("At least one preference field is required")
+                if (
+                    "listen_only_default" in body.model_fields_set
+                    and body.listen_only_default is None
+                ):
+                    raise ValueError("listen_only_default cannot be null")
+                kwargs: dict[str, object] = {}
+                if "listen_only_default" in body.model_fields_set:
+                    kwargs["listen_only_default"] = body.listen_only_default
+                if "max_questions_per_turn" in body.model_fields_set:
+                    kwargs["max_questions_per_turn"] = body.max_questions_per_turn
+                prefs = self.server.core.set_preferences(user_key, **kwargs)
+            except (ValueError, ValidationError, json.JSONDecodeError) as error:
+                self._send_json(
+                    HTTPStatus.BAD_REQUEST, {"error": "INVALID_REQUEST", "detail": str(error)}
+                )
+                return
+            self._send_json(HTTPStatus.OK, {"user_key": user_key, "preferences": prefs})
             return
         if len(parts) == 4 and parts[:3] == ["api", "v1", "memories"]:
             try:

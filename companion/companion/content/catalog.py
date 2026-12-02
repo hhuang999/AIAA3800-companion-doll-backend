@@ -7,12 +7,39 @@ class StrategyCatalog:
     def __init__(self, config):
         self.config = config
 
-    def select(self, assessment, state, text: str, *, limit: int = 3) -> StrategySelection:
+    def _resolve_support_feedback(self, support_feedback) -> dict[tuple[str, str], str]:
+        resolve = getattr(self.config, "resolve_card_id", None)
+        latest: dict[tuple[str, str], tuple[tuple[int, object], str]] = {}
+        for item in support_feedback or ():
+            if (
+                getattr(item, "status", "active") != "active"
+                or getattr(item, "kind", None) != "support_experience"
+                or item.support is None
+                or item.feedback_valence not in ("positive", "negative")
+            ):
+                continue
+            identifier = (
+                resolve(item.support.identifier)
+                if resolve and item.support.kind == "card"
+                else item.support.identifier
+            )
+            key = (item.support.kind, identifier)
+            order = (item.source_cursor, item.recorded_at)
+            previous = latest.get(key)
+            if previous is None or order >= previous[0]:
+                latest[key] = (order, item.feedback_valence)
+        return {key: valence for key, (_, valence) in latest.items()}
+
+    def select(
+        self, assessment, state, text: str, *, limit: int = 3, support_feedback=()
+    ) -> StrategySelection:
         decisions = []
         pressure, pathways = set(assessment.pressure_types), set(assessment.pathway_signals)
+        feedback = self._resolve_support_feedback(support_feedback)
         for card in self.config.cards.values():
             reasons = []
             protocol = card.protocol
+            valence = feedback.get(("card", card.id))
             if card.status == "draft":
                 reasons.append("draft")
             if card.status == "enabled" and not self.config.content_reviewed(
@@ -21,6 +48,8 @@ class StrategyCatalog:
                 reasons.append("content_not_checked")
             if card.id in state.cards_refused:
                 reasons.append("refused_this_session")
+            if valence == "negative":
+                reasons.append("prior_negative_feedback")
             if state.cards_used.get(card.id, 0) >= card.limits["per_session"]:
                 reasons.append("session_limit")
             if assessment.emotion_intensity in card.constraints.get(
@@ -49,6 +78,8 @@ class StrategyCatalog:
             score = len(matched) * 2 + len(matched_paths) * 3
             if protocol:
                 score += min(3, sum(word in text for word in protocol.keywords))
+            if valence == "positive":
+                score += 4
             decisions.append(
                 SelectionDecision(
                     strategy_id=card.id,
@@ -90,10 +121,11 @@ class StrategyCatalog:
             result.append(value)
         return result
 
-    def exercises(self, assessment, state, text="") -> list[dict]:
+    def exercises(self, assessment, state, text="", *, support_feedback=()) -> list[dict]:
         """Only project eligible, reviewed exercises; consent remains a Core decision."""
         if assessment.expressed_need in ("listen", "quiet") or state.mode == "crisis":
             return []
+        feedback = self._resolve_support_feedback(support_feedback)
         contexts = set(assessment.support_constraints)
         requested = {
             exercise.id
@@ -109,6 +141,7 @@ class StrategyCatalog:
                 or (requested and exercise.id not in requested)
                 or protocol is None
                 or exercise.id in state.exercises_refused
+                or feedback.get(("exercise", exercise.id)) == "negative"
                 or not self.config.content_reviewed(f"exercises/{exercise.id}.yaml")
                 or not set(protocol.required_contexts) <= contexts
                 or set(protocol.excluded_contexts) & contexts
@@ -134,4 +167,7 @@ class StrategyCatalog:
                     ),
                 }
             )
+        result.sort(
+            key=lambda item: -(1 if feedback.get(("exercise", item["id"])) == "positive" else 0)
+        )
         return result

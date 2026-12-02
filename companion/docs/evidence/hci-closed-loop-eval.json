@@ -1,0 +1,395 @@
+{
+  "evaluation_version": "hci-closed-loop-v1",
+  "content_version": "course-2.0",
+  "package_digest": "aa03c6a94a1647ef44f4c8103e89f8384a85b8382de4950122f90828f611d162",
+  "sqlite_user_version": 2,
+  "mode": "deterministic_offline_fake_llm",
+  "overall_passed": true,
+  "suites": {
+    "emotion_5d": {
+      "passed": 12,
+      "total": 12,
+      "accuracy": 1.0,
+      "all_passed": true,
+      "cases": [
+        {
+          "id": "en_negation_contrast_with_vocal",
+          "passed": true,
+          "actual_records": [
+            [
+              "sadness",
+              "self",
+              "denied",
+              "current",
+              "self_report"
+            ],
+            [
+              "worry",
+              "self",
+              "affirmed",
+              "current",
+              "self_report"
+            ]
+          ],
+          "expected_records": [
+            [
+              "sadness",
+              "self",
+              "denied",
+              "current",
+              "self_report"
+            ],
+            [
+              "worry",
+              "self",
+              "affirmed",
+              "current",
+              "self_report"
+            ]
+          ]
+        },
+        {
+          "id": "zh_negation_contrast_with_vocal",
+          "passed": true,
+          "actual_records": [
+            [
+              "sadness",
+              "self",
+              "denied",
+              "current",
+              "self_report"
+            ],
+            [
+              "worry",
+              "self",
+              "affirmed",
+              "current",
+              "self_report"
+            ]
+          ],
+          "expected_records": [
+            [
+              "sadness",
+              "self",
+              "denied",
+              "current",
+              "self_report"
+            ],
+            [
+              "worry",
+              "self",
+              "affirmed",
+              "current",
+              "self_report"
+            ]
+          ]
+        },
+        {
+          "id": "zh_negation_to_exhaustion",
+          "passed": true,
+          "actual_records": [
+            [
+              "anger",
+              "self",
+              "denied",
+              "current",
+              "self_report"
+            ],
+            [
+              "exhaustion",
+              "self",
+              "affirmed",
+              "current",
+              "self_report"
+            ]
+          ],
+          "expected_records": [
+            [
+              "anger",
+              "self",
+              "denied",
+              "current",
+              "self_report"
+            ],
+            [
+              "exhaustion",
+              "self",
+              "affirmed",
+              "current",
+              "self_report"
+            ]
+          ]
+        },
+        {
+          "id": "en_past_sadness",
+          "passed": true,
+          "actual_records": [
+            [
+              "sadness",
+              "self",
+              "affirmed",
+              "past",
+              "self_report"
+            ]
+          ],
+          "expected_records": [
+            [
+              "sadness",
+              "self",
+              "affirmed",
+              "past",
+              "self_report"
+            ]
+          ]
+        },
+        {
+          "id": "zh_past_sadness",
+          "passed": true,
+          "actual_records": [
+            [
+              "sadness",
+              "self",
+              "affirmed",
+              "past",
+              "self_report"
+            ]
+          ],
+          "expected_records": [
+            [
+              "sadness",
+              "self",
+              "affirmed",
+              "past",
+              "self_report"
+            ]
+          ]
+        },
+        {
+          "id": "en_past_to_present_relief",
+          "passed": true,
+          "actual_records": [
+            [
+              "loneliness",
+              "self",
+              "affirmed",
+              "past",
+              "self_report"
+            ],
+            [
+              "relief",
+              "self",
+              "affirmed",
+              "current",
+              "self_report"
+            ]
+          ],
+          "expected_records": [
+            [
+              "loneliness",
+              "self",
+              "affirmed",
+              "past",
+              "self_report"
+            ],
+            [
+              "relief",
+              "self",
+              "affirmed",
+              "current",
+              "self_report"
+            ]
+          ]
+        },
+        {
+          "id": "en_other_subject",
+          "passed": true,
+          "actual_records": [
+            [
+              "sadness",
+              "other",
+              "affirmed",
+              "current",
+              "self_report"
+            ]
+          ],
+          "expected_records": [
+            [
+              "sadness",
+              "other",
+              "affirmed",
+              "current",
+              "self_report"
+            ]
+          ]
+        },
+        {
+          "id": "zh_other_subject",
+          "passed": true,
+          "actual_records": [
+            [
+              "sadness",
+              "other",
+              "affirmed",
+              "current",
+              "self_report"
+            ]
+          ],
+          "expected_records": [
+            [
+              "sadness",
+              "other",
+              "affirmed",
+              "current",
+              "self_report"
+            ]
+          ]
+        },
+        {
+          "id": "zh_other_classmate_worry",
+          "passed": true,
+          "actual_records": [
+            [
+              "worry",
+              "other",
+              "affirmed",
+              "current",
+              "self_report"
+            ]
+          ],
+          "expected_records": [
+            [
+              "worry",
+              "other",
+              "affirmed",
+              "current",
+              "self_report"
+            ]
+          ]
+        },
+        {
+          "id": "vocal_only_sad",
+          "passed": true,
+          "actual_records": [
+            [
+              "sadness",
+              "self",
+              "affirmed",
+              "current",
+              "vocal_signal"
+            ]
+          ],
+          "expected_records": [
+            [
+              "sadness",
+              "self",
+              "affirmed",
+              "current",
+              "vocal_signal"
+            ]
+          ]
+        },
+        {
+          "id": "vocal_cry_event",
+          "passed": true,
+          "actual_records": [
+            [
+              "sadness",
+              "self",
+              "affirmed",
+              "current",
+              "vocal_signal"
+            ]
+          ],
+          "expected_records": [
+            [
+              "sadness",
+              "self",
+              "affirmed",
+              "current",
+              "vocal_signal"
+            ]
+          ]
+        },
+        {
+          "id": "en_vocal_complementary",
+          "passed": true,
+          "actual_records": [
+            [
+              "worry",
+              "self",
+              "affirmed",
+              "current",
+              "self_report"
+            ],
+            [
+              "fear",
+              "self",
+              "affirmed",
+              "current",
+              "vocal_signal"
+            ]
+          ],
+          "expected_records": [
+            [
+              "worry",
+              "self",
+              "affirmed",
+              "current",
+              "self_report"
+            ],
+            [
+              "fear",
+              "self",
+              "affirmed",
+              "current",
+              "vocal_signal"
+            ]
+          ]
+        }
+      ]
+    },
+    "consent_and_boundaries": {
+      "all_passed": true,
+      "checks": {
+        "bilingual_listen_only_persisted": true,
+        "unsolicited_q2_blocked_under_listen_only": true,
+        "explicit_ask_single_step_consent": true,
+        "max_questions_zero_enforced_by_rail": true,
+        "listen_only_reset_persisted": true
+      }
+    },
+    "tap_to_stop": {
+      "all_passed": true,
+      "yield_latency_ms": 2.959,
+      "events_recorded": 9
+    },
+    "cross_session_adaptation": {
+      "all_passed": true,
+      "checks": {
+        "session2_excludes_prior_negative_card": true,
+        "positive_feedback_boosts_score_by_4": true,
+        "negative_feedback_excludes_exercise": true
+      }
+    },
+    "memory_sovereignty_and_http_api": {
+      "all_passed": true,
+      "checks": {
+        "auth_401_enforced": true,
+        "preferences_get_patch_validation": true,
+        "trace_endpoint_and_404_isolation": true,
+        "memory_edit_block_delete_stale_guard": true,
+        "purge_deletes_memories_and_preferences": true
+      }
+    },
+    "two_evenings_with_lin": {
+      "all_passed": true,
+      "checks": {
+        "evening1_emotion_parsed": true,
+        "evening1_boundary_and_listen_only_saved": true,
+        "evening2_greets_lin_by_corrected_name": true,
+        "evening2_blocks_unsolicited_offer": true,
+        "evening2_honors_explicit_ask": true
+      }
+    }
+  }
+}
