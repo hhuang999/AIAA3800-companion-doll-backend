@@ -46,7 +46,7 @@ def resolve_emoji(context: TurnContext, card: object | None, config: object) -> 
 
 
 def resolve_opening(core: object, state: object, session_id: str) -> tuple[str, str, int | None]:
-    """Select onboarding, boundary-checked followup, or greeting for wake inputs."""
+    """Select onboarding, boundary-checked followup, or personalized greeting for wake inputs."""
     if not core.store.onboarding_done(state.user_key):
         has_prior = bool(
             core.store.query(
@@ -59,26 +59,46 @@ def resolve_opening(core: object, state: object, session_id: str) -> tuple[str, 
             core.store.mark_onboarding(state.user_key)
         else:
             return core.config.persona["onboarding"], "onboarding", None
+    boundaries = effective_boundaries(core.cognition.memory.retrieve(state, "", proactive=True))
     followup = core.store.reserve_followup(state.user_key, session_id, core.today())
-    if followup:
-        boundaries = effective_boundaries(core.cognition.memory.retrieve(state, "", proactive=True))
-        if any(
-            b.target == "current_topic"
-            or (b.target and targets_overlap(b.target, followup["content"]))
-            for b in boundaries
-        ):
-            with core.store.transaction() as db:
-                db.execute(
-                    "UPDATE followups SET status='pending',reservation_session_id=NULL "
-                    "WHERE id=? AND status='reserved'",
-                    (followup["id"],),
-                )
-            followup = None
+    if followup and any(
+        b.target == "current_topic" or (b.target and targets_overlap(b.target, followup["content"]))
+        for b in boundaries
+    ):
+        with core.store.transaction() as db:
+            db.execute(
+                "UPDATE followups SET status='pending',reservation_session_id=NULL "
+                "WHERE id=? AND status='reserved'",
+                (followup["id"],),
+            )
+        followup = None
+    from companion.memory.service import applicable
+
+    now = core.cognition.memory.clock()
+    active_items = [m for m in core.store.memory_items(state.user_key) if applicable(m, state, now)]
+    nickname_item = next(
+        (
+            m
+            for m in sorted(active_items, key=lambda item: -item.source_cursor)
+            if m.kind == "fact_preference"
+            and m.key == "nickname"
+            and m.mention_policy == "allowed"
+            and not any(
+                b.boundary_rule == "no_memory_mention"
+                and b.target
+                and (b.target == "all_topics" or targets_overlap(b.target, m.value + m.key))
+                for b in boundaries
+            )
+        ),
+        None,
+    )
     text = (
         core.config.persona["followup"].format(content=followup["content"])
         if followup
         else core.config.persona["greeting"]
     )
+    if nickname_item:
+        text = f"{nickname_item.value}，{text}"
     return text, "opening", followup["id"] if followup else None
 
 

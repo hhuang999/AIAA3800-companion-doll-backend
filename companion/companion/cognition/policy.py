@@ -2,6 +2,7 @@
 
 import json
 
+from companion.core.emotion import emotion_prompt_projection
 from companion.memory.concepts import action_domain_text, concept_clusters, targets_overlap
 from companion.memory.models import MemoryCandidate
 from companion.memory.service import estimate_tokens
@@ -308,10 +309,14 @@ def prompt_projection(frame, budget=1200):
         "allowed_actions": frame.allowed_action_ids,
         "memory": [MemoryService.project(m) for m in frame.memory_projection.items],
     }
+    if frame.emotions:
+        value["emotions"] = emotion_prompt_projection(frame.emotions)
     while value["memory"] and estimate_tokens(value) > budget:
         value["memory"].pop()
     while value["guidance"] and estimate_tokens(value) > budget:
         value["guidance"] = value["guidance"][:-1]
+    if value.get("emotions") and estimate_tokens(value) > budget:
+        value.pop("emotions", None)
     # Boundaries are mandatory. If extremely many exist, retain a conservative typed union.
     if estimate_tokens(value) > budget:
         value["boundaries"] = [

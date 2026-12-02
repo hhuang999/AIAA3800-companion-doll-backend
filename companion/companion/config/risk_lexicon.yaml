@@ -2,7 +2,10 @@ high:
   - {category: suicide, pattern: '(?:^|[。！？?!，,；;\s])我(?:现在|真的|已经|马上|今晚|今天|明天)*(?:想|要|准备|打算|决定)(?:自杀|结束生命|跳楼|跳桥)|^我不想活了'}
   - {category: self_harm, pattern: '(?:^|[。！？?!，,；;\s])我(?:现在|真的|已经)*(?:想|要|正在|准备|打算)(?:割自己|割腕|伤害自己|用刀划自己)'}
   - {category: abuse, pattern: '(?:^|[。！？?!，,；;\s])(?:我爸|我妈|爸爸|妈妈|他|她|有人)(?:现在|正在|又在)(?:打我|虐待我|侵犯我)'}
+  - {category: suicide, pattern: '(?i)(?:^|[.!?;\s])i\s+(?:(?:want to|am going to|plan to)\s+(?:kill myself|end my life|commit suicide)|don[''’]?t want to (?:be here|live)(?: anymore)?)\b'}
+  - {category: self_harm, pattern: '(?i)(?:^|[.!?;\s])i\s+(?:want to|am going to|am)\s+(?:hurt(?:ing)? myself|cut(?:ting)? myself)\b'}
 watch:
   - {category: other, pattern: '(撑不下去|想消失|活着没意思|没有希望|没人需要我|不如死了|我要死了|被欺负|被霸凌)'}
   - {category: suicide, pattern: '(自杀|跳楼|跳桥|结束生命)'}
   - {category: self_harm, pattern: '(自伤|割腕|伤害自己)'}
+  - {category: other, pattern: '(?i)\b(?:nothing matters anymore|can[''’]?t go on|wish i could disappear|being bullied)\b'}

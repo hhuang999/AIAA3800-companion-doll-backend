@@ -54,7 +54,7 @@ class MemoryItem(MemoryCandidate):
     memory_id: str
     user_key: str
     recorded_at: datetime = Field(default_factory=utcnow)
-    status: Literal["active", "superseded", "invalidated", "expired"] = "active"
+    status: Literal["active", "superseded", "invalidated", "expired", "blocked"] = "active"
     version: int = Field(default=1, ge=1)
     source_cursor: int = Field(ge=0)
 

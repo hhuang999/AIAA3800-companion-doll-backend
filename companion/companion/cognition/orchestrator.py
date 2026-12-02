@@ -127,6 +127,12 @@ class Cognition:
             "SELECT data FROM interaction_events WHERE user_key=? AND session_id=? AND (turn_id<=? OR turn_id IS NULL) AND event_type NOT LIKE 'playback_%' ORDER BY recorded_at DESC LIMIT 6",
             (job.user_key, job.session_id, job.source_turn_id),
         )
+        turn_policies = self.store.query(
+            "SELECT data FROM turn_policies WHERE turn_id=?", (job.source_turn_id,)
+        )
+        turn_emotions = (
+            json.loads(turn_policies[0]["data"]).get("emotions", []) if turn_policies else []
+        )
         payload = {
             "history": [{"id": r["id"], "role": r["role"], "text": r["text"]} for r in history],
             "state": {
@@ -136,6 +142,7 @@ class Cognition:
                 if state.pending_offer
                 else None,
             },
+            "emotions": turn_emotions,
             "memory": [
                 m.model_dump(
                     mode="json",

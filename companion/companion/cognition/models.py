@@ -6,6 +6,7 @@ from typing import Literal
 from pydantic import Field
 
 from companion.content.models import StrategySelection, SupportReference
+from companion.core.emotion import EmotionRecord
 from companion.memory.models import MemoryBundle, MemoryCandidate
 
 from .base import Contract, EvidenceRef, utcnow
@@ -85,6 +86,7 @@ class SituationAssessment(Contract):
     help_seeking_barriers: tuple[
         Literal["judgment", "privacy", "burden", "unsafe_contact", "unknown_options"], ...
     ] = ()
+    emotion_records: tuple[EmotionRecord, ...] = Field(default=(), max_length=4)
 
 
 class CandidateAction(Contract):
@@ -266,6 +268,7 @@ class TurnPolicyFrame(Contract):
     selection_reason: str = "safe_default"
     checked_through_user_index: int = 0
     support: SupportReference | None = None
+    emotions: tuple[EmotionRecord, ...] = ()
 
 
 class CognitiveJob(Contract):

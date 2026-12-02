@@ -1,12 +1,15 @@
 --- a/main/xiaozhi-server/core/handle/abortHandle.py
 +++ b/main/xiaozhi-server/core/handle/abortHandle.py
-@@ -8,6 +8,9 @@
+@@ -6,8 +6,11 @@
+ TAG = __name__
  
- async def handleAbortMessage(conn: "ConnectionHandler"):
+ 
+-async def handleAbortMessage(conn: "ConnectionHandler"):
++async def handleAbortMessage(conn: "ConnectionHandler", reason: str = "device_abort"):
      conn.logger.bind(tag=TAG).info("Abort message received")
 +    if hasattr(conn, "_companion_core"):
 +        from companion.adapters.xiaozhi.runtime import interrupt_connection
-+        interrupt_connection(conn, "device_abort")
++        interrupt_connection(conn, reason)
      # 设置成打断状态，会自动打断llm、tts任务
      conn.close_after_chat = False
      conn.client_abort = True
@@ -55,6 +58,14 @@
  
  
  async def max_out_size(conn: "ConnectionHandler"):
+--- a/main/xiaozhi-server/core/handle/textHandler/abortMessageHandler.py
++++ b/main/xiaozhi-server/core/handle/textHandler/abortMessageHandler.py
+@@ -13,4 +13,4 @@
+         return TextMessageType.ABORT
+ 
+     async def handle(self, conn, msg_json: Dict[str, Any]) -> None:
+-        await handleAbortMessage(conn)
++        await handleAbortMessage(conn, reason=msg_json.get("reason") or "device_abort")
 --- a/main/xiaozhi-server/core/handle/textHandler/listenMessageHandler.py
 +++ b/main/xiaozhi-server/core/handle/textHandler/listenMessageHandler.py
 @@ -107,7 +107,7 @@
@@ -66,6 +77,30 @@
                  else:
                      conn.just_woken_up = True
                      # 上报纯文字数据（复用ASR上报功能，但不提供音频数据）
+--- a/main/xiaozhi-server/core/handle/textMessageProcessor.py
++++ b/main/xiaozhi-server/core/handle/textMessageProcessor.py
+@@ -27,6 +27,21 @@
+                 # 记录日志
+                 conn.logger.bind(tag=TAG).info(f"收到{message_type}消息：{message}")
+ 
++                if message_type == "touch" and hasattr(conn, "_companion_core"):
++                    from companion.adapters.xiaozhi.runtime import handle_touch_event
++
++                    if handle_touch_event(conn, msg_json.get("action", "tap")):
++                        conn.close_after_chat = False
++                        conn.client_abort = True
++                        conn.clear_queues()
++                        await conn.websocket.send(
++                            json.dumps(
++                                {"type": "tts", "state": "stop", "session_id": conn.session_id}
++                            )
++                        )
++                        conn.clearSpeakStatus()
++                    return
++
+                 # 获取并执行处理器
+                 handler = self.registry.get_handler(message_type)
+                 if handler:
 --- a/main/xiaozhi-server/core/providers/asr/utils.py
 +++ b/main/xiaozhi-server/core/providers/asr/utils.py
 @@ -72,9 +72,15 @@

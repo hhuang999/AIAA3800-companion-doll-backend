@@ -293,8 +293,219 @@ class MemoryService:
             "event_time": item.event_time.isoformat() if item.event_time else None,
         }
 
+    def list_items(self, user_key: str, *, include_inactive: bool = False) -> list[MemoryItem]:
+        query = (
+            "SELECT data FROM memory_items WHERE user_key=? ORDER BY source_cursor DESC, rowid DESC"
+            if include_inactive
+            else "SELECT data FROM memory_items WHERE user_key=? AND status='active' ORDER BY source_cursor DESC, rowid DESC"
+        )
+        rows = self.store.query(query, (user_key,))
+        return [MemoryItem.model_validate_json(row["data"]) for row in rows]
+
+    def edit_item(
+        self,
+        user_key: str,
+        memory_id: str,
+        *,
+        value: str,
+        key: str | None = None,
+        scope: str | None = None,
+        mention_policy: str | None = None,
+    ) -> MemoryItem:
+        cleaned = value.strip()
+        if not cleaned or len(cleaned) > 500:
+            raise ValueError("Memory value must be 1..500 characters")
+        with self.store.transaction() as db:
+            row = db.execute(
+                "SELECT data FROM memory_items WHERE memory_id=? AND user_key=?",
+                (memory_id, user_key),
+            ).fetchone()
+            if row is None:
+                raise KeyError("Memory not found")
+            old = MemoryItem.model_validate_json(row[0])
+            if old.status != "active":
+                raise ValueError("Only active memories can be edited")
+            new_scope = scope or old.scope
+            new_scope_ref = None if new_scope in ("persistent", "until_time") else old.scope_ref
+            candidate_data = {
+                **old.model_dump(include=set(MemoryCandidate.model_fields)),
+                "key": (key or old.key).strip(),
+                "value": cleaned,
+                "scope": new_scope,
+                "scope_ref": new_scope_ref,
+                "mention_policy": mention_policy or old.mention_policy,
+                "supersedes_id": old.memory_id,
+                "expected_version": old.version,
+            }
+            validated = MemoryCandidate.model_validate(candidate_data)
+            updated = MemoryItem(
+                **validated.model_dump(),
+                memory_id=uuid.uuid4().hex,
+                user_key=user_key,
+                recorded_at=self.clock(),
+                status="active",
+                version=old.version + 1,
+                source_cursor=old.source_cursor,
+            )
+            self.store.set_memory_status(db, old, "superseded")
+            db.execute(
+                "INSERT INTO memory_items VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                (
+                    updated.memory_id,
+                    updated.user_key,
+                    updated.kind,
+                    updated.key,
+                    updated.scope,
+                    updated.scope_ref,
+                    updated.expires_at.isoformat() if updated.expires_at else None,
+                    updated.status,
+                    updated.version,
+                    updated.supersedes_id,
+                    updated.source_cursor,
+                    updated.model_dump_json(),
+                    None,
+                ),
+            )
+            for ref in updated.source_refs:
+                db.execute(
+                    "INSERT OR IGNORE INTO memory_sources VALUES (?,?,?)",
+                    (updated.memory_id, ref.kind, str(ref.id)),
+                )
+            db.execute(
+                "UPDATE user_revisions SET memory_revision=memory_revision+1,boundary_revision=boundary_revision+? WHERE user_key=?",
+                (int(updated.kind == "interaction_boundary"), user_key),
+            )
+            return updated
+
+    def block_item(
+        self, user_key: str, memory_id: str, *, reason: str | None = None
+    ) -> tuple[MemoryItem, MemoryItem | None]:
+        with self.store.transaction() as db:
+            row = db.execute(
+                "SELECT data FROM memory_items WHERE memory_id=? AND user_key=?",
+                (memory_id, user_key),
+            ).fetchone()
+            if row is None:
+                raise KeyError("Memory not found")
+            old = MemoryItem.model_validate_json(row[0])
+            if old.status != "active":
+                raise ValueError("Only active memories can be blocked")
+            self.store.set_memory_status(db, old, "blocked")
+            blocked = old.model_copy(update={"status": "blocked"})
+            latest_turn = db.execute(
+                "SELECT id FROM turns WHERE user_key=? AND role='user' ORDER BY id DESC LIMIT 1",
+                (user_key,),
+            ).fetchone()
+            if latest_turn is not None:
+                db.execute(
+                    "INSERT INTO memory_corrections VALUES (?,?,?,?) ON CONFLICT(user_key,kind,key) DO UPDATE SET source_turn_id=MAX(memory_corrections.source_turn_id,excluded.source_turn_id)",
+                    (user_key, old.kind, old.key, latest_turn[0]),
+                )
+            created_boundary: MemoryItem | None = None
+            if old.kind != "interaction_boundary":
+                target = (old.value if old.key == "nickname" else old.key)[:100]
+                bkey = f"no_memory_mention:{target}"[:100]
+                existing_b = [
+                    MemoryItem.model_validate_json(r[0])
+                    for r in db.execute(
+                        "SELECT data FROM memory_items WHERE user_key=? AND kind='interaction_boundary' AND key=? AND status='active'",
+                        (user_key, bkey),
+                    )
+                ]
+                prev_b = existing_b[-1] if existing_b else None
+                for b in existing_b:
+                    self.store.set_memory_status(db, b, "superseded")
+                refs = tuple(
+                    r
+                    for r in old.source_refs
+                    if r.kind != "memory"
+                    or db.execute(
+                        "SELECT 1 FROM memory_items WHERE memory_id=? AND user_key=? AND status='active'",
+                        (str(r.id), user_key),
+                    ).fetchone()
+                )
+                if not refs and latest_turn is not None:
+                    refs = (
+                        EvidenceRef(kind="user_turn", id=latest_turn[0], claim="用户主动屏蔽记忆"),
+                    )
+                if refs:
+                    created_boundary = MemoryItem(
+                        kind="interaction_boundary",
+                        key=bkey,
+                        value=(reason or f"屏蔽记忆：{old.value}")[:500],
+                        epistemic_status="stated",
+                        source_refs=refs,
+                        scope="persistent",
+                        valid_from=self.clock(),
+                        mention_policy="avoid_proactive",
+                        boundary_rule="no_memory_mention",
+                        target=target,
+                        memory_id=uuid.uuid4().hex,
+                        user_key=user_key,
+                        recorded_at=self.clock(),
+                        status="active",
+                        version=(prev_b.version + 1) if prev_b else 1,
+                        supersedes_id=prev_b.memory_id if prev_b else None,
+                        source_cursor=latest_turn[0] if latest_turn else old.source_cursor,
+                    )
+                    db.execute(
+                        "INSERT INTO memory_items VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                        (
+                            created_boundary.memory_id,
+                            created_boundary.user_key,
+                            created_boundary.kind,
+                            created_boundary.key,
+                            created_boundary.scope,
+                            created_boundary.scope_ref,
+                            None,
+                            created_boundary.status,
+                            created_boundary.version,
+                            created_boundary.supersedes_id,
+                            created_boundary.source_cursor,
+                            created_boundary.model_dump_json(),
+                            None,
+                        ),
+                    )
+                    for ref in created_boundary.source_refs:
+                        db.execute(
+                            "INSERT OR IGNORE INTO memory_sources VALUES (?,?,?)",
+                            (created_boundary.memory_id, ref.kind, str(ref.id)),
+                        )
+            db.execute(
+                "UPDATE user_revisions SET memory_revision=memory_revision+1,boundary_revision=boundary_revision+1 WHERE user_key=?",
+                (user_key,),
+            )
+            return blocked, created_boundary
+
+    def delete_item(self, user_key: str, memory_id: str) -> MemoryItem:
+        with self.store.transaction() as db:
+            row = db.execute(
+                "SELECT data FROM memory_items WHERE memory_id=? AND user_key=?",
+                (memory_id, user_key),
+            ).fetchone()
+            if row is None:
+                raise KeyError("Memory not found")
+            old = MemoryItem.model_validate_json(row[0])
+            if old.status != "active":
+                raise ValueError("Only active memories can be deleted")
+            self.store.set_memory_status(db, old, "invalidated")
+            latest_turn = db.execute(
+                "SELECT id FROM turns WHERE user_key=? AND role='user' ORDER BY id DESC LIMIT 1",
+                (user_key,),
+            ).fetchone()
+            if latest_turn is not None:
+                db.execute(
+                    "INSERT INTO memory_corrections VALUES (?,?,?,?) ON CONFLICT(user_key,kind,key) DO UPDATE SET source_turn_id=MAX(memory_corrections.source_turn_id,excluded.source_turn_id)",
+                    (user_key, old.kind, old.key, latest_turn[0]),
+                )
+            db.execute(
+                "UPDATE user_revisions SET memory_revision=memory_revision+1,boundary_revision=boundary_revision+? WHERE user_key=?",
+                (int(old.kind == "interaction_boundary"), user_key),
+            )
+            return old.model_copy(update={"status": "invalidated"})
+
     def explicit_boundary(self, text, state, turn_id):
-        """Conservative Chinese controls; scoped topic extraction avoids global false blocks."""
+        """Conservative bilingual controls; scoped topic extraction avoids global false blocks."""
         negative = re.search(
             r"(?<![分区个识])别(?:再|主动)?(?:问|提|给|教|说|聊|追|管|劝|建议|替)|不要(?:再|主动)?|不(?:想|希望)[^，,。！？!?]{0,8}(?:被问|你问|提|聊|给.{0,4}建议|要.{0,4}建议|听.{0,4}建议)",
             text,
@@ -302,7 +513,7 @@ class MemoryService:
         allow = re.search(r"可以问我|允许.*问|可以.*建议", text)
         revoke = re.search(r"(?:取消|撤销).*(?:限制|边界|不要|别问)", text)
         if not (negative or allow or revoke):
-            return None
+            return self._english_boundary(text, turn_id)
         target_match = re.search(
             r"论文|时间(?:管理|安排)?|安排时间|"
             r"(?:数学|英语|物理|化学|语文)?(?:月考|期中|期末|模考|一模|二模|三模|中考|高考|测验|考试|成绩|分数|排名|名次)|"
@@ -365,6 +576,79 @@ class MemoryService:
             value=text[:500],
             source_refs=(
                 EvidenceRef(kind="user_turn", id=turn_id, claim="明确交互边界", quote=text[:300]),
+            ),
+            scope=scope,
+            expires_at=expiry,
+            valid_from=self.clock(),
+            target=target,
+            boundary_rule=rule,
+            mention_policy="avoid_proactive",
+        )
+
+    def _english_boundary(self, text: str, turn_id: int) -> MemoryCandidate | None:
+        en_revoke = re.search(
+            r"\b(?:cancel|remove|lift|clear)\b.{0,24}\b(?:boundary|limit|restriction)\b|\byou can give advice again\b",
+            text,
+            re.IGNORECASE,
+        )
+        en_allow = re.search(r"\byou can (?:ask|give advice|suggest)\b", text, re.IGNORECASE)
+        en_no_advice = re.search(
+            r"\bno (?:study )?(?:tips|advice)\b|\bdon['’]?t give(?: me)?(?: any)? (?:study )?(?:tips|advice)\b|\bjust listen\b|\bno suggestions?\b",
+            text,
+            re.IGNORECASE,
+        )
+        en_no_probe = re.search(
+            r"\bstop asking\b|\bdon['’]?t ask(?: me)?(?: about)?\b",
+            text,
+            re.IGNORECASE,
+        )
+        en_no_mention = re.search(r"\bdon['’]?t (?:mention|bring up)\b", text, re.IGNORECASE)
+        if not (en_revoke or en_allow or en_no_advice or en_no_probe or en_no_mention):
+            return None
+        target = "current_topic"
+        for pattern, mapped in (
+            (r"\b(?:mom|dad|mother|father|parents|family)\b", "父母"),
+            (r"\b(?:exam|exams|test|grade|grades|score|rank)\b", "考试"),
+            (r"\b(?:study tips|study|homework)\b", "学习"),
+            (r"\b(?:sleep|bedtime)\b", "睡眠"),
+            (r"\b(?:classmate|friend|roommate|teacher|school)\b", "同学"),
+            (r"\b(?:future|major|college|career)\b", "未来"),
+            (r"\b(?:any (?:tips|advice)|everything)\b", "all_topics"),
+        ):
+            if re.search(pattern, text, re.IGNORECASE):
+                target = mapped
+                break
+        rule = (
+            "revoke"
+            if en_revoke
+            else "allow"
+            if en_allow
+            else "no_advice"
+            if en_no_advice
+            else "no_memory_mention"
+            if en_no_mention
+            else "no_topic_probe"
+        )
+        scope, expiry = "session", None
+        if (
+            re.search(r"\b(?:always|forever|from now on)\b", text, re.IGNORECASE)
+            and target != "current_topic"
+        ):
+            scope = "persistent"
+        elif re.search(r"\b(?:today|tonight)\b", text, re.IGNORECASE):
+            scope = "until_time"
+            tomorrow = self.clock().astimezone(self.timezone).date() + timedelta(days=1)
+            expiry = datetime.combine(tomorrow, time.min, self.timezone).astimezone(timezone.utc)
+        elif re.search(r"\bthis topic\b", text, re.IGNORECASE):
+            scope = "topic"
+        return MemoryCandidate(
+            kind="interaction_boundary",
+            key=f"{rule}:{target}",
+            value=text[:500],
+            source_refs=(
+                EvidenceRef(
+                    kind="user_turn", id=turn_id, claim="Explicit user boundary", quote=text[:300]
+                ),
             ),
             scope=scope,
             expires_at=expiry,

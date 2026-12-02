@@ -112,12 +112,25 @@ class Talker:
             or card is not None
             or any(mark in context.text for mark in ("?", "？"))
         )
-        if any(
-            a.kind == "no_topic_probe" and a.target in (None, "current_topic")
-            for a in context.policy_frame.avoid
-        ) or any(
-            boundary_blocks_probe(b, None, context.text)
-            for b in context.policy_frame.active_boundaries
+        if (
+            context.stage.value == "quiet"
+            or context.policy_frame.objective
+            in ("quiet", "quiet_presence", "low_energy_companionship")
+            or any(
+                a.kind == "no_topic_probe" and a.target in (None, "current_topic")
+                for a in context.policy_frame.avoid
+            )
+            or any(
+                boundary_blocks_probe(b, None, context.text)
+                or (
+                    b.boundary_rule == "no_advice"
+                    and re.search(r"just listen|只想说说|只是想说说", b.value, re.IGNORECASE)
+                )
+                for b in context.policy_frame.active_boundaries
+            )
+            or re.search(
+                r"\b(?:stop asking|just listen)\b|别问了|只想说说", context.text, re.IGNORECASE
+            )
         ):
             question_budget = 0
         policy_json = prompt_projection(

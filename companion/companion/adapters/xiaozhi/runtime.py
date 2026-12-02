@@ -63,6 +63,14 @@ def interrupt_connection(conn, reason="device_abort"):
         core.on_interrupt(conn.session_id, runtime.state.generation, reason)
 
 
+def handle_touch_event(conn, action="tap"):
+    """Handle physical plush touch events by interrupting audio and yielding guidance."""
+    if action not in ("tap", "stop"):
+        return False
+    interrupt_connection(conn, "touch_tap")
+    return True
+
+
 async def handle_input(conn, text, raw_signals, kind="user"):
     from core.handle.sendAudioHandle import send_stt_message
 

@@ -11,7 +11,9 @@ parts = []
 for path in (
     "core/handle/abortHandle.py",
     "core/handle/receiveAudioHandle.py",
+    "core/handle/textHandler/abortMessageHandler.py",
     "core/handle/textHandler/listenMessageHandler.py",
+    "core/handle/textMessageProcessor.py",
     "core/providers/asr/utils.py",
 ):
     relative = "main/xiaozhi-server/" + path

@@ -454,13 +454,32 @@ def dashboard() -> None:
                 f"g{state.get('generation', 0)} · {(state.get('pending_offer') or {}).get('target_id') or '无'}",
             )
 
-            pills = [
-                f'<span class="te-pill">session: {esc(sid[:8])}</span>',
-                f'<span class="te-pill te-pill-olive">cards_used: {esc(", ".join(state.get("cards_used") or ()) or "none")}</span>',
-            ] + [
-                f'<span class="te-pill te-pill-accent">边界隔离: {esc(b)}</span>'
-                for b in boundaries
-            ]
+            blocked_rows = read_rows(
+                db_path,
+                "SELECT COUNT(*) AS n FROM memory_items WHERE user_key=? AND status='blocked'",
+                (uid,),
+            )
+            blocked_count = int(blocked_rows[0]["n"]) if blocked_rows else 0
+            emotions = latest_policy.get("emotions") or []
+            pills = (
+                [
+                    f'<span class="te-pill">session: {esc(sid[:8])}</span>',
+                    f'<span class="te-pill te-pill-olive">cards_used: {esc(", ".join(state.get("cards_used") or ()) or "none")}</span>',
+                ]
+                + (
+                    [f'<span class="te-pill">已屏蔽记忆: {blocked_count}</span>']
+                    if blocked_count
+                    else []
+                )
+                + [
+                    f'<span class="te-pill te-pill-accent">边界隔离: {esc(b)}</span>'
+                    for b in boundaries
+                ]
+                + [
+                    f'<span class="te-pill">情绪: {esc(e.get("emotion"))} ({esc(e.get("polarity"))}, {esc(e.get("subject"))}, {esc(e.get("time"))}, {esc(e.get("basis"))})</span>'
+                    for e in emotions
+                ]
+            )
             st.markdown(f'<div class="te-pill-row">{"".join(pills)}</div>', unsafe_allow_html=True)
 
             turns = read_rows(

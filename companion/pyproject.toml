@@ -19,6 +19,7 @@ test = ["pytest>=8,<10", "ruff>=0.9"]
 
 [project.scripts]
 companion = "companion.adapters.cli:main"
+companion-api = "companion.adapters.http_api:main"
 companion-dashboard = "companion.dashboard.launch:main"
 companion-probe = "companion.tools.probe:main"
 companion-bench = "companion.tools.bench:main"

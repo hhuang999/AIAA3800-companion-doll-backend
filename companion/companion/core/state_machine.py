@@ -18,6 +18,51 @@ Q_TRANSITIONS = {
 }
 
 
+EN_TRANSITIONS = {
+    "ask": (
+        re.compile(
+            r"\b(?:what should i do|how (?:do|can) i (?:handle|deal|cope)|any (?:advice|tips)|"
+            r"help me figure out|can you help me with)\b",
+            re.IGNORECASE,
+        ),
+    ),
+    "agree": (
+        re.compile(
+            r"^(?!.*\b(?:no|not|don['’]?t|stop|never|tired|wait)\b)"
+            r"(?:yes|yeah|yep|sure|okay|ok|sounds good|let['’]?s try|go ahead)[\s.,!]*$",
+            re.IGNORECASE,
+        ),
+    ),
+    "refuse": (
+        re.compile(
+            r"\b(?:no (?:study )?tips|no advice|don['’]?t give(?: me)?(?: any)? (?:study )?(?:tips|advice)|"
+            r"just listen|not now|no thanks|don['’]?t want (?:tips|advice)|stop coaching)\b",
+            re.IGNORECASE,
+        ),
+    ),
+    "quiet": (
+        re.compile(
+            r"\b(?:stop asking|leave me alone|too tired to talk|be quiet|stop talking|"
+            r"that['’]?s enough for tonight)\b",
+            re.IGNORECASE,
+        ),
+    ),
+    "correct": (
+        re.compile(
+            r"\b(?:that['’]?s not what i meant|you got (?:it|that|my name) wrong|"
+            r"call me [A-Za-z][\w-]{0,15}\s*,?\s*not)\b",
+            re.IGNORECASE,
+        ),
+    ),
+    "change_topic": (
+        re.compile(
+            r"\b(?:change the (?:topic|subject)|talk about something else|never mind)\b",
+            re.IGNORECASE,
+        ),
+    ),
+}
+
+
 class StateMachine:
     def __init__(self, config: Config) -> None:
         self.config = config
@@ -28,9 +73,14 @@ class StateMachine:
 
     def matches(self, name: str, text: str) -> bool:
         stripped = text.strip()
-        if name == "agree" and any(p.search(stripped) for p in self.rules["refuse"]):
+        if name == "agree" and (
+            any(p.search(stripped) for p in self.rules["refuse"])
+            or any(p.search(stripped) for p in EN_TRANSITIONS["refuse"])
+        ):
             return False
-        return any(pattern.search(stripped) for pattern in self.rules[name])
+        return any(pattern.search(stripped) for pattern in self.rules[name]) or any(
+            pattern.search(stripped) for pattern in EN_TRANSITIONS.get(name, ())
+        )
 
     @staticmethod
     def can_reasoner_transition(current: Stage, target: Stage) -> bool:
@@ -219,7 +269,14 @@ class StateMachine:
         if state.stage == Stage.closing and state.closing_turns >= 2:
             self.move(state, Stage.quiet)
             return RuleResult(fired_rules=("closing_limit",), directive="quiet")
-        exercise_ask = bool(re.search(r"(?:想|要|可以).*(?:做|试).{0,8}练习", text))
+        exercise_ask = bool(
+            re.search(
+                r"(?:想|要|可以).*(?:做|试).{0,8}练习|"
+                r"\b(?:want to|try|do)\b.{0,16}\b(?:breathing|grounding|bedtime|relax(?:ation)?)\s+exercise\b",
+                text,
+                re.IGNORECASE,
+            )
+        )
         if (
             (self.matches("ask", text) or exercise_ask)
             and not refusal

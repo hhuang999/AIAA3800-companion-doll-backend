@@ -1,5 +1,5 @@
 param(
-    [ValidateSet('fake', 'live', 'dashboard', 'test', 'audio')]
+    [ValidateSet('fake', 'live', 'dashboard', 'api', 'test', 'audio')]
     [string]$Mode = 'fake',
     [Parameter(ValueFromRemainingArguments = $true)]
     [string[]]$ExtraArgs
@@ -16,6 +16,7 @@ try {
         'fake' { & $pythonPath -m companion.adapters.cli --fake @ExtraArgs }
         'live' { & $pythonPath -m companion.adapters.cli --env-file .env @ExtraArgs }
         'dashboard' { & $pythonPath -m companion.dashboard.launch @ExtraArgs }
+        'api' { & $pythonPath -m companion.adapters.http_api --env-file .env @ExtraArgs }
         'test' { & $pythonPath scripts/check.py @ExtraArgs }
         'audio' { & $pythonPath -m companion.tools.prepare_audio --env-file .env @ExtraArgs }
     }

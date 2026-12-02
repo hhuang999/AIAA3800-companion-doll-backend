@@ -71,12 +71,40 @@ class Interactions:
             EvidenceRef(kind="user_turn", id=turn_id, claim="当前用户明确表达", quote=text[:300]),
         )
         boundary = self.memory.explicit_boundary(text, state, turn_id)
-        factual_cue = bool(re.search(r"你(?:记|说)错|(?:刚才|之前)(?:我)?说错了|更正|记错了", text))
-        clarification_cue = bool(re.search(r"(?<!是)不是.*(?:而是|我是|其实|只是)", text))
+        factual_cue = bool(
+            re.search(
+                r"你(?:记|说)错|(?:刚才|之前)(?:我)?说错了|更正|记错了|"
+                r"\b(?:wrong name|you remembered wrong|you got (?:it|that|my name) wrong|i corrected)\b",
+                text,
+                re.IGNORECASE,
+            )
+        )
+        clarification_cue = bool(
+            re.search(
+                r"(?<!是)不是.*(?:而是|我是|其实|只是)|"
+                r"\b(?:not\s+\w+\s*,\s*just|call me [A-Za-z][A-Za-z0-9_-]{0,15}\s*,?\s*not)\b",
+                text,
+                re.IGNORECASE,
+            )
+        )
         correction = machine.matches("correct", text) or factual_cue or clarification_cue
         refusal = machine.matches("refuse", text) or bool(re.search(r"别再.*建议|不要.*教我", text))
-        negative = bool(re.search(r"(?:刚才|这个|这样|那个).*(?:没用|没帮助|不舒服|不喜欢)", text))
-        positive = bool(re.search(r"有帮助|帮到我|挺好|好多了", text))
+        negative = bool(
+            re.search(
+                r"(?:刚才|这个|这样|那个).*(?:没用|没帮助|不舒服|不喜欢)|"
+                r"\b(?:not helpful|didn['’]?t help|stop doing that|don['’]?t like that)\b",
+                text,
+                re.IGNORECASE,
+            )
+        )
+        positive = bool(
+            re.search(
+                r"有帮助|帮到我|挺好|好多了|"
+                r"\b(?:that helped|helpful|feel better|feeling better)\b",
+                text,
+                re.IGNORECASE,
+            )
+        )
         if boundary:
             self.memory.commit((boundary,), state, turn_id)
             self.record(
@@ -98,7 +126,9 @@ class Interactions:
                 payload=EventPayload(text=text[:500]),
             )
             triggers.append("correction")
-            nickname_cue = bool(re.search(r"我叫|叫我|名字", text))
+            nickname_cue = bool(
+                re.search(r"我叫|叫我|名字|\b(?:call me|my name is)\b", text, re.IGNORECASE)
+            )
             # Only explicit factual corrections invalidate matching recalled memories;
             # dialogue clarifications trigger re-analysis without deleting unrelated memories.
             if factual_cue or nickname_cue:
@@ -210,6 +240,10 @@ class Interactions:
         nickname = re.search(
             r"(?:我叫|叫我|我的名字(?:是|叫))([\u4e00-\u9fffA-Za-z]{1,12})(?:[，。！!]|就好|就行|吧|$)",
             text,
+        ) or re.search(
+            r"\b(?:call me|my name is)\s+([A-Za-z][A-Za-z0-9_-]{0,15})(?:\s*,?\s*not\s+[A-Za-z][A-Za-z0-9_-]{0,15})?(?=[.,!?\s]|$)",
+            text,
+            re.IGNORECASE,
         )
         if nickname:
             self.memory.commit(

@@ -67,9 +67,11 @@ Authorization: Bearer <该设备私有凭据文件中的 token>
 
 ```json
 {"type":"abort","reason":"wake_word_detected"}
+{"type":"abort","reason":"touch_tap"}
+{"type":"touch","action":"tap"}
 ```
 
-abort 使 Core 递增内部 generation、撤销旧输出、取消旧合成/预取并清空发送队列，服务器发送 stop。设备收到 stop 也要立即清空自身解码和播放缓冲。反复 abort 可安全重复；已经发到设备的帧无法由服务器撤回。固定危机接管绕过动态模型和普通音频排队，仍通过同一 generation 闸门。练习中用户拒绝、打断或停止都会结束当前计划。
+`abort` 与 `touch`（`action` 为 `tap` 或 `stop`）均会触发 Core 递增内部 generation、撤销旧输出、取消旧合成/预取并清空发送队列，服务器发送 `tts stop`。当 `reason` 为 `touch_tap`、`device_abort` 或 `user_stop` 时，如果当前正处于 `permission`、`action` 或短练习引导中，Core 会立即退出引导（清空 `pending_offer`、`card_in_use`、`active_support_plan_id`，`touch_tap` / `user_stop` 同时清零短练习续接进度 `resume_script_id`）并回到 `explore`。设备收到 `stop` 也要立即清空自身解码和播放缓冲。反复中断可安全重复；已经发到设备的帧无法由服务器撤回。固定危机接管绕过动态模型和普通音频排队，仍通过同一 generation 闸门。练习中用户拒绝、打断或停止都会结束当前计划。
 
 ## 状态、重试与恢复
 

@@ -18,6 +18,7 @@ from companion.llm.client import LLMClient
 from companion.store import Store
 
 from .config import Config
+from .emotion import denied_emotions, parse_contextual_emotions
 from .exercise import ExercisePlayer
 from .helpers import recent_user_context, resolve_emoji, resolve_opening
 from .models import (
@@ -94,6 +95,8 @@ class CompanionCore:
                 if config.settings.alert_webhook
                 else None
             )
+            self._notify_lock = threading.Lock()
+            self._notification_futures: set[Future] = set()
             if self._notifications:
                 cleanup.callback(self._notifications.shutdown, wait=True)
             self.machine = StateMachine(config)
@@ -253,6 +256,9 @@ class CompanionCore:
                 recent_text = (
                     recent_user_context(self.store, session_id, turn_id) if kind == "user" else ""
                 )
+                turn_emotions = (
+                    parse_contextual_emotions(text, signals, turn_id) if kind == "user" else ()
+                )
                 plan = self.store.active_support_plan(state.session_id)
                 policy = build_turn_policy(
                     state,
@@ -397,8 +403,15 @@ class CompanionCore:
                         >= self.config.settings.dialogue.reasoner_every_n_turns
                     ):
                         triggers = ("periodic",)
+                    denied_labels = {item.emotion for item in denied_emotions(turn_emotions)}
+                    signal_emotion_label = {
+                        "SAD": "sadness",
+                        "ANGRY": "anger",
+                        "FEARFUL": "fear",
+                    }.get(signals.emotion or "")
                     if (
                         signals.emotion in ("SAD", "ANGRY", "FEARFUL")
+                        and signal_emotion_label not in denied_labels
                         and state.user_turns - state.last_reasoner_user_index >= 2
                     ):
                         triggers += ("emotion",)
@@ -482,6 +495,8 @@ class CompanionCore:
                             )
                         }
                     )
+                if turn_emotions:
+                    policy = policy.model_copy(update={"emotions": turn_emotions})
                 context = TurnContext(
                     session_id=session_id,
                     turn_id=turn_id,
@@ -670,28 +685,61 @@ class CompanionCore:
 
     def _notify_risk(self, event_id: int, risk: RiskResult) -> None:
         url = self.config.settings.alert_webhook
-        if not url:
+        if not url or not self._notifications:
             return
 
         # Notifications run outside the critical output path and have a bounded timeout.
         def send() -> None:
             import httpx
 
-            status = "sent"
-            try:
-                response = httpx.post(
-                    url, json={"event_id": event_id, "level": risk.level}, timeout=3
-                )
-                response.raise_for_status()
-            except httpx.HTTPError:
-                status = "failed"
-                logger.warning("Risk webhook failed for event %s", event_id)
+            rows = self.store.query(
+                "SELECT r.session_id, s.user_key, r.created_at "
+                "FROM risk_events r JOIN sessions s USING(session_id) WHERE r.id=?",
+                (event_id,),
+            )
+            row = rows[0] if rows else {}
+            payload = {
+                "event_id": event_id,
+                "session_id": row.get("session_id"),
+                "user_key": row.get("user_key"),
+                "level": risk.level,
+                "category": risk.category,
+                "source": risk.source,
+                "reason": risk.reason,
+                "created_at": row.get("created_at"),
+            }
+            status = "failed"
+            for attempt in range(2):
+                try:
+                    response = httpx.post(url, json=payload, timeout=3)
+                    response.raise_for_status()
+                    status = "sent"
+                    break
+                except httpx.HTTPError:
+                    if attempt == 0:
+                        time.sleep(0.2)
+                    else:
+                        logger.warning("Risk webhook failed for event %s", event_id)
             with self.store.transaction() as db:
                 db.execute(
                     "UPDATE risk_events SET notification_status=? WHERE id=?", (status, event_id)
                 )
 
-        self._notifications.submit(send)
+        future = self._notifications.submit(send)
+        with self._notify_lock:
+            self._notification_futures.add(future)
+        future.add_done_callback(self._discard_notification)
+
+    def _discard_notification(self, future: Future) -> None:
+        with self._notify_lock:
+            self._notification_futures.discard(future)
+
+    def wait_notifications(self, timeout: float = 5.0) -> bool:
+        from concurrent.futures import wait
+
+        with self._notify_lock:
+            futures = list(self._notification_futures)
+        return not wait(futures, timeout=timeout).not_done if futures else True
 
     def _crisis_reply(self, runtime: SessionRuntime, context: TurnContext, *, first: bool) -> None:
         with self.user_lock(runtime.state.user_key), runtime.lock:
@@ -1048,7 +1096,9 @@ class CompanionCore:
         runtime = self.sessions.get(session_id)
         if not runtime:
             return
-        with self.user_lock(runtime.state.user_key), runtime.lock:
+        cancel_cognition = False
+        user_key = runtime.state.user_key
+        with self.user_lock(user_key), runtime.lock:
             state = runtime.state
             if state.lifecycle != "active" or generation != state.generation:
                 return
@@ -1057,17 +1107,114 @@ class CompanionCore:
             state.state_revision += 1
             for cancel in runtime.cancels.values():
                 cancel.set()
+            if reason in ("touch_tap", "device_abort", "user_stop"):
+                had_guidance = (
+                    state.stage in (Stage.action, Stage.permission)
+                    or state.pending_offer is not None
+                    or state.card_in_use is not None
+                    or state.active_support_plan_id is not None
+                )
+                if state.pending_offer is not None:
+                    from companion.cognition.models import EventPayload
+
+                    self.interactions.record(
+                        state,
+                        "offer_withdrawn",
+                        "device_ack" if reason == "touch_tap" else "deterministic_rule",
+                        turn_id=state.latest_turn_id or None,
+                        payload=EventPayload(detail=reason),
+                        suffix=f"interrupt:{state.generation}",
+                    )
+                if had_guidance:
+                    state.policy_revision += 1
+                    state.pending_offer = None
+                    state.active_support_plan_id = None
+                    self.store.invalidate_plans(session_id)
+                    self.machine.move(state, Stage.explore)
+                    cancel_cognition = True
+                if reason == "touch_tap":
+                    from companion.cognition.models import EventPayload
+
+                    self.interactions.record(
+                        state,
+                        "playback_cancelled",
+                        "device_ack",
+                        turn_id=state.latest_turn_id or None,
+                        payload=EventPayload(attribution="execution", detail=reason),
+                        suffix=f"touch:{state.generation}",
+                    )
             if state.mode == "exercise":
                 state.policy_revision += 1
-                output = runtime.outputs.get(state.active_plan_id or "")
-                state.resume_script_id = output.plan.script_id if output and output.plan else None
+                if reason in ("touch_tap", "user_stop"):
+                    state.resume_script_id = None
+                    state.resume_index = 0
+                else:
+                    output = runtime.outputs.get(state.active_plan_id or "")
+                    state.resume_script_id = (
+                        output.plan.script_id if output and output.plan else None
+                    )
                 state.mode = "normal"
                 state.active_plan_id = None
+                cancel_cognition = True
             self.store.save_state(state)
             port, new_generation = runtime.port, state.generation
         self.store.cancel_outputs(session_id, new_generation)
         if port:
             port.cancel_before(session_id, new_generation)
+        if cancel_cognition:
+            self.reasoner.cancel_user(user_key, session_id, reason)
+
+    def _invalidate_user_plans(self, user_key: str) -> None:
+        for rt in list(self.sessions.values()):
+            if rt.state.user_key != user_key:
+                continue
+            with rt.lock:
+                if rt.state.lifecycle == "active":
+                    rt.state.policy_revision += 1
+                    rt.state.active_support_plan_id = None
+                    self.store.invalidate_plans(rt.state.session_id)
+                    self.store.save_state(rt.state)
+
+    def list_memories(self, user_key: str, *, include_inactive: bool = False):
+        with self.user_lock(user_key):
+            return self.cognition.memory.list_items(user_key, include_inactive=include_inactive)
+
+    def edit_memory(
+        self,
+        user_key: str,
+        memory_id: str,
+        *,
+        value: str,
+        key: str | None = None,
+        scope: str | None = None,
+        mention_policy: str | None = None,
+    ):
+        with self.user_lock(user_key):
+            item = self.cognition.memory.edit_item(
+                user_key,
+                memory_id,
+                value=value,
+                key=key,
+                scope=scope,
+                mention_policy=mention_policy,
+            )
+            self._invalidate_user_plans(user_key)
+        self.reasoner.cancel_user(user_key, reason="memory_edited")
+        return item
+
+    def block_memory(self, user_key: str, memory_id: str, *, reason: str | None = None):
+        with self.user_lock(user_key):
+            blocked, boundary = self.cognition.memory.block_item(user_key, memory_id, reason=reason)
+            self._invalidate_user_plans(user_key)
+        self.reasoner.cancel_user(user_key, reason="memory_blocked")
+        return blocked, boundary
+
+    def delete_memory(self, user_key: str, memory_id: str):
+        with self.user_lock(user_key):
+            deleted = self.cognition.memory.delete_item(user_key, memory_id)
+            self._invalidate_user_plans(user_key)
+        self.reasoner.cancel_user(user_key, reason="memory_deleted")
+        return deleted
 
     def on_session_end(self, session_id: str, reason: str = "disconnect") -> None:
         runtime = self.sessions.get(session_id)
@@ -1101,8 +1248,10 @@ class CompanionCore:
 
     def wait_idle(self, timeout: float = 25) -> bool:
         started = time.monotonic()
-        return self.risk.wait_idle(timeout) and self.reasoner.wait_idle(
-            max(0, timeout - (time.monotonic() - started))
+        return (
+            self.risk.wait_idle(timeout)
+            and self.reasoner.wait_idle(max(0, timeout - (time.monotonic() - started)))
+            and self.wait_notifications(max(0, timeout - (time.monotonic() - started)))
         )
 
     def purge_user(self, user_key: str) -> None:
