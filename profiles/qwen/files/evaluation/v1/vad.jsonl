@@ -1,0 +1,12 @@
+{"id": "A01", "split": "dev", "clip": "V01", "segments": 1}
+{"id": "A02", "split": "dev", "clip": "silence", "segments": 0}
+{"id": "A03", "split": "eval", "clip": "V03", "segments": 1}
+{"id": "A04", "split": "eval", "clip": "V05", "segments": 1}
+{"id": "A05", "split": "eval", "clip": "V07", "segments": 1}
+{"id": "A06", "split": "eval", "clip": "V09", "segments": 1}
+{"id": "A07", "split": "eval", "clip": "V13", "segments": 1}
+{"id": "A08", "split": "eval", "clip": "V14", "segments": 1}
+{"id": "A09", "split": "eval", "clip": "V15", "segments": 1}
+{"id": "A10", "split": "eval", "clip": "silence", "segments": 0}
+{"id": "A11", "split": "eval", "clip": "white_noise", "segments": 0}
+{"id": "A12", "split": "eval", "clip": "tone", "segments": 0}

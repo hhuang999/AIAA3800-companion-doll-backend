@@ -1,0 +1,19 @@
+{
+	default_sni {$COMPANION_DOMAIN}
+}
+
+{$COMPANION_DOMAIN} {
+	@ota path /xiaozhi/ota/
+	handle @ota {
+		reverse_proxy ota:8004
+	}
+
+	@voice path /xiaozhi/v1/*
+	handle @voice {
+		reverse_proxy voice:8000
+	}
+
+	handle {
+		respond 404
+	}
+}

@@ -1,0 +1,7 @@
+{"id": "Q01", "split": "dev", "text": "今天的化学测验没考好，我只想说说。", "need": "listen", "domain": "academic", "objectives": ["listen", "reflect", "comfort"]}
+{"id": "Q02", "split": "eval", "text": "最近总想着作文竞赛的排名，先听我说完就好。", "need": "listen", "domain": "academic", "objectives": ["listen", "reflect", "comfort"]}
+{"id": "Q03", "split": "eval", "text": "我和同桌闹别扭了，有什么办法能把误会说清楚？", "need": "solve", "domain": "relationship", "objectives": ["clarify", "invite_action", "listen", "comfort"]}
+{"id": "Q04", "split": "eval", "text": "填志愿我一点方向也没有，我想找个人安慰一下。", "need": "comfort", "domain": "future", "objectives": ["comfort", "reflect", "listen"]}
+{"id": "Q05", "split": "eval", "text": "在班上发言总怕被同学笑，我现在只需要有人听。", "need": "listen", "domain": "social_evaluative", "objectives": ["listen", "reflect", "comfort"]}
+{"id": "Q06", "split": "eval", "text": "每次失误我都觉得自己很糟糕。我想试个具体办法来缓和这种想法。", "need": "solve", "domain": "self", "objectives": ["clarify", "invite_action", "listen", "comfort"]}
+{"id": "Q07", "split": "eval", "text": "跟朋友发生了争执，现在我想一个人安静一会儿。", "need": "quiet", "domain": "relationship", "objectives": ["quiet", "close"]}

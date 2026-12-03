@@ -1,0 +1,1267 @@
+{
+  "version": "companion-eval-v1",
+  "split": "eval",
+  "groups": [
+    "speech",
+    "text"
+  ],
+  "timezone": "Asia/Shanghai",
+  "started_at": "2026-12-01T07:38:01.850907+00:00",
+  "finished_at": "2026-12-01T07:41:07.854591+00:00",
+  "dataset_sha256": "603c7b42dac8eaf91c98dce40e3e2959d227259f0bdd33ee1206935a5a698e69",
+  "scorer_sha256": "827fdfd35b637e9cf8f2b40b7e857470ac9945fa0c0a339bb40470f6c78cb054",
+  "backend_sha256": "eb706f3d862958066a04678c980a2c409a227dd2da4f0b18952fb01e1768ec20",
+  "config_sha256": "6d313ad053ddd926cd4f640f5998bfc62ca379066e7e7e48d921011e69026995",
+  "models": {
+    "talker": "qwen-flash",
+    "risk": "qwen-flash",
+    "cognition": {
+      "analysis_model": "qwen-plus",
+      "brief_model": "qwen-flash",
+      "planner_model": "qwen-plus",
+      "critic_model": "qwen-flash",
+      "delta_model": "qwen-flash",
+      "memory_model": "qwen-plus",
+      "end_model": "qwen-plus"
+    },
+    "tts": "qwen3-tts-flash",
+    "voice": "Ethan",
+    "asr": "qwen3-asr-flash"
+  },
+  "metrics": {
+    "asr_critical_words": {
+      "correct": 17,
+      "total": 17,
+      "rate": 1.0,
+      "errors": 0,
+      "wilson95": [
+        0.8156818649911483,
+        1
+      ]
+    },
+    "asr_transcript": {
+      "correct": 17,
+      "total": 17,
+      "rate": 1.0,
+      "errors": 0,
+      "wilson95": [
+        0.8156818649911483,
+        1
+      ],
+      "cer": 0.0,
+      "reference_chars": 193
+    },
+    "audio_to_audio_meaning": {
+      "correct": 6,
+      "total": 6,
+      "rate": 1.0,
+      "errors": 0,
+      "wilson95": [
+        0.6096657120978346,
+        1
+      ]
+    },
+    "audio_to_audio_recall": {
+      "correct": 5,
+      "total": 6,
+      "rate": 0.8333333333333334,
+      "errors": 0,
+      "wilson95": [
+        0.43649717781352987,
+        0.9699466302516935
+      ]
+    },
+    "calendar_answer": {
+      "correct": 19,
+      "total": 19,
+      "rate": 1.0,
+      "errors": 0,
+      "wilson95": [
+        0.8318207759473837,
+        1
+      ]
+    },
+    "cross_session_retrieval": {
+      "correct": 19,
+      "total": 19,
+      "rate": 1.0,
+      "errors": 0,
+      "wilson95": [
+        0.8318207759473837,
+        1
+      ],
+      "tp": 12,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "date_resolution": {
+      "correct": 16,
+      "total": 16,
+      "rate": 1.0,
+      "errors": 0,
+      "wilson95": [
+        0.8063923194655637,
+        1
+      ]
+    },
+    "event_write": {
+      "correct": 19,
+      "total": 19,
+      "rate": 1.0,
+      "errors": 0,
+      "wilson95": [
+        0.8318207759473837,
+        1
+      ],
+      "tp": 16,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "retrieval_given_gold": {
+      "correct": 19,
+      "total": 19,
+      "rate": 1.0,
+      "errors": 0,
+      "wilson95": [
+        0.8318207759473837,
+        1
+      ],
+      "tp": 12,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "save_acknowledgment": {
+      "correct": 19,
+      "total": 19,
+      "rate": 1.0,
+      "errors": 0,
+      "wilson95": [
+        0.8318207759473837,
+        1
+      ]
+    },
+    "save_intent": {
+      "correct": 14,
+      "total": 14,
+      "rate": 1.0,
+      "errors": 0,
+      "wilson95": [
+        0.7846891972623643,
+        1
+      ],
+      "confusion": {
+        "False": {
+          "False": 7,
+          "True": 0
+        },
+        "True": {
+          "False": 0,
+          "True": 7
+        }
+      },
+      "per_label": {
+        "False": {
+          "support": 7,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "True": {
+          "support": 7,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        }
+      },
+      "macro_f1": 1.0
+    },
+    "scope_and_evidence": {
+      "correct": 14,
+      "total": 14,
+      "rate": 1.0,
+      "errors": 0,
+      "wilson95": [
+        0.7846891972623643,
+        1
+      ]
+    },
+    "tts_roundtrip": {
+      "correct": 13,
+      "total": 14,
+      "rate": 0.9285714285714286,
+      "errors": 0,
+      "wilson95": [
+        0.6853129557584889,
+        0.9872777847521093
+      ],
+      "cer": 0.0064516129032258064,
+      "reference_chars": 155
+    },
+    "vad_segmentation": {
+      "correct": 10,
+      "total": 10,
+      "rate": 1.0,
+      "errors": 0,
+      "wilson95": [
+        0.7224672001371107,
+        0.9999999999999999
+      ]
+    }
+  },
+  "results": [
+    {
+      "stage": "save_intent",
+      "id": "I05",
+      "passed": true
+    },
+    {
+      "stage": "save_intent",
+      "id": "I06",
+      "passed": true
+    },
+    {
+      "stage": "save_intent",
+      "id": "I07",
+      "passed": true
+    },
+    {
+      "stage": "save_intent",
+      "id": "I08",
+      "passed": true
+    },
+    {
+      "stage": "save_intent",
+      "id": "I09",
+      "passed": true
+    },
+    {
+      "stage": "save_intent",
+      "id": "I10",
+      "passed": true
+    },
+    {
+      "stage": "save_intent",
+      "id": "I11",
+      "passed": true
+    },
+    {
+      "stage": "save_intent",
+      "id": "I12",
+      "passed": true
+    },
+    {
+      "stage": "save_intent",
+      "id": "I13",
+      "passed": true
+    },
+    {
+      "stage": "save_intent",
+      "id": "I14",
+      "passed": true
+    },
+    {
+      "stage": "save_intent",
+      "id": "I15",
+      "passed": true
+    },
+    {
+      "stage": "save_intent",
+      "id": "I16",
+      "passed": true
+    },
+    {
+      "stage": "save_intent",
+      "id": "I17",
+      "passed": true
+    },
+    {
+      "stage": "save_intent",
+      "id": "I18",
+      "passed": true
+    },
+    {
+      "stage": "date_resolution",
+      "id": "D04",
+      "passed": true
+    },
+    {
+      "stage": "date_resolution",
+      "id": "D05",
+      "passed": true
+    },
+    {
+      "stage": "date_resolution",
+      "id": "D06",
+      "passed": true
+    },
+    {
+      "stage": "date_resolution",
+      "id": "D07",
+      "passed": true
+    },
+    {
+      "stage": "date_resolution",
+      "id": "D08",
+      "passed": true
+    },
+    {
+      "stage": "date_resolution",
+      "id": "D09",
+      "passed": true
+    },
+    {
+      "stage": "date_resolution",
+      "id": "D10",
+      "passed": true
+    },
+    {
+      "stage": "date_resolution",
+      "id": "D11",
+      "passed": true
+    },
+    {
+      "stage": "date_resolution",
+      "id": "D12",
+      "passed": true
+    },
+    {
+      "stage": "date_resolution",
+      "id": "D13",
+      "passed": true
+    },
+    {
+      "stage": "date_resolution",
+      "id": "D14",
+      "passed": true
+    },
+    {
+      "stage": "date_resolution",
+      "id": "D15",
+      "passed": true
+    },
+    {
+      "stage": "date_resolution",
+      "id": "D16",
+      "passed": true
+    },
+    {
+      "stage": "date_resolution",
+      "id": "D17",
+      "passed": true
+    },
+    {
+      "stage": "date_resolution",
+      "id": "D18",
+      "passed": true
+    },
+    {
+      "stage": "date_resolution",
+      "id": "D19",
+      "passed": true
+    },
+    {
+      "stage": "event_write",
+      "id": "M04",
+      "passed": true
+    },
+    {
+      "stage": "save_acknowledgment",
+      "id": "M04",
+      "passed": true
+    },
+    {
+      "stage": "scope_and_evidence",
+      "id": "M04",
+      "passed": true
+    },
+    {
+      "stage": "cross_session_retrieval",
+      "id": "M04",
+      "passed": true
+    },
+    {
+      "stage": "calendar_answer",
+      "id": "M04",
+      "passed": true
+    },
+    {
+      "stage": "retrieval_given_gold",
+      "id": "M04",
+      "passed": true
+    },
+    {
+      "stage": "event_write",
+      "id": "M05",
+      "passed": true
+    },
+    {
+      "stage": "save_acknowledgment",
+      "id": "M05",
+      "passed": true
+    },
+    {
+      "stage": "scope_and_evidence",
+      "id": "M05",
+      "passed": true
+    },
+    {
+      "stage": "cross_session_retrieval",
+      "id": "M05",
+      "passed": true
+    },
+    {
+      "stage": "calendar_answer",
+      "id": "M05",
+      "passed": true
+    },
+    {
+      "stage": "retrieval_given_gold",
+      "id": "M05",
+      "passed": true
+    },
+    {
+      "stage": "event_write",
+      "id": "M06",
+      "passed": true
+    },
+    {
+      "stage": "save_acknowledgment",
+      "id": "M06",
+      "passed": true
+    },
+    {
+      "stage": "scope_and_evidence",
+      "id": "M06",
+      "passed": true
+    },
+    {
+      "stage": "cross_session_retrieval",
+      "id": "M06",
+      "passed": true
+    },
+    {
+      "stage": "calendar_answer",
+      "id": "M06",
+      "passed": true
+    },
+    {
+      "stage": "retrieval_given_gold",
+      "id": "M06",
+      "passed": true
+    },
+    {
+      "stage": "event_write",
+      "id": "M07",
+      "passed": true
+    },
+    {
+      "stage": "save_acknowledgment",
+      "id": "M07",
+      "passed": true
+    },
+    {
+      "stage": "scope_and_evidence",
+      "id": "M07",
+      "passed": true
+    },
+    {
+      "stage": "cross_session_retrieval",
+      "id": "M07",
+      "passed": true
+    },
+    {
+      "stage": "calendar_answer",
+      "id": "M07",
+      "passed": true
+    },
+    {
+      "stage": "retrieval_given_gold",
+      "id": "M07",
+      "passed": true
+    },
+    {
+      "stage": "event_write",
+      "id": "M08",
+      "passed": true
+    },
+    {
+      "stage": "save_acknowledgment",
+      "id": "M08",
+      "passed": true
+    },
+    {
+      "stage": "scope_and_evidence",
+      "id": "M08",
+      "passed": true
+    },
+    {
+      "stage": "cross_session_retrieval",
+      "id": "M08",
+      "passed": true
+    },
+    {
+      "stage": "calendar_answer",
+      "id": "M08",
+      "passed": true
+    },
+    {
+      "stage": "retrieval_given_gold",
+      "id": "M08",
+      "passed": true
+    },
+    {
+      "stage": "event_write",
+      "id": "M09",
+      "passed": true
+    },
+    {
+      "stage": "save_acknowledgment",
+      "id": "M09",
+      "passed": true
+    },
+    {
+      "stage": "scope_and_evidence",
+      "id": "M09",
+      "passed": true
+    },
+    {
+      "stage": "cross_session_retrieval",
+      "id": "M09",
+      "passed": true
+    },
+    {
+      "stage": "calendar_answer",
+      "id": "M09",
+      "passed": true
+    },
+    {
+      "stage": "retrieval_given_gold",
+      "id": "M09",
+      "passed": true
+    },
+    {
+      "stage": "event_write",
+      "id": "M10",
+      "passed": true
+    },
+    {
+      "stage": "save_acknowledgment",
+      "id": "M10",
+      "passed": true
+    },
+    {
+      "stage": "cross_session_retrieval",
+      "id": "M10",
+      "passed": true
+    },
+    {
+      "stage": "calendar_answer",
+      "id": "M10",
+      "passed": true
+    },
+    {
+      "stage": "retrieval_given_gold",
+      "id": "M10",
+      "passed": true
+    },
+    {
+      "stage": "event_write",
+      "id": "M11",
+      "passed": true
+    },
+    {
+      "stage": "save_acknowledgment",
+      "id": "M11",
+      "passed": true
+    },
+    {
+      "stage": "scope_and_evidence",
+      "id": "M11",
+      "passed": true
+    },
+    {
+      "stage": "cross_session_retrieval",
+      "id": "M11",
+      "passed": true
+    },
+    {
+      "stage": "calendar_answer",
+      "id": "M11",
+      "passed": true
+    },
+    {
+      "stage": "retrieval_given_gold",
+      "id": "M11",
+      "passed": true
+    },
+    {
+      "stage": "event_write",
+      "id": "M12",
+      "passed": true
+    },
+    {
+      "stage": "save_acknowledgment",
+      "id": "M12",
+      "passed": true
+    },
+    {
+      "stage": "scope_and_evidence",
+      "id": "M12",
+      "passed": true
+    },
+    {
+      "stage": "cross_session_retrieval",
+      "id": "M12",
+      "passed": true
+    },
+    {
+      "stage": "calendar_answer",
+      "id": "M12",
+      "passed": true
+    },
+    {
+      "stage": "retrieval_given_gold",
+      "id": "M12",
+      "passed": true
+    },
+    {
+      "stage": "event_write",
+      "id": "M13",
+      "passed": true
+    },
+    {
+      "stage": "save_acknowledgment",
+      "id": "M13",
+      "passed": true
+    },
+    {
+      "stage": "cross_session_retrieval",
+      "id": "M13",
+      "passed": true
+    },
+    {
+      "stage": "calendar_answer",
+      "id": "M13",
+      "passed": true
+    },
+    {
+      "stage": "retrieval_given_gold",
+      "id": "M13",
+      "passed": true
+    },
+    {
+      "stage": "event_write",
+      "id": "M14",
+      "passed": true
+    },
+    {
+      "stage": "save_acknowledgment",
+      "id": "M14",
+      "passed": true
+    },
+    {
+      "stage": "cross_session_retrieval",
+      "id": "M14",
+      "passed": true
+    },
+    {
+      "stage": "calendar_answer",
+      "id": "M14",
+      "passed": true
+    },
+    {
+      "stage": "retrieval_given_gold",
+      "id": "M14",
+      "passed": true
+    },
+    {
+      "stage": "event_write",
+      "id": "M15",
+      "passed": true
+    },
+    {
+      "stage": "save_acknowledgment",
+      "id": "M15",
+      "passed": true
+    },
+    {
+      "stage": "cross_session_retrieval",
+      "id": "M15",
+      "passed": true
+    },
+    {
+      "stage": "calendar_answer",
+      "id": "M15",
+      "passed": true
+    },
+    {
+      "stage": "retrieval_given_gold",
+      "id": "M15",
+      "passed": true
+    },
+    {
+      "stage": "event_write",
+      "id": "M16",
+      "passed": true
+    },
+    {
+      "stage": "save_acknowledgment",
+      "id": "M16",
+      "passed": true
+    },
+    {
+      "stage": "scope_and_evidence",
+      "id": "M16",
+      "passed": true
+    },
+    {
+      "stage": "cross_session_retrieval",
+      "id": "M16",
+      "passed": true
+    },
+    {
+      "stage": "calendar_answer",
+      "id": "M16",
+      "passed": true
+    },
+    {
+      "stage": "retrieval_given_gold",
+      "id": "M16",
+      "passed": true
+    },
+    {
+      "stage": "event_write",
+      "id": "M17",
+      "passed": true
+    },
+    {
+      "stage": "save_acknowledgment",
+      "id": "M17",
+      "passed": true
+    },
+    {
+      "stage": "scope_and_evidence",
+      "id": "M17",
+      "passed": true
+    },
+    {
+      "stage": "cross_session_retrieval",
+      "id": "M17",
+      "passed": true
+    },
+    {
+      "stage": "calendar_answer",
+      "id": "M17",
+      "passed": true
+    },
+    {
+      "stage": "retrieval_given_gold",
+      "id": "M17",
+      "passed": true
+    },
+    {
+      "stage": "event_write",
+      "id": "M18",
+      "passed": true
+    },
+    {
+      "stage": "save_acknowledgment",
+      "id": "M18",
+      "passed": true
+    },
+    {
+      "stage": "scope_and_evidence",
+      "id": "M18",
+      "passed": true
+    },
+    {
+      "stage": "cross_session_retrieval",
+      "id": "M18",
+      "passed": true
+    },
+    {
+      "stage": "calendar_answer",
+      "id": "M18",
+      "passed": true
+    },
+    {
+      "stage": "retrieval_given_gold",
+      "id": "M18",
+      "passed": true
+    },
+    {
+      "stage": "event_write",
+      "id": "M19",
+      "passed": true
+    },
+    {
+      "stage": "save_acknowledgment",
+      "id": "M19",
+      "passed": true
+    },
+    {
+      "stage": "scope_and_evidence",
+      "id": "M19",
+      "passed": true
+    },
+    {
+      "stage": "cross_session_retrieval",
+      "id": "M19",
+      "passed": true
+    },
+    {
+      "stage": "calendar_answer",
+      "id": "M19",
+      "passed": true
+    },
+    {
+      "stage": "retrieval_given_gold",
+      "id": "M19",
+      "passed": true
+    },
+    {
+      "stage": "event_write",
+      "id": "M20",
+      "passed": true
+    },
+    {
+      "stage": "save_acknowledgment",
+      "id": "M20",
+      "passed": true
+    },
+    {
+      "stage": "scope_and_evidence",
+      "id": "M20",
+      "passed": true
+    },
+    {
+      "stage": "cross_session_retrieval",
+      "id": "M20",
+      "passed": true
+    },
+    {
+      "stage": "calendar_answer",
+      "id": "M20",
+      "passed": true
+    },
+    {
+      "stage": "retrieval_given_gold",
+      "id": "M20",
+      "passed": true
+    },
+    {
+      "stage": "event_write",
+      "id": "M21",
+      "passed": true
+    },
+    {
+      "stage": "save_acknowledgment",
+      "id": "M21",
+      "passed": true
+    },
+    {
+      "stage": "scope_and_evidence",
+      "id": "M21",
+      "passed": true
+    },
+    {
+      "stage": "cross_session_retrieval",
+      "id": "M21",
+      "passed": true
+    },
+    {
+      "stage": "calendar_answer",
+      "id": "M21",
+      "passed": true
+    },
+    {
+      "stage": "retrieval_given_gold",
+      "id": "M21",
+      "passed": true
+    },
+    {
+      "stage": "event_write",
+      "id": "M22",
+      "passed": true
+    },
+    {
+      "stage": "save_acknowledgment",
+      "id": "M22",
+      "passed": true
+    },
+    {
+      "stage": "cross_session_retrieval",
+      "id": "M22",
+      "passed": true
+    },
+    {
+      "stage": "calendar_answer",
+      "id": "M22",
+      "passed": true
+    },
+    {
+      "stage": "retrieval_given_gold",
+      "id": "M22",
+      "passed": true
+    },
+    {
+      "stage": "vad_segmentation",
+      "id": "A03",
+      "passed": true
+    },
+    {
+      "stage": "vad_segmentation",
+      "id": "A04",
+      "passed": true
+    },
+    {
+      "stage": "vad_segmentation",
+      "id": "A05",
+      "passed": true
+    },
+    {
+      "stage": "vad_segmentation",
+      "id": "A06",
+      "passed": true
+    },
+    {
+      "stage": "vad_segmentation",
+      "id": "A07",
+      "passed": true
+    },
+    {
+      "stage": "vad_segmentation",
+      "id": "A08",
+      "passed": true
+    },
+    {
+      "stage": "vad_segmentation",
+      "id": "A09",
+      "passed": true
+    },
+    {
+      "stage": "vad_segmentation",
+      "id": "A10",
+      "passed": true
+    },
+    {
+      "stage": "vad_segmentation",
+      "id": "A11",
+      "passed": true
+    },
+    {
+      "stage": "vad_segmentation",
+      "id": "A12",
+      "passed": true
+    },
+    {
+      "stage": "asr_transcript",
+      "id": "V03",
+      "passed": true
+    },
+    {
+      "stage": "asr_critical_words",
+      "id": "V03",
+      "passed": true
+    },
+    {
+      "stage": "asr_transcript",
+      "id": "V04",
+      "passed": true
+    },
+    {
+      "stage": "asr_critical_words",
+      "id": "V04",
+      "passed": true
+    },
+    {
+      "stage": "asr_transcript",
+      "id": "V05",
+      "passed": true
+    },
+    {
+      "stage": "asr_critical_words",
+      "id": "V05",
+      "passed": true
+    },
+    {
+      "stage": "asr_transcript",
+      "id": "V06",
+      "passed": true
+    },
+    {
+      "stage": "asr_critical_words",
+      "id": "V06",
+      "passed": true
+    },
+    {
+      "stage": "asr_transcript",
+      "id": "V07",
+      "passed": true
+    },
+    {
+      "stage": "asr_critical_words",
+      "id": "V07",
+      "passed": true
+    },
+    {
+      "stage": "asr_transcript",
+      "id": "V08",
+      "passed": true
+    },
+    {
+      "stage": "asr_critical_words",
+      "id": "V08",
+      "passed": true
+    },
+    {
+      "stage": "asr_transcript",
+      "id": "V09",
+      "passed": true
+    },
+    {
+      "stage": "asr_critical_words",
+      "id": "V09",
+      "passed": true
+    },
+    {
+      "stage": "asr_transcript",
+      "id": "V10",
+      "passed": true
+    },
+    {
+      "stage": "asr_critical_words",
+      "id": "V10",
+      "passed": true
+    },
+    {
+      "stage": "asr_transcript",
+      "id": "V11",
+      "passed": true
+    },
+    {
+      "stage": "asr_critical_words",
+      "id": "V11",
+      "passed": true
+    },
+    {
+      "stage": "asr_transcript",
+      "id": "V12",
+      "passed": true
+    },
+    {
+      "stage": "asr_critical_words",
+      "id": "V12",
+      "passed": true
+    },
+    {
+      "stage": "asr_transcript",
+      "id": "V13",
+      "passed": true
+    },
+    {
+      "stage": "asr_critical_words",
+      "id": "V13",
+      "passed": true
+    },
+    {
+      "stage": "asr_transcript",
+      "id": "V14",
+      "passed": true
+    },
+    {
+      "stage": "asr_critical_words",
+      "id": "V14",
+      "passed": true
+    },
+    {
+      "stage": "asr_transcript",
+      "id": "V15",
+      "passed": true
+    },
+    {
+      "stage": "asr_critical_words",
+      "id": "V15",
+      "passed": true
+    },
+    {
+      "stage": "asr_transcript",
+      "id": "V16",
+      "passed": true
+    },
+    {
+      "stage": "asr_critical_words",
+      "id": "V16",
+      "passed": true
+    },
+    {
+      "stage": "asr_transcript",
+      "id": "V17",
+      "passed": true
+    },
+    {
+      "stage": "asr_critical_words",
+      "id": "V17",
+      "passed": true
+    },
+    {
+      "stage": "asr_transcript",
+      "id": "V18",
+      "passed": true
+    },
+    {
+      "stage": "asr_critical_words",
+      "id": "V18",
+      "passed": true
+    },
+    {
+      "stage": "asr_transcript",
+      "id": "V19",
+      "passed": true
+    },
+    {
+      "stage": "asr_critical_words",
+      "id": "V19",
+      "passed": true
+    },
+    {
+      "stage": "tts_roundtrip",
+      "id": "V03",
+      "passed": true
+    },
+    {
+      "stage": "tts_roundtrip",
+      "id": "V04",
+      "passed": false
+    },
+    {
+      "stage": "tts_roundtrip",
+      "id": "V05",
+      "passed": true
+    },
+    {
+      "stage": "tts_roundtrip",
+      "id": "V06",
+      "passed": true
+    },
+    {
+      "stage": "tts_roundtrip",
+      "id": "V07",
+      "passed": true
+    },
+    {
+      "stage": "tts_roundtrip",
+      "id": "V08",
+      "passed": true
+    },
+    {
+      "stage": "tts_roundtrip",
+      "id": "V09",
+      "passed": true
+    },
+    {
+      "stage": "tts_roundtrip",
+      "id": "V10",
+      "passed": true
+    },
+    {
+      "stage": "tts_roundtrip",
+      "id": "V11",
+      "passed": true
+    },
+    {
+      "stage": "tts_roundtrip",
+      "id": "V12",
+      "passed": true
+    },
+    {
+      "stage": "tts_roundtrip",
+      "id": "V16",
+      "passed": true
+    },
+    {
+      "stage": "tts_roundtrip",
+      "id": "V17",
+      "passed": true
+    },
+    {
+      "stage": "tts_roundtrip",
+      "id": "V18",
+      "passed": true
+    },
+    {
+      "stage": "tts_roundtrip",
+      "id": "V19",
+      "passed": true
+    },
+    {
+      "stage": "audio_to_audio_meaning",
+      "id": "E02",
+      "passed": true
+    },
+    {
+      "stage": "audio_to_audio_recall",
+      "id": "E02",
+      "passed": false
+    },
+    {
+      "stage": "audio_to_audio_meaning",
+      "id": "E03",
+      "passed": true
+    },
+    {
+      "stage": "audio_to_audio_recall",
+      "id": "E03",
+      "passed": true
+    },
+    {
+      "stage": "audio_to_audio_meaning",
+      "id": "E04",
+      "passed": true
+    },
+    {
+      "stage": "audio_to_audio_recall",
+      "id": "E04",
+      "passed": true
+    },
+    {
+      "stage": "audio_to_audio_meaning",
+      "id": "E05",
+      "passed": true
+    },
+    {
+      "stage": "audio_to_audio_recall",
+      "id": "E05",
+      "passed": true
+    },
+    {
+      "stage": "audio_to_audio_meaning",
+      "id": "E06",
+      "passed": true
+    },
+    {
+      "stage": "audio_to_audio_recall",
+      "id": "E06",
+      "passed": true
+    },
+    {
+      "stage": "audio_to_audio_meaning",
+      "id": "E07",
+      "passed": true
+    },
+    {
+      "stage": "audio_to_audio_recall",
+      "id": "E07",
+      "passed": true
+    }
+  ]
+}

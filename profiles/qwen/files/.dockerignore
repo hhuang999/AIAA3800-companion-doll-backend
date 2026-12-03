@@ -1,0 +1,13 @@
+.git
+.venv
+.python
+.env
+.env.*
+!.env.example
+data
+artifacts
+vendor
+build
+dist
+__pycache__
+*.pyc

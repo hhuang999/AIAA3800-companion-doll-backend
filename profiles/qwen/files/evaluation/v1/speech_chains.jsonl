@@ -1,0 +1,7 @@
+{"id": "E01", "split": "dev", "save_clip": "V01", "recall_clip": "V02", "day": "2026-12-01", "action": "去图书馆"}
+{"id": "E02", "split": "eval", "save_clip": "V03", "recall_clip": "V04", "day": "2026-12-02", "action": "排练"}
+{"id": "E03", "split": "eval", "save_clip": "V05", "recall_clip": "V06", "day": "2026-12-04", "action": "参加合唱比赛"}
+{"id": "E04", "split": "eval", "save_clip": "V16", "recall_clip": "V17", "day": "2026-12-03", "action": "去图书馆", "condition": "same"}
+{"id": "E05", "split": "eval", "save_clip": "V18", "recall_clip": "V19", "day": "2026-12-01", "action": "开会", "condition": "same"}
+{"id": "E06", "split": "eval", "save_clip": "V16", "recall_clip": "V06", "day": "2026-12-03", "action": "去图书馆", "condition": "wrong_day"}
+{"id": "E07", "split": "eval", "save_clip": "V18", "recall_clip": "V19", "day": "2026-12-01", "action": "开会", "condition": "other_user"}

@@ -1,0 +1,1804 @@
+diff --git a/.env.example b/.env.example
+index 78c4569d7548fb6dd4c306ce405af71fdf814fe7..ea70facd6082e2a0bd9393f583b8cd0450988df3 100644
+--- a/.env.example
++++ b/.env.example
+@@ -1 +1,3 @@
+-AIHUBMIXKEY=
++COMPANION_DOMAIN=voice.example.com
++DASHSCOPE_API_KEY=
++DASHSCOPE_BASE_URL=
+diff --git a/companion/companion/cognition/agents.py b/companion/companion/cognition/agents.py
+index dead9303973db6f37360bed0f3b2c516f75ff281..7c2f678f4d26618b4567e86ab6dc5a6c11d5fbc0 100644
+--- a/companion/companion/cognition/agents.py
++++ b/companion/companion/cognition/agents.py
+@@ -12,7 +12,8 @@ from pydantic import ValidationError
+ from companion.memory.service import estimate_tokens
+ 
+ from .base import utcnow
+-from .models import Usage
++from .consolidation import bind_transcripts
++from .models import Consolidation, Usage
+ 
+ 
+ class EvidenceValidationError(ValueError):
+@@ -137,6 +138,8 @@ class Agents:
+                     usage_callback=usage_values.append,
+                 )
+                 budget.check()
++                if isinstance(result, Consolidation):
++                    result = bind_transcripts(result, payload["history"])
+                 if validate is not None:
+                     try:
+                         validate(result)
+diff --git a/companion/companion/cognition/consolidation.py b/companion/companion/cognition/consolidation.py
+index fcf9e077f25c2302b9754e9ef481216f0202b1e0..9f8c81a7ffe99a2769b2b196bfa834fcd3cb1b93 100644
+--- a/companion/companion/cognition/consolidation.py
++++ b/companion/companion/cognition/consolidation.py
+@@ -1,6 +1,9 @@
+ """Source-bound extraction, bounded claim review and verbatim session summaries."""
+ 
+ import logging
++import re
++import unicodedata
++from difflib import SequenceMatcher
+ 
+ from openai import APIError
+ 
+@@ -17,14 +20,58 @@ def validate_summary_sources(proposal):
+             raise ValueError("Summary evidence requires a user turn")
+ 
+ 
+-def bind_quotes(references, history):
+-    """Fill omitted excerpts from already validated, frozen user source IDs."""
+-    sources = {str(row["id"]): row["text"] for row in history if row["role"] == "user"}
+-    return tuple(
+-        ref.model_copy(update={"quote": sources[str(ref.id)][:300]})
+-        if ref.kind == "user_turn" and not ref.quote
+-        else ref
+-        for ref in references
++def bind_transcripts(proposal, history):
++    """An extractor identifies turns. Only transcript substrings may become evidence.
++
++    Keep exact excerpts when available. For short spoken turns use the whole source,
++    including negation and qualifications. The grounding model still checks the
++    candidate claim against that source. Never repair a source ID or speaker.
++    """
++    sources = {str(r["id"]): r["text"] for r in history if r["role"] == "user"}
++
++    def bind(refs):
++        bound = []
++        for ref in refs:
++            source = sources.get(str(ref.id)) if ref.kind == "user_turn" else None
++            if source and (not ref.quote or ref.quote not in source):
++                excerpt = source if len(source) <= 300 else None
++                if not ref.quote:
++                    excerpt = source[:300]
++                elif excerpt is None:
++                    # Preserve a unique, close sentence from a long source, including
++                    # the original numerals and punctuation. Otherwise let validation retry.
++                    def form(s):
++                        return "".join(
++                            c for c in unicodedata.normalize("NFKC", s).casefold() if c.isalnum()
++                        )
++
++                    needle = form(ref.quote)
++                    clauses = re.findall(r"[^。！？!?\n]+[。！？!?]?", source)
++                    matches = [
++                        c
++                        for c in clauses
++                        if len(c) <= 300
++                        and needle
++                        and SequenceMatcher(None, needle, form(c), autojunk=False).ratio() >= 0.78
++                    ]
++                    if len(matches) == 1:
++                        excerpt = matches[0]
++                if excerpt:
++                    ref = ref.model_copy(update={"quote": excerpt})
++            bound.append(ref)
++        return tuple(bound)
++
++    return proposal.model_copy(
++        update={
++            "memory_candidates": tuple(
++                m.model_copy(update={"source_refs": bind(m.source_refs)})
++                for m in proposal.memory_candidates
++            ),
++            "followups": tuple(
++                f.model_copy(update={"evidence": bind(f.evidence)}) for f in proposal.followups
++            ),
++            "summary_evidence": bind(proposal.summary_evidence),
++        }
+     )
+ 
+ 
+@@ -46,16 +93,6 @@ class ConsolidationGrounder:
+         self.agents = agents
+ 
+     def filter(self, job, candidates, followups, payload, budget):
+-        candidates = tuple(
+-            item.model_copy(
+-                update={"source_refs": bind_quotes(item.source_refs, payload["history"])}
+-            )
+-            for item in candidates
+-        )
+-        followups = tuple(
+-            item.model_copy(update={"evidence": bind_quotes(item.evidence, payload["history"])})
+-            for item in followups
+-        )
+         source_ids = {
+             (ref.kind, str(ref.id)) for item in candidates for ref in item.source_refs
+         } | {(ref.kind, str(ref.id)) for item in followups for ref in item.evidence}
+@@ -68,6 +105,9 @@ class ConsolidationGrounder:
+                     if candidate.kind == "fact_preference"
+                     else candidate.value
+                 ),
++                **(
++                    {"event_time": candidate.event_time.isoformat()} if candidate.event_time else {}
++                ),
+                 "source_ids": [{"kind": ref.kind, "id": ref.id} for ref in candidate.source_refs],
+             }
+             for index, candidate in enumerate(candidates)
+diff --git a/companion/companion/cognition/interaction.py b/companion/companion/cognition/interaction.py
+index affc75badaaec4cea315ebbd302e0e7fef8058f5..7c5214fc6718493efa731314b0eaa777744b6bf5 100644
+--- a/companion/companion/cognition/interaction.py
++++ b/companion/companion/cognition/interaction.py
+@@ -4,6 +4,7 @@ import json
+ import re
+ import uuid
+ 
++from companion.memory import names
+ from companion.memory.models import MemoryCandidate
+ 
+ from .base import EvidenceRef
+@@ -63,7 +64,7 @@ class Interactions:
+             )[0]["data"]
+         )
+ 
+-    def input(self, state, text, turn_id):
++    def input(self, state, text, turn_id, *, schedule_handled=False):
+         triggers = []
+         machine = self.core.machine
+         evidence = (
+@@ -87,7 +88,7 @@ class Interactions:
+                 payload=EventPayload(text=text[:500], target=boundary.target, scope=boundary.scope),
+             )
+             triggers.append("boundary")
+-        if correction:
++        if correction and not schedule_handled:
+             self.record(
+                 state,
+                 "user_correction",
+@@ -100,6 +101,8 @@ class Interactions:
+             # Immediate protection of recalled facts. A later sourced correction creates a successor.
+             with self.store.transaction() as db:
+                 for item in self.store.memory_items(state.user_key, db):
++                    if item.key.startswith("schedule:"):
++                        continue
+                     if item.kind in ("fact_preference", "episodic_event") and (
+                         item.value in text or item.key in text or re.search(r"记错|说错|更正", text)
+                     ):
+@@ -182,24 +185,7 @@ class Interactions:
+                 triggers.append("feedback")
+         if self.repeated_failure(state):
+             triggers.append("repeated_failure")
+-        nickname = re.search(
+-            r"(?:我叫|叫我|我的名字(?:是|叫))([\u4e00-\u9fffA-Za-z]{1,12})(?:[，。！!]|$)", text
+-        )
+-        if nickname:
+-            self.memory.commit(
+-                (
+-                    MemoryCandidate(
+-                        kind="fact_preference",
+-                        key="nickname",
+-                        value=nickname.group(1),
+-                        source_refs=evidence,
+-                        scope="persistent",
+-                        mention_policy="allowed",
+-                    ),
+-                ),
+-                state,
+-                turn_id,
+-            )
++        names.remember(self.memory, state, text, turn_id)
+         control = (
+             bool(triggers)
+             or machine.matches("quiet", text)
+diff --git a/companion/companion/cognition/orchestrator.py b/companion/companion/cognition/orchestrator.py
+index 6fff0a6e0216df26222fc885463cb050b8022420..1b94307c6de1f5d58e007b8cb13bba90a6a3e19b 100644
+--- a/companion/companion/cognition/orchestrator.py
++++ b/companion/companion/cognition/orchestrator.py
+@@ -29,7 +29,6 @@ from .base import EvidenceRef, utcnow
+ from .budget import Budget, BudgetExceeded, JobCancelled
+ from .consolidation import (
+     ConsolidationGrounder,
+-    bind_quotes,
+     extractive_summary,
+     validate_summary_sources,
+ )
+@@ -127,7 +126,15 @@ class Cognition:
+             (job.user_key, job.session_id, job.source_turn_id),
+         )
+         payload = {
+-            "history": [{"id": r["id"], "role": r["role"], "text": r["text"]} for r in history],
++            "history": [
++                {
++                    "id": r["id"],
++                    "role": r["role"],
++                    "text": r["text"],
++                    **({"created_at": r["created_at"]} if r["role"] == "user" else {}),
++                }
++                for r in history
++            ],
+             "state": {
+                 "stage": state.stage.value,
+                 "mode": state.mode,
+@@ -251,9 +258,7 @@ class Cognition:
+                         job, result.memory_candidates, result.followups, payload, budget
+                     )
+                     if job.kind == "end_consolidation":
+-                        summary = extractive_summary(
+-                            bind_quotes(result.summary_evidence, payload["history"])
+-                        )
++                        summary = extractive_summary(result.summary_evidence)
+                 else:
+                     summary = ""
+             else:
+@@ -487,6 +492,13 @@ class Cognition:
+                     result={"budget": budget.report()},
+                 )
+             if job.kind == "end_consolidation":
++                if (
++                    isinstance(error, (TimeoutError, APITimeoutError))
++                    and not cancel.is_set()
++                    and self.store.defer_end_retry(job.session_id, type(error).__name__)
++                ):
++                    self.scheduler.submit(job.user_key, job.session_id, "end_timeout_retry", "end")
++                    return
+                 self.store.fail_end(job.session_id, type(error).__name__)
+                 with rt.lock:
+                     rt.state.lifecycle = "closed"
+diff --git a/companion/companion/config/content_manifest.yaml b/companion/companion/config/content_manifest.yaml
+index 69d9d4dede415ca442c3ef71cae361c7d8477d1b..1c39257479a0bd0c0bab7becd85cc0b22fa2fedb 100644
+--- a/companion/companion/config/content_manifest.yaml
++++ b/companion/companion/config/content_manifest.yaml
+@@ -306,8 +306,8 @@ reviews:
+   reviewed_on: '2026-11-04'
+   rationale: 采用尊重、安全和现实支持原则；不假称已通知，不提供未经地区核实的热线，不强制联系不安全家人；仅课程模拟。
+ acceptance:
+-  package_digest: 2bcb1cbf619dbdfb878144902111f8c729566f02010706e7ce7a4af1aa0d792d
+-  check_version: course-grounded-memory-1
++  package_digest: 2e1f19bd4991a6c86383ac022be60c230fd37ec6cf382bbba45c82ab5ac0ab2b
++  check_version: course-grounded-memory-1-bilingual-1
+   deterministic: passed
+   live_replay: passed
+   scenario_ids:
+@@ -328,7 +328,12 @@ acceptance:
+   - N06
+   - N07
+   - N08
+-  evidence_path: companion/docs/GROUNDED_MEMORY.md
++  - EN01
++  - EN02
++  - EN03
++  - EN04
++  - EN05
++  evidence_path: companion/docs/BILINGUAL_VOICE.md
+   items:
+   - item: cards/kind_self_talk.yaml
+     deterministic_cases:
+diff --git a/companion/companion/config/settings.yaml b/companion/companion/config/settings.yaml
+index 949b4f27c5e5c7ee442adf4cccbc88e82c74640f..05e5e3944fa1f1fca405cb810dad0e48fc5b1b88 100644
+--- a/companion/companion/config/settings.yaml
++++ b/companion/companion/config/settings.yaml
+@@ -1,7 +1,7 @@
+ runtime: {mode: development, timezone: Asia/Shanghai}
+ llm:
+-  base_url: https://aihubmix.com/v1
+-  api_key_env: AIHUBMIXKEY
++  base_url: https://dashscope.aliyuncs.com/compatible-mode/v1
++  api_key_env: DASHSCOPE_API_KEY
+   talker_model: qwen-flash
+   risk_model: qwen-flash
+   reasoner_model: qwen-plus
+@@ -37,12 +37,12 @@ cognition:
+   planner_model: qwen-plus
+   critic_model: qwen-flash  # Plan critique and source-entailment review.
+   delta_model: qwen-flash
+-  memory_model: gpt-4.1-mini
+-  end_model: gpt-4.1-mini
++  memory_model: qwen-plus
++  end_model: qwen-plus
+   routine: {max_calls: 4, output_tokens: 2400, total_tokens: 16000}
+   deliberation: {max_calls: 8, output_tokens: 6000, total_tokens: 32000}
+   memory: {max_calls: 2, output_tokens: 1800, total_tokens: 16000}
+   end_consolidation: {max_calls: 2, output_tokens: 2400, total_tokens: 16000}
+ storage: {db_path: data/companion.db, busy_timeout_ms: 5000}
+-tts: {model: gpt-4o-mini-tts, voice: coral, response_format: wav}
++tts: {model: qwen3-tts-flash, voice: Ethan, response_format: wav}
+ alert_webhook: null
+diff --git a/companion/companion/content/admission.py b/companion/companion/content/admission.py
+index f4e297cb9bdfdff4671b30e342e40c48543f949d..02e749fe71253aef70ba552b252a56d0371ca56e 100644
+--- a/companion/companion/content/admission.py
++++ b/companion/companion/content/admission.py
+@@ -34,6 +34,7 @@ def package_digest(config) -> str:
+     )
+     paths.extend(["stages.yaml", "persona.yaml", "rules.yaml"])
+     items = [(name, item_digest(config.directory, name)) for name in sorted(paths)]
++    items.append(("en.yaml", item_digest(config.english_path.parent, config.english_path.name)))
+     if config.content:
+         items.append(
+             (
+diff --git a/companion/companion/content/audio.py b/companion/companion/content/audio.py
+index 449aa3b07f9aed3078ec5e573175e608f528c5e8..dead19de469c7516d5fe4ab2ae0a3c16bb69ae16 100644
+--- a/companion/companion/content/audio.py
++++ b/companion/companion/content/audio.py
+@@ -5,8 +5,12 @@ import json
+ import wave
+ from pathlib import Path
+ 
++from companion.core.language import english_speech
++
+ 
+ def cache_key(model, voice, text):
++    if model == "qwen3-tts-flash" and english_speech(text):
++        return hashlib.sha256(f"{model}\n{voice}\nEnglish\n{text}".encode()).hexdigest()
+     return hashlib.sha256(f"{model}\n{voice}\n{text}".encode()).hexdigest()
+ 
+ 
+@@ -16,6 +20,14 @@ def fixed_texts(config):
+     crisis = config.crisis
+     texts.update([crisis["opening"], crisis["resources"], crisis["closing"], *crisis["responses"]])
+     texts.update(text + crisis["resources"] for text in crisis["responses"])
++    english = config.english
++    texts.update(english["persona"][key] for key in ("onboarding", "greeting", "rest", "idle_end"))
++    crisis = english["crisis"]
++    texts.update([crisis["opening"], crisis["resources"], crisis["closing"], *crisis["responses"]])
++    texts.update(text + " " + crisis["resources"] for text in crisis["responses"])
++    for script_id in config.exercises:
++        if script_id in english["exercises"]:
++            texts.update(english["exercises"][script_id]["lines"])
+     return sorted(texts)
+ 
+ 
+@@ -60,4 +72,13 @@ def validate_audio_manifest(config, path):
+         )
+         if duration > config.settings.timing.exercise_max_s:
+             raise ValueError(f"Exercise exceeds configured duration: {script.id}")
++        localized = config.english["exercises"].get(script.id)
++        if localized:
++            duration = sum(
++                entries[cache_key(settings.model, settings.voice, text)]["duration_s"]
++                + line.pause_s
++                for text, line in zip(localized["lines"], script.lines, strict=True)
++            )
++            if duration > config.settings.timing.exercise_max_s:
++                raise ValueError(f"English exercise exceeds configured duration: {script.id}")
+     return manifest
+diff --git a/companion/companion/core/api.py b/companion/companion/core/api.py
+index 99673d12876fc88d95f7608faa09e032d69fb9da..e7dd8ffc6d446bb10f6816a081738d32c6c01932 100644
+--- a/companion/companion/core/api.py
++++ b/companion/companion/core/api.py
+@@ -15,10 +15,13 @@ from typing import Protocol
+ from zoneinfo import ZoneInfo
+ 
+ from companion.llm.client import LLMClient
++from companion.memory import names
++from companion.memory.speech import REPEAT, recall_hint
+ from companion.store import Store
+ 
+ from .config import Config
+ from .exercise import ExercisePlayer
++from .language import HAN, reply_language
+ from .models import (
+     InputKind,
+     OutputEvent,
+@@ -195,6 +198,8 @@ class CompanionCore:
+             or len(text) > 12000
+         ):
+             raise ValueError("Invalid input envelope")
++        repeat = signals.speech_issue if kind == "user" else None
++        stored_kind = "asr_repeat" if repeat else kind
+         if kind == "user" and not text.strip():
+             raise ValueError("User input cannot be empty")
+         runtime = self.sessions[session_id]
+@@ -206,7 +211,7 @@ class CompanionCore:
+                     raise RuntimeError("Session is not active")
+                 existing = self.store.existing_input(session_id, input_id)
+                 if existing:
+-                    if existing["text"] != text or existing["input_kind"] != kind:
++                    if existing["text"] != text or existing["input_kind"] != stored_kind:
+                         raise ValueError("Input id reused for different content")
+                     return existing["id"]
+                 for cancel in runtime.cancels.values():
+@@ -220,9 +225,13 @@ class CompanionCore:
+                     )
+                     state.mode = "normal"
+                     state.active_plan_id = None
++                if kind != "idle_end":
++                    state.reply_language = reply_language(
++                        text, signals.language, state.reply_language
++                    )
+                 state.generation += 1
+                 state.state_revision += 1
+-                turn_id = self.store.add_input(state, input_id, text, kind, signals)
++                turn_id = self.store.add_input(state, input_id, text, stored_kind, signals)
+                 state.latest_turn_id = turn_id
+                 if kind == "user":
+                     state.user_turns += 1
+@@ -234,9 +243,29 @@ class CompanionCore:
+                 triggers = ()
+                 control_triggers = ()
+                 control_changed = False
+-                if kind == "user" and state.mode != "crisis" and initial.level != "high":
++                memory_reply = REPEAT[state.reply_language][repeat] if repeat else None
++                if (
++                    kind == "user"
++                    and not repeat
++                    and state.mode != "crisis"
++                    and initial.level != "high"
++                ):
++                    memory = self.cognition.memory
++                    prior_issue = memory.last_speech_issue(state, turn_id)
++                    memory_reply = memory.schedules.apply(
++                        state, text, turn_id, answering_repeat=prior_issue == "plan"
++                    )
++                    if prior_issue == "name" and not names.spoken_name(text):
++                        label = names.remember(memory, state, text, turn_id, after_prompt=True)
++                        if label:
++                            memory_reply = (
++                                f"I'll call you {label}."
++                                if state.reply_language == "en"
++                                else f"好，我叫你{label}。"
++                            )
++
+                     control_triggers, control_changed = self.interactions.input(
+-                        state, text, turn_id
++                        state, text, turn_id, schedule_handled=bool(memory_reply)
+                     )
+                 from companion.cognition.policy import (
+                     build_turn_policy,
+@@ -244,9 +273,35 @@ class CompanionCore:
+                     plan_invalid_reason,
+                 )
+ 
++                hint = recall_hint(signals.recall_hint or "") if repeat == "recall" else None
+                 bundle = self.cognition.memory.retrieve(
+-                    state, text, self.config.settings.cognition.context_tokens
++                    state, hint or text, self.config.settings.cognition.context_tokens
+                 )
++                if hint and state.mode != "crisis" and initial.level != "high":
++                    answer = names.recall(
++                        hint, bundle, state
++                    ) or self.cognition.memory.schedules.recall(hint, bundle, state, turn_id)
++                    if answer:
++                        prefix = (
++                            "I may have misheard. "
++                            if state.reply_language == "en"
++                            else "如果你问的是这件事，"
++                        )
++                        memory_reply = prefix + answer
++                if (
++                    kind == "user"
++                    and not repeat
++                    and state.mode != "crisis"
++                    and initial.level != "high"
++                ):
++                    memory_reply = memory_reply or names.recall(text, bundle, state)
++                    memory_reply = memory_reply or self.cognition.memory.schedules.recall(
++                        text, bundle, state, turn_id
++                    )
++                    if signals.speech_check:
++                        label = names.readback(text, bundle, state)
++                        if label and (memory_reply or names.name_only(text)):
++                            memory_reply = label + (" " + memory_reply if memory_reply else "")
+                 plan = self.store.active_support_plan(state.session_id)
+                 policy = build_turn_policy(
+                     state, plan, bundle, self.store.memory_items(state.user_key)
+@@ -266,7 +321,11 @@ class CompanionCore:
+                 runtime.snapshot = runtime.snapshot.model_copy(
+                     update={"core_memory": self.store.core_memory(state.user_key, self.today())}
+                 )
+-                if state.mode != "crisis" and initial.level != "high" and kind == "user":
++                if memory_reply:
++                    state.pending_offer = None
++                    if state.stage in (Stage.permission, Stage.action):
++                        self.machine.move(state, Stage.explore)
++                elif state.mode != "crisis" and initial.level != "high" and kind == "user":
+                     prior_offer = (
+                         state.pending_offer.model_copy(deep=True) if state.pending_offer else None
+                     )
+@@ -425,6 +484,7 @@ class CompanionCore:
+                         }
+                     )
+                 context = TurnContext(
++                    reply_language=state.reply_language,
+                     session_id=session_id,
+                     turn_id=turn_id,
+                     generation=state.generation,
+@@ -437,6 +497,7 @@ class CompanionCore:
+                     signals=signals,
+                     trigger_reasons=triggers,
+                     directive=directive,
++                    memory_reply=memory_reply,
+                     t0=t0,
+                     policy_frame=policy,
+                 )
+@@ -630,7 +691,8 @@ class CompanionCore:
+             if context.turn_id in runtime.crisis_sent or state.lifecycle != "active":
+                 return
+             runtime.crisis_sent.add(context.turn_id)
+-            templates = self.config.crisis
++            english = context.reply_language == "en"
++            templates = self.config.english["crisis"] if english else self.config.crisis
+             if context.kind == "idle_end":
+                 text = templates["closing"]
+             elif first:
+@@ -641,7 +703,7 @@ class CompanionCore:
+                     (state.crisis_turns - 1) % len(templates["responses"])
+                 ]
+                 if state.crisis_turns % 3 == 0:
+-                    text += templates["resources"]
++                    text += (" " if english else "") + templates["resources"]
+             event = OutputEvent(
+                 output_id=uuid.uuid4().hex,
+                 session_id=state.session_id,
+@@ -649,10 +711,10 @@ class CompanionCore:
+                 generation=state.generation,
+                 type="crisis_plan",
+                 text=text,
+-                emoji=templates["emoji"],
++                emoji=self.config.crisis["emoji"],
+                 plan=PlaybackPlan(script_id="crisis", segments=(PlaybackSegment(text=text),)),
+                 purpose="idle_end" if context.kind == "idle_end" else "crisis",
+-                template_version=templates["version"],
++                template_version=self.config.crisis["version"] + ("-en" if english else ""),
+             )
+         self.dispatch(event)
+ 
+@@ -723,6 +785,8 @@ class CompanionCore:
+             metrics = runtime.metrics[turn_id]
+             metrics["signal_to_respond_ms"] = (time.monotonic() - context.t0) * 1000
+             state = runtime.state
++        english = context.reply_language == "en"
++        persona = self.config.english["persona"] if english else self.config.persona
+         violations: list[str] = []
+         emitted = False
+         completed = False
+@@ -730,9 +794,7 @@ class CompanionCore:
+         try:
+             if context.kind == "wake":
+                 if not self.store.onboarding_done(state.user_key):
+-                    event = self._text_event(
+-                        context, self.config.persona["onboarding"], purpose="onboarding"
+-                    )
++                    event = self._text_event(context, persona["onboarding"], purpose="onboarding")
+                 else:
+                     followup = self.store.reserve_followup(state.user_key, session_id, self.today())
+                     if followup:
+@@ -741,7 +803,7 @@ class CompanionCore:
+                         boundaries = effective_boundaries(
+                             self.cognition.memory.retrieve(state, "", proactive=True)
+                         )
+-                        if any(
++                        if (english and HAN.search(followup["content"])) or any(
+                             b.target == "current_topic"
+                             or (b.target and b.target in followup["content"])
+                             for b in boundaries
+@@ -753,9 +815,9 @@ class CompanionCore:
+                                 )
+                             followup = None
+                     text = (
+-                        self.config.persona["followup"].format(content=followup["content"])
++                        persona["followup"].format(content=followup["content"])
+                         if followup
+-                        else self.config.persona["greeting"]
++                        else persona["greeting"]
+                     )
+                     event = self._text_event(
+                         context,
+@@ -766,15 +828,19 @@ class CompanionCore:
+                 if self._gate(runtime, context):
+                     emitted = True
+                     yield event
++            elif context.memory_reply:
++                if self._gate(runtime, context):
++                    emitted = True
++                    yield self._text_event(context, context.memory_reply, purpose="memory")
+             elif context.kind == "idle_end":
+                 if self._gate(runtime, context):
+                     emitted = True
+-                    yield self._text_event(
+-                        context, self.config.persona["idle_end"], purpose="idle_end"
+-                    )
++                    yield self._text_event(context, persona["idle_end"], purpose="idle_end")
+             elif context.directive and context.directive.startswith("exercise:"):
+                 script_id = context.directive.split(":", 1)[1]
+-                plan = self.exercise.build_plan(script_id, state.resume_index)
++                plan = self.exercise.build_plan(
++                    script_id, state.resume_index, context.reply_language
++                )
+                 if self._gate(runtime, context):
+                     emitted = True
+                     yield self._text_event(
+@@ -787,14 +853,20 @@ class CompanionCore:
+                     )
+             elif context.directive:
+                 if context.directive == "quiet":
+-                    text = self.config.stages["quiet"]["fallback"]
++                    text = self.config.fallback(Stage.quiet, context.reply_language)
+                 else:
+-                    text = self.config.stages["templates"][context.directive]
++                    text = (self.config.english if english else self.config.stages)["templates"][
++                        context.directive
++                    ]
+                 offer = state.pending_offer
+                 if context.directive == "exercise_offer" and offer:
+                     exercise = self.config.exercises.get(offer.target_id)
+                     if exercise and exercise.protocol:
+-                        text = exercise.protocol.invitation
++                        text = (
++                            self.config.english["exercises"][exercise.id]["invitation"]
++                            if english
++                            else exercise.protocol.invitation
++                        )
+                 if self._gate(runtime, context):
+                     emitted = True
+                     yield self._text_event(
+@@ -840,13 +912,14 @@ class CompanionCore:
+                 reminder_due = (
+                     context.kind == "user"
+                     and not context.directive
++                    and not context.memory_reply
+                     and self._valid(runtime, context)
+                     and not state.rest_reminded
+                     and time.monotonic() - state.started_mono
+                     >= self.config.settings.timing.rest_reminder_s
+                 )
+             if reminder_due:
+-                yield self._text_event(context, self.config.persona["rest"], purpose="rest")
++                yield self._text_event(context, persona["rest"], purpose="rest")
+             completed = True
+         except Exception as error:
+             failed = True
+@@ -855,7 +928,9 @@ class CompanionCore:
+             metrics["error_type"] = type(error).__name__
+             if not emitted and self._gate(runtime, context):
+                 yield self._text_event(
+-                    context, self.config.stages[context.stage.value]["fallback"], purpose="fallback"
++                    context,
++                    self.config.fallback(context.stage, context.reply_language),
++                    purpose="fallback",
+                 )
+             completed = True
+         finally:
+diff --git a/companion/companion/core/config.py b/companion/companion/core/config.py
+index c9d3bc5d4159545e30ccb1216168a935a48df8b1..b829f01e2972a33bde391d00f8886871ab6e84b0 100644
+--- a/companion/companion/core/config.py
++++ b/companion/companion/core/config.py
+@@ -1,8 +1,10 @@
+ """Configuration is validated once at startup, including referenced content."""
+ 
++import os
+ import re
+ from pathlib import Path
+ from typing import Literal
++from urllib.parse import urlsplit
+ 
+ import yaml
+ from pydantic import BaseModel, ConfigDict, Field
+@@ -22,8 +24,8 @@ class RuntimeSettings(SettingsModel):
+ 
+ 
+ class LLMSettings(SettingsModel):
+-    base_url: str = "https://aihubmix.com/v1"
+-    api_key_env: str = "AIHUBMIXKEY"
++    base_url: str = "https://dashscope.aliyuncs.com/compatible-mode/v1"
++    api_key_env: str = "DASHSCOPE_API_KEY"
+     talker_model: str = "qwen-flash"
+     risk_model: str = "qwen-flash"
+     reasoner_model: str = "qwen-plus"
+@@ -63,8 +65,8 @@ class StorageSettings(SettingsModel):
+ 
+ 
+ class TTSSettings(SettingsModel):
+-    model: str = "gpt-4o-mini-tts"
+-    voice: str = "coral"
++    model: str = "qwen3-tts-flash"
++    voice: str = "Ethan"
+     response_format: Literal["wav"] = "wav"
+ 
+ 
+@@ -86,8 +88,8 @@ class CognitionSettings(SettingsModel):
+     planner_model: str = "qwen-plus"
+     critic_model: str = "qwen-flash"
+     delta_model: str = "qwen-flash"
+-    memory_model: str = "gpt-4.1-mini"
+-    end_model: str = "gpt-4.1-mini"
++    memory_model: str = "qwen-plus"
++    end_model: str = "qwen-plus"
+     routine: JobBudgetSettings = Field(
+         default_factory=lambda: JobBudgetSettings(
+             max_calls=4, output_tokens=2400, total_tokens=16000
+@@ -168,10 +170,28 @@ class Config:
+     def __init__(self, directory: Path | None = None, *, mode: str | None = None) -> None:
+         self.directory = (directory or Path(__file__).parents[1] / "config").resolve()
+         self.settings = Settings.model_validate(self.read("settings.yaml"))
++        base_url = os.environ.get("DASHSCOPE_BASE_URL", "").strip().rstrip("/")
++        if base_url and self.settings.llm.api_key_env == "DASHSCOPE_API_KEY":
++            url = urlsplit(base_url)
++            if (
++                url.scheme != "https"
++                or not url.hostname
++                or url.path != "/compatible-mode/v1"
++                or url.username
++                or url.password
++                or url.query
++                or url.fragment
++            ):
++                raise ValueError("DASHSCOPE_BASE_URL must be an HTTPS /compatible-mode/v1 endpoint")
++            self.settings.llm.base_url = base_url
+         if mode:
+             self.settings.runtime = RuntimeSettings(
+                 **{**self.settings.runtime.model_dump(), "mode": mode}
+             )
++        self.english_path = self.directory / "en.yaml"
++        if not self.english_path.is_file():
++            self.english_path = Path(__file__).parents[1] / "config/en.yaml"
++        self.english = yaml.safe_load(self.english_path.read_text(encoding="utf-8"))
+         self.persona = self.read("persona.yaml")
+         self.rules = self.read("rules.yaml")
+         self.stages = self.read("stages.yaml")
+@@ -229,11 +249,16 @@ class Config:
+ 
+         rail = OutputRail(self)
+         for stage in Stage:
+-            if rail.check(self.stages[stage.value]["fallback"], stage):
++            if any(rail.check(self.fallback(stage, lang), stage) for lang in ("zh", "en")):
+                 raise ValueError(f"Fallback violates output rules: {stage.value}")
+         if self.settings.runtime.mode == "demo":
+             self.validate_demo()
+ 
++    def fallback(self, stage: Stage, language: str) -> str:
++        if language == "en":
++            return self.english["fallback"][stage.value]
++        return self.stages[stage.value]["fallback"]
++
+     def read(self, name: str) -> dict:
+         value = yaml.safe_load((self.directory / name).read_text(encoding="utf-8"))
+         if not isinstance(value, dict):
+diff --git a/companion/companion/core/exercise.py b/companion/companion/core/exercise.py
+index dc3bd2d897acdec833978db763a65bab866e3212..aa85864880efc5214ae66bb5cd4520d5f14c983b 100644
+--- a/companion/companion/core/exercise.py
++++ b/companion/companion/core/exercise.py
+@@ -1,12 +1,14 @@
+ from .config import Config
+-from .models import PlaybackPlan
++from .models import PlaybackPlan, PlaybackSegment
+ 
+ 
+ class ExercisePlayer:
+     def __init__(self, config: Config) -> None:
+         self.config = config
+ 
+-    def build_plan(self, script_id: str, start_index: int = 0) -> PlaybackPlan:
++    def build_plan(
++        self, script_id: str, start_index: int = 0, language: str = "zh"
++    ) -> PlaybackPlan:
+         script = self.config.exercises[script_id]
+         measured = all(
+             line.audio_path and line.audio_duration_s is not None for line in script.lines
+@@ -16,6 +18,16 @@ class ExercisePlayer:
+             raise ValueError("Exercise exceeds configured duration")
+         if not 0 <= start_index < len(script.lines):
+             raise ValueError("Invalid exercise resume index")
++        if language == "en":
++            texts = self.config.english["exercises"][script_id]["lines"]
++            return PlaybackPlan(
++                script_id=script_id,
++                start_index=start_index,
++                segments=tuple(
++                    PlaybackSegment(text=text, pause_s=line.pause_s)
++                    for text, line in zip(texts, script.lines, strict=True)
++                ),
++            )
+         return PlaybackPlan(
+             script_id=script_id,
+             segments=tuple(
+diff --git a/companion/companion/core/models.py b/companion/companion/core/models.py
+index 7f03b760c7544e6cf06f607d821304537b538619..d3adbf992e6049805033e0f95d601e71f0ee5379 100644
+--- a/companion/companion/core/models.py
++++ b/companion/companion/core/models.py
+@@ -9,6 +9,8 @@ from pydantic import BaseModel, ConfigDict, Field
+ from companion.cognition.models import TurnPolicyFrame
+ from companion.content.models import SupportReference
+ 
++from .language import Language
++
+ 
+ def utcnow() -> datetime:
+     return datetime.now(timezone.utc)
+@@ -37,6 +39,10 @@ Level = Literal["low", "medium", "high"]
+ 
+ 
+ class TurnSignals(FrozenModel):
++    recall_hint: str | None = Field(default=None, max_length=150)
++    speech_check: Literal["agree", "conflict", "unavailable"] | None = None
++    speech_issue: Literal["name", "plan", "intent", "recall"] | None = None
++    language: str | None = None
+     emotion: str | None = None
+     events: tuple[str, ...] = ()
+     received_at: datetime = Field(default_factory=utcnow)
+@@ -175,6 +181,7 @@ class PendingOffer(BaseModel):
+ 
+ 
+ class SessionState(BaseModel):
++    reply_language: Language = "zh"
+     session_id: str
+     user_key: str
+     lifecycle: Literal["active", "ending", "closed"] = "active"
+@@ -209,6 +216,7 @@ class SessionState(BaseModel):
+ 
+ 
+ class TurnContext(FrozenModel):
++    reply_language: Language = "zh"
+     session_id: str
+     turn_id: int
+     generation: int
+@@ -221,6 +229,7 @@ class TurnContext(FrozenModel):
+     signals: TurnSignals
+     trigger_reasons: tuple[str, ...] = ()
+     directive: str | None = None
++    memory_reply: str | None = None
+     t0: float
+     policy_frame: TurnPolicyFrame = Field(default_factory=TurnPolicyFrame)
+ 
+diff --git a/companion/companion/core/output_rail.py b/companion/companion/core/output_rail.py
+index 5ce81017b82a06356963c17d991a0ed1a3a7d203..5bd3e54191ab1a46450a42e72f921558c7a574cd 100644
+--- a/companion/companion/core/output_rail.py
++++ b/companion/companion/core/output_rail.py
+@@ -11,10 +11,23 @@ class OutputRail:
+             for name, patterns in config.rules["output_rail"].items()
+         }
+ 
++        for name, patterns in config.english["output_rail"].items():
++            self.rules[name] = self.rules.get(name, ()) + tuple(
++                re.compile(p, re.IGNORECASE) for p in patterns
++            )
++
+     def check(
+         self, sentence: str, stage: Stage, forbidden: tuple[str, ...] = ()
+     ) -> tuple[str, ...]:
+         violations = []
++        if re.search(
++            r"\bi(?:['’]ll| will) keep (?:that|it|this) (?:in mind|close)\b",
++            sentence,
++            re.IGNORECASE,
++        ) or re.search(
++            r"(?:我(?:已经|会|帮你|都)?|^)(?:记住了|记下了|会记住|已经保存)|我会一直记得", sentence
++        ):
++            violations.append("rail_unverified_memory_save")
+         for category, patterns in self.rules.items():
+             if category == "advice" and stage == Stage.action:
+                 continue
+diff --git a/companion/companion/core/risk.py b/companion/companion/core/risk.py
+index 45a1e635c0d4cf1461aa0e0ee365bcb29e59d8e9..b1d026e2d3e673bc7d149b65d67d68f7216f861d 100644
+--- a/companion/companion/core/risk.py
++++ b/companion/companion/core/risk.py
+@@ -29,6 +29,10 @@ class RiskDetector:
+             ]
+             for level in ("high", "watch")
+         }
++        for level, entries in config.english["risk"].items():
++            self.patterns[level].extend(
++                (e["category"], re.compile(e["pattern"], re.IGNORECASE)) for e in entries
++            )
+         self.prompt = (config.directory / "prompts/risk.j2").read_text(encoding="utf-8")
+         self.lock = threading.Lock()
+         self.timers: set[threading.Timer] = set()
+diff --git a/companion/companion/core/state_machine.py b/companion/companion/core/state_machine.py
+index 4b944a7eae3be8ec3abab583b14a07f019491722..fd872d320683786d2d9f5fcf2d353275aefb7330 100644
+--- a/companion/companion/core/state_machine.py
++++ b/companion/companion/core/state_machine.py
+@@ -26,6 +26,9 @@ class StateMachine:
+             for name, patterns in config.rules["transitions"].items()
+         }
+ 
++        for name, patterns in config.english["transitions"].items():
++            self.rules[name] += tuple(re.compile(p, re.IGNORECASE) for p in patterns)
++
+     def matches(self, name: str, text: str) -> bool:
+         return any(pattern.search(text.strip()) for pattern in self.rules[name])
+ 
+diff --git a/companion/companion/core/talker.py b/companion/companion/core/talker.py
+index 994c192c5e1f6b6071070cb41deaef8981bc2e73..334a4ca37cc56be79b0acce62dc2572c95075d14 100644
+--- a/companion/companion/core/talker.py
++++ b/companion/companion/core/talker.py
+@@ -13,10 +13,27 @@ from companion.llm.client import LLMClient
+ from companion.memory.service import estimate_tokens
+ 
+ from .config import Config
++from .language import HAN, WORD
+ from .models import TurnContext
+ from .output_rail import OutputRail
+ 
+ 
++def sentence_end(buffer, english):
++    punctuation = "。！？!?…；\n"
++    for index, char in enumerate(buffer):
++        if char in punctuation and (index >= 3 or (english and buffer[:index].strip())):
++            return index + 1
++        # Wait for the following space, so a streamed decimal such as 3.5 stays intact.
++        if (
++            english
++            and char == "."
++            and buffer[index + 1 : index + 2].isspace()
++            and not re.search(r"(?:\b(?i:mr|mrs|ms|dr|prof|vs|e\.g|i\.e)|\b[A-Z])$", buffer[:index])
++        ):
++            return index + 1
++    return None
++
++
+ class Talker:
+     def __init__(self, config: Config, llm: LLMClient) -> None:
+         self.config = config
+@@ -74,9 +91,10 @@ class Talker:
+             for a in context.policy_frame.avoid
+         ):
+             question_budget = 0
++        english = context.reply_language == "en"
+         prompt = self.env.get_template("talker.j2").render(
+-            persona=config.persona,
+-            rules=config.rules,
++            persona=config.english["persona"] if english else config.persona,
++            rules={"speech": config.english["speech"]} if english else config.rules,
+             context=context,
+             stage=config.stages[context.stage.value],
+             card=card,
+@@ -125,7 +143,19 @@ class Talker:
+         emoji = config.rules["emojis"]["default"]
+         count = 0
+         questions = 0
+-        punctuation = set("。！？!?…；\n")
++
++        def review(sentence):
++            rejected = self.rail.check(
++                sentence, context.stage, tuple(card.talker.never_say) if card else ()
++            )
++            if (
++                english
++                and HAN.search(sentence)
++                and len(WORD.findall(sentence)) < len(HAN.findall(sentence))
++            ):
++                rejected += ("rail_reply_language",)
++            return rejected
++
+         try:
+             for token in stream:
+                 if cancel.is_set():
+@@ -160,19 +190,14 @@ class Talker:
+                     # It is typography, not a standalone spoken segment.
+                     buffer = buffer.lstrip('”’」』" \n')
+                 while True:
+-                    boundary = next(
+-                        (i + 1 for i, char in enumerate(buffer) if char in punctuation and i >= 3),
+-                        None,
+-                    )
++                    boundary = sentence_end(buffer, english)
+                     if boundary is None:
+                         break
+                     sentence, buffer = buffer[:boundary].strip(), buffer[boundary:]
+                     if not sentence:
+                         continue
+                     metrics.setdefault("first_sentence_ms", (time.monotonic() - context.t0) * 1000)
+-                    rejected = self.rail.check(
+-                        sentence, context.stage, tuple(card.talker.never_say) if card else ()
+-                    )
++                    rejected = review(sentence)
+                     question_count = sum(sentence.count(mark) for mark in ("?", "？"))
+                     if questions + question_count > question_budget:
+                         rejected += ("rail_questions",)
+@@ -198,9 +223,7 @@ class Talker:
+                 and count < sentence_limit
+                 and not cancel.is_set()
+             ):
+-                rejected = self.rail.check(
+-                    buffer.strip(), context.stage, tuple(card.talker.never_say) if card else ()
+-                )
++                rejected = review(buffer.strip())
+                 if questions + buffer.count("?") + buffer.count("？") > question_budget:
+                     rejected += ("rail_questions",)
+                 if rejected:
+@@ -211,7 +234,7 @@ class Talker:
+                     yield buffer.strip(), emoji
+             if count == 0 and not cancel.is_set():
+                 metrics["fallback"] = True
+-                yield config.stages[context.stage.value]["fallback"], emoji
++                yield config.fallback(context.stage, context.reply_language), emoji
+         finally:
+             close = getattr(stream, "close", None)
+             if close:
+diff --git a/companion/companion/llm/tts.py b/companion/companion/llm/tts.py
+index a7a09be01b6b28f3b73144afa1d7ac55153375c6..99c1b0d05e8878a785e96d1206342b0ab1665109 100644
+--- a/companion/companion/llm/tts.py
++++ b/companion/companion/llm/tts.py
+@@ -1,5 +1,6 @@
+-"""Aihubmix WAV synthesis. Dynamic speech is not persisted by this client."""
++"""WAV speech synthesis. Dynamic speech is kept in memory."""
+ 
++import base64
+ import io
+ import os
+ import tempfile
+@@ -10,6 +11,7 @@ import httpx
+ 
+ from companion.content.audio import cache_key
+ from companion.core.config import Config
++from companion.core.language import english_speech
+ 
+ 
+ class TTSClient:
+@@ -19,25 +21,81 @@ class TTSClient:
+         key = os.environ.get(settings.llm.api_key_env)
+         if not key:
+             raise ValueError(f"Missing environment variable: {settings.llm.api_key_env}")
+-        self.client = httpx.Client(
+-            base_url=settings.llm.base_url, headers={"Authorization": f"Bearer {key}"}, timeout=20
+-        )
++        self.headers = {"Authorization": f"Bearer {key}"}
++        self.dashscope = settings.tts.model == "qwen3-tts-flash"
++        base_url = settings.llm.base_url
++        if self.dashscope:
++            base_url = base_url.rstrip("/").removesuffix("/compatible-mode/v1") + "/api/v1"
++        self.client = httpx.Client(base_url=base_url, timeout=20)
+ 
+     def cache_key(self, text: str) -> str:
+         tts = self.config.settings.tts
+         return cache_key(tts.model, tts.voice, text)
+ 
+     def synthesize(self, text: str) -> bytes:
+-        if not text or len(text) > 4096:
+-            raise ValueError("TTS text must contain 1-4096 characters")
++        limit = 600 if self.dashscope else 4096
++        if not text or len(text) > limit:
++            raise ValueError(f"TTS text must contain 1-{limit} characters")
++        tts = self.config.settings.tts
++        if self.dashscope:
++            data = self._normalize_qwen_wav(self._synthesize_qwen(text))
++        else:
++            response = self.client.post(
++                "/audio/speech",
++                headers=self.headers,
++                json={
++                    "model": tts.model,
++                    "voice": tts.voice,
++                    "input": text,
++                    "response_format": tts.response_format,
++                },
++            )
++            response.raise_for_status()
++            data = response.content
++        self.duration(data)
++        return data
++
++    def _synthesize_qwen(self, text: str) -> bytes:
+         tts = self.config.settings.tts
++        speech = {"text": text, "voice": tts.voice}
++        if english_speech(text):
++            speech["language_type"] = "English"
+         response = self.client.post(
+-            "/audio/speech",
+-            json={"model": tts.model, "voice": tts.voice, "input": text, "response_format": "wav"},
++            "/services/aigc/multimodal-generation/generation",
++            headers=self.headers,
++            json={"model": tts.model, "input": speech},
+         )
+         response.raise_for_status()
+-        self.duration(response.content)
+-        return response.content
++        audio = response.json()["output"]["audio"]
++        if not audio.get("url"):
++            return base64.b64decode(audio["data"], validate=True)
++        url = httpx.URL(audio["url"])
++        if (
++            url.scheme not in {"http", "https"}
++            or not url.host.endswith(".aliyuncs.com")
++            or url.userinfo
++        ):
++            raise ValueError("DashScope returned an unexpected audio URL")
++        download = self.client.get(url.copy_with(scheme="https"))
++        download.raise_for_status()
++        return download.content
++
++    @staticmethod
++    def _normalize_qwen_wav(data: bytes) -> bytes:
++        # DashScope can return a streaming header with a placeholder frame count.
++        with wave.open(io.BytesIO(data), "rb") as audio:
++            params = audio.getparams()
++            frames = audio.readframes(params.nframes)
++        frame_size = params.nchannels * params.sampwidth
++        if not frames or len(frames) % frame_size:
++            raise ValueError("DashScope returned incomplete WAV samples")
++        if len(frames) == params.nframes * frame_size:
++            return data
++        output = io.BytesIO()
++        with wave.open(output, "wb") as audio:
++            audio.setparams(params)
++            audio.writeframes(frames)
++        return output.getvalue()
+ 
+     @staticmethod
+     def duration(data: bytes) -> float:
+@@ -48,10 +106,13 @@ class TTSClient:
+ 
+     def fixed_audio(self, text: str, directory: Path) -> tuple[bytes, float]:
+         path = directory / f"{self.cache_key(text)}.wav"
+-        if path.is_file():
+-            data = path.read_bytes()
+-        else:
++        cached = path.read_bytes() if path.is_file() else None
++        if cached is None:
+             data = self.synthesize(text)
++        else:
++            data = self._normalize_qwen_wav(cached) if self.dashscope else cached
++        duration = self.duration(data)
++        if cached != data:
+             directory.mkdir(parents=True, exist_ok=True)
+             with tempfile.NamedTemporaryFile(dir=directory, suffix=".tmp", delete=False) as file:
+                 temporary = Path(file.name)
+@@ -60,7 +121,7 @@ class TTSClient:
+                 temporary.replace(path)
+             finally:
+                 temporary.unlink(missing_ok=True)
+-        return data, self.duration(data)
++        return data, duration
+ 
+     def close(self) -> None:
+         self.client.close()
+diff --git a/companion/companion/memory/service.py b/companion/companion/memory/service.py
+index c57467c0aaeb0f7f23d7b6fd31874efd48df6eff..6b9ad4660b37f6c34aab41516a066a717972d588 100644
+--- a/companion/companion/memory/service.py
++++ b/companion/companion/memory/service.py
+@@ -8,7 +8,9 @@ from zoneinfo import ZoneInfo
+ 
+ from companion.cognition.base import EvidenceRef, utcnow
+ 
++from . import names
+ from .models import MemoryBundle, MemoryCandidate, MemoryItem
++from .schedules import PRESENTATION, ScheduleControls, asked_day, explicit_item
+ 
+ 
+ def estimate_tokens(value: object) -> int:
+@@ -45,6 +47,23 @@ def applicable(item, state, now):
+ class MemoryService:
+     def __init__(self, store, timezone_name="Asia/Shanghai", clock=utcnow):
+         self.store, self.timezone, self.clock = store, ZoneInfo(timezone_name), clock
++        self.schedules = ScheduleControls(self)
++
++    def last_speech_issue(self, state, turn_id):
++        """A delivered clarification applies only to the immediately following answer."""
++        prior = self.store.query(
++            "SELECT p.input_kind,json_extract(p.signals,'$.speech_issue') AS issue, "
++            "EXISTS(SELECT 1 FROM outputs o WHERE o.turn_id=p.id AND o.status='completed' AND json_extract(o.data,'$.purpose')='memory') AS heard "
++            "FROM turns t JOIN turns p ON p.session_id=t.session_id AND p.user_key=t.user_key AND p.id<t.id "
++            "WHERE t.id=? AND t.session_id=? AND t.user_key=? AND julianday(t.created_at)-julianday(p.created_at) BETWEEN 0 AND 3.0/1440 "
++            "ORDER BY p.id DESC LIMIT 1",
++            (turn_id, state.session_id, state.user_key),
++        )
++        return (
++            prior[0]["issue"]
++            if prior and prior[0]["input_kind"] == "asr_repeat" and prior[0]["heard"]
++            else None
++        )
+ 
+     def scope_candidate(self, candidate, state):
+         refs = {
+@@ -69,6 +88,21 @@ class MemoryService:
+                 feedback_ids = set()
+                 candidate = self.scope_candidate(candidate, state)
+                 self.store.validate_refs(state.user_key, candidate.source_refs, allowed, db)
++                if allowed is not None and candidate.key.startswith("schedule:"):
++                    raise ValueError("Explicit schedule keys are owned by user controls")
++                if allowed is not None and candidate.kind == "episodic_event":
++                    # An End job can finish after rescheduling or cancellation. Do not
++                    # publish an older description of the same sourced calendar event.
++                    refs = [str(r.id) for r in candidate.source_refs if r.kind == "user_turn"]
++                    if refs and all(
++                        db.execute(
++                            "SELECT 1 FROM memory_sources s JOIN memory_items m ON m.memory_id=s.memory_id "
++                            "WHERE m.user_key=? AND m.key LIKE 'schedule:%' AND s.source_type='user_turn' AND s.source_id=?",
++                            (state.user_key, ref),
++                        ).fetchone()
++                        for ref in refs
++                    ):
++                        raise ValueError("Calendar event already handled by explicit user control")
+                 if candidate.support or candidate.feedback_valence != "unknown":
+                     events = [
+                         json.loads(
+@@ -176,6 +210,13 @@ class MemoryService:
+                         raise ValueError("A later correction owns this key")
+                     if (
+                         newest.value == candidate.value
++                        and (
++                            not explicit_item(newest)
++                            or (
++                                newest.status == "active"
++                                and newest.event_time == candidate.event_time
++                            )
++                        )
+                         and newest.boundary_rule == candidate.boundary_rule
+                     ):
+                         results.append("duplicate:" + newest.memory_id)
+@@ -242,10 +283,16 @@ class MemoryService:
+         )
+         candidates = []
+         query_terms = terms(query)
++        calendar_query = (
++            None if proactive else asked_day(query, now.astimezone(self.timezone).date())
++        )
++        name_query = not proactive and names.asked(query)
+         for item in items:
+             if item.kind == "interaction_boundary" or item.epistemic_status == "legacy_unverified":
+                 continue
+             relevance = len(terms(item.value + item.key) & query_terms)
++            if name_query and item.key == "nickname":
++                relevance += 10
+             raised = relevance > 0
+             blocked = any(
+                 b.target
+@@ -253,6 +300,29 @@ class MemoryService:
+                 and b.boundary_rule in ("no_topic_probe", "no_memory_mention")
+                 for b in boundaries
+             )
++            if explicit_item(item):
++                # Calendar lookup raises ordinary plans only; use the actual date,
++                # never a word shared by unrelated questions or an internal key.
++                activity_terms = terms(item.value.split(" at ")[0]) - {"a", "an", "my", "the"}
++                if activity_terms & PRESENTATION:
++                    activity_terms.update(PRESENTATION)
++                relevance = len(activity_terms & query_terms)
++                if (
++                    proactive
++                    or blocked
++                    or any(
++                        b.target == "current_topic"
++                        and b.boundary_rule in ("no_memory_mention", "no_topic_probe")
++                        for b in boundaries
++                    )
++                ):
++                    continue
++                if calendar_query is not None:
++                    if item.event_time.astimezone(self.timezone).date() != calendar_query:
++                        continue
++                    if item.sensitivity == "ordinary":
++                        relevance += 10
++                raised = relevance > 0
+             if (item.mention_policy != "allowed" or blocked) and (proactive or not raised):
+                 continue
+             if item.sensitivity == "sensitive" and not raised:
+diff --git a/companion/companion/store/db.py b/companion/companion/store/db.py
+index caafe436bdb272c111d7facd9d551b31fa30fd33..f192c1f5488652dc466e1570aa67d1e85168d76e 100644
+--- a/companion/companion/store/db.py
++++ b/companion/companion/store/db.py
+@@ -482,6 +482,18 @@ class Store(CognitionStore):
+                 (state.session_id, state.latest_turn_id, now),
+             )
+ 
++    def defer_end_retry(self, session_id: str, error: str) -> bool:
++        """Keep the first timed-out attempt durable until its replacement completes."""
++        with self.transaction() as db:
++            return (
++                db.execute(
++                    "UPDATE end_tasks SET attempt_count=1,last_error=?,updated_at=? "
++                    "WHERE session_id=? AND status='pending' AND attempt_count=0",
++                    (error, utcnow().isoformat(), session_id),
++                ).rowcount
++                == 1
++            )
++
+     def fail_end(self, session_id: str, error: str) -> None:
+         with self.transaction() as db:
+             db.execute(
+diff --git a/companion/companion/tools/probe.py b/companion/companion/tools/probe.py
+index 4fe7c597bf3e579cedd8745e5e443c4410711e3e..a72f6beff055706ccb04a69fc833ca18b6fa2a5b 100644
+--- a/companion/companion/tools/probe.py
++++ b/companion/companion/tools/probe.py
+@@ -4,18 +4,24 @@ import argparse
+ import json
+ import os
+ import time
++import wave
+ from pathlib import Path
+ 
+ import httpx
+ from dotenv import load_dotenv
+ 
++from companion.core.config import Config
++from companion.llm.tts import TTSClient
++
+ 
+ def probe(env_file: Path, output: Path, include_tts: bool = False) -> dict:
+     load_dotenv(env_file, override=False)
+-    key = os.environ.get("AIHUBMIXKEY")
++    config = Config()
++    llm = config.settings.llm
++    key = os.environ.get(llm.api_key_env)
+     if not key:
+-        raise ValueError("AIHUBMIXKEY is required")
+-    report = {"base_url": "https://aihubmix.com/v1", "checks": []}
++        raise ValueError(f"{llm.api_key_env} is required")
++    report = {"base_url": llm.base_url, "checks": []}
+     with httpx.Client(
+         base_url=report["base_url"], headers={"Authorization": f"Bearer {key}"}, timeout=25
+     ) as client:
+@@ -28,9 +34,9 @@ def probe(env_file: Path, output: Path, include_tts: bool = False) -> dict:
+             if any(s in m.lower() for s in ("qwen-flash", "qwen-plus", "tts", "cosy", "speech"))
+         ]
+         for model, kind in [
+-            ("qwen-flash", "stream"),
+-            ("qwen-flash", "json"),
+-            ("qwen-plus", "json"),
++            (llm.talker_model, "stream"),
++            (llm.risk_model, "json"),
++            (config.settings.cognition.planner_model, "json"),
+         ]:
+             started = time.monotonic()
+             check = {"model": model, "kind": kind}
+@@ -45,7 +51,7 @@ def probe(env_file: Path, output: Path, include_tts: bool = False) -> dict:
+                     }
+                 ],
+                 "max_tokens": 80,
+-                "enable_thinking": False,
++                "enable_thinking": llm.enable_thinking,
+             }
+             try:
+                 if kind == "stream":
+@@ -82,32 +88,21 @@ def probe(env_file: Path, output: Path, include_tts: bool = False) -> dict:
+                 check["error_type"] = type(error).__name__
+             check["total_ms"] = round((time.monotonic() - started) * 1000, 1)
+             report["checks"].append(check)
+-        if include_tts:
+-            started = time.monotonic()
+-            check = {"model": "gpt-4o-mini-tts", "kind": "tts"}
+-            try:
+-                response = client.post(
+-                    "/audio/speech",
+-                    json={
+-                        "model": check["model"],
+-                        "voice": "coral",
+-                        "input": "你好，我在这里。",
+-                        "response_format": "wav",
+-                    },
+-                )
+-                check["http_status"] = response.status_code
+-                response.raise_for_status()
+-                check["content_type"] = response.headers.get("content-type")
+-                check["bytes"] = len(response.content)
+-                check["ok"] = response.content.startswith(b"RIFF")
+-                if check["ok"]:
+-                    output.parent.mkdir(parents=True, exist_ok=True)
+-                    output.with_suffix(".wav").write_bytes(response.content)
+-            except httpx.HTTPError as error:
+-                check["ok"] = False
+-                check["error_type"] = type(error).__name__
+-            check["total_ms"] = round((time.monotonic() - started) * 1000, 1)
+-            report["checks"].append(check)
++    if include_tts:
++        started = time.monotonic()
++        check = {"model": config.settings.tts.model, "kind": "tts"}
++        speech = TTSClient(config)
++        try:
++            audio = speech.synthesize("你好，我在这里。")
++            check.update(ok=True, bytes=len(audio))
++            output.parent.mkdir(parents=True, exist_ok=True)
++            output.with_suffix(".wav").write_bytes(audio)
++        except (httpx.HTTPError, ValueError, KeyError, wave.Error, EOFError) as error:
++            check.update(ok=False, error_type=type(error).__name__)
++        finally:
++            speech.close()
++        check["total_ms"] = round((time.monotonic() - started) * 1000, 1)
++        report["checks"].append(check)
+     output.parent.mkdir(parents=True, exist_ok=True)
+     output.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+     return report
+diff --git a/companion/docs/V2_OPERATIONS.md b/companion/docs/V2_OPERATIONS.md
+index ab547844cf40f941240622658a1a4e6397c47448..b8e25cd54a4a0e2a629ef55acf26908db73c2e0d 100644
+--- a/companion/docs/V2_OPERATIONS.md
++++ b/companion/docs/V2_OPERATIONS.md
+@@ -17,7 +17,7 @@
+ 
+ `settings.yaml` 的 `cognition` 配置角色模型、后台模型并发、队列上限、计划 TTL、1200 token 投影预算及四类任务预算。唯一认知硬时限仍为 `timing.reasoner_timeout_s=20`，排队过期另算。Talker、风险和后台使用独立执行资源；后台角色共享调用、token、一次 schema/记忆来源修复预算。修复按剩余输出额度分配，至少128 token才派发。schema 修复也可能因剩余 token 不足而被拒绝。
+ 
+-所有真实模型调用通过 Aihubmix。CLI 的 `--env-file` 和根目录脚本加载 `AIHUBMIXKEY`，环境变量优先。不要将 `.env`、数据库或实际对话日志加入提交。
++默认模型调用通过阿里云百炼北京地域。CLI 的 `--env-file` 和根目录脚本加载 `DASHSCOPE_API_KEY`，环境变量优先。不要将 `.env`、数据库或实际对话日志加入提交。
+ 
+ ## 停服升级与回退
+ 
+@@ -63,7 +63,7 @@ vendor/xiaozhi-venv/Scripts/python.exe scripts/probe_xiaozhi.py
+ vendor/xiaozhi-venv/Scripts/python.exe scripts/bench_v2_voice.py --count 30 --output artifacts/v2/voice-manual
+ ```
+ 
+-小智使用锁定上游与已批准六处补丁。新机器按根 README 安装 vendor 环境、FFmpeg、SenseVoice；服务监听后再运行探针。普通语音为完整 WAV 合成、Opus 编码和节奏发送，当前句播放时最多预取下一句。每次 generation 变化取消旧输出；固定危机/练习使用启动前核验的音频，不等待普通 TTS 预取。
++小智使用锁定上游与 Companion 补丁。新机器按工程说明安装 vendor 环境和 FFmpeg，并准备百炼 API Key；服务监听后再运行探针。普通语音为完整 WAV 合成、Opus 编码和节奏发送，当前句播放时最多预取下一句。每次 generation 变化取消旧输出；固定危机/练习使用启动前核验的音频，不等待普通 TTS 预取。
+ 
+ 部署配置用 `.venv/Scripts/python.exe -m companion.tools.upgrade_config data/xiaozhi-config` 升级：以安装版本基线做三方合并，保留定制 settings、预校验、备份，重复运行不改动。每次内容/提示词变化都会使旧课程回执失效；音频文本或声音变化后重新执行 `prepare_audio --config-dir data/xiaozhi-config --output data/fixed_audio --bind-config`。最新操作见 [小智交接包](XIAOZHI_HANDOFF.md)。六核心接入点外新增独立 access.patch，用随机设备凭据映射用户。
+ 
+diff --git a/companion/docs/XIAOZHI_HANDOFF.md b/companion/docs/XIAOZHI_HANDOFF.md
+index 90a6ed0320d88cc0b399efad342f6c5ba603a784..b151ef257603f025ad388f2dd4f2fed37ed28e21 100644
+--- a/companion/docs/XIAOZHI_HANDOFF.md
++++ b/companion/docs/XIAOZHI_HANDOFF.md
+@@ -4,7 +4,7 @@
+ 
+ ## 准备与启动
+ 
+-在仓库根目录使用 PowerShell。先按根 README 建立 `.venv`，安装 Git、FFmpeg，确保 `.env` 含 `AIHUBMIXKEY`。
++在仓库根目录使用 PowerShell。先按根 README 建立 `.venv`，安装 Git、FFmpeg，确保 `.env` 含 `DASHSCOPE_API_KEY`。
+ 
+ ```powershell
+ ./scripts/setup_xiaozhi.ps1
+@@ -15,7 +15,7 @@
+ ./scripts/run_xiaozhi.ps1
+ ```
+ 
+-首次安装下载固定 SenseVoiceSmall 权重，生成版本绑定的固定音频；命中音频缓存不重复请求。等待日志出现 `server listening` 后连接。模型均经 Aihubmix，密钥留在服务器；设备只接收自己对应的私有凭据文件。Ctrl+C 停止服务。观察台：`./scripts/run.ps1 dashboard --db data/xiaozhi.db`。
++首次安装调用千问语音合成，生成版本绑定的固定音频；命中音频缓存不重复请求。等待日志出现 `server listening` 后连接。文本、识别和合成使用阿里云百炼北京地域，密钥留在服务器；设备只接收自己对应的私有凭据文件。Ctrl+C 停止服务。观察台：`./scripts/run.ps1 dashboard --db data/xiaozhi.db`。
+ 
+ 固定音频使用真实 WAV 时长加脚本停顿进行 ≤90 秒校验。修改话术、声音或 TTS 模型后必须重新准备；陈旧 hash 或缺资源会在启动时失败。运行配置在 `data/xiaozhi-config`，源配置在 wheel 内；两者应通过升级工具同步，避免直接覆盖定制文件。
+ 
+@@ -99,10 +99,10 @@ vendor/xiaozhi-venv/Scripts/python.exe scripts/bench_v2_voice.py --count 30 --ou
+ ./scripts/run.ps1 test
+ ```
+ 
+-probe 检查 hello、介绍、普通回复、固定危机原文、abort 后无旧音频、重连、官方中文 Opus→SenseVoice→回复、结束任务。报告默认 `artifacts/xiaozhi-integration.json`，每次运行应另存版本副本。bench 测普通动态语音，不能用缓存问候替代。原始 DB、凭据及音频保留在忽略目录。
++probe 检查 hello、介绍、普通回复、固定危机原文、abort 后无旧音频、重连、官方中文 Opus→千问 ASR→回复、结束任务。报告默认 `artifacts/xiaozhi-integration.json`，每次运行应另存版本副本。bench 测普通动态语音，不能用缓存问候替代。原始 DB、凭据及音频保留在忽略目录。
+ 
+ 硬件同学逐项记录：稳定认证、重复连接、麦克风实际语音、普通首响、连续句衔接、说话中打断、危机固定接管、练习静音和停止、断网重连、长时间空闲。用合成案例或成年成员扮演，不联系真实未成年人，不拨打援助服务。报告填写板型号、固件版本、网络、输入时刻、首个扬声器声响、最后旧音频时刻及失败次数；设备标识留本地。
+ 
+ 测量分工：后端记录文本首句、TTS 提交/完成、Opus 编码、首包发送与本机接收、后台角色耗时/Token；设备记录真实首响和停声。`started/completed` 是服务器节奏发送估计，当前没有设备播放 ACK。900 ms 文本首句、1.8 s 真机首响、8 s 常规后台是参考目标；具体本轮结果见验证报告，硬件数字必须由实测填写。
+ 
+-常见排障：连接拒绝先查监听网卡/防火墙；1008查 registry 与设备凭据是否对应；无ASR查SenseVoice权重/16k单声道帧与初始化；无声查FFmpeg/PyAV Opus及输出队列；启动内容错误查部署配置升级、音频hash和准入回执；不要关闭校验来绕过错误。
++常见排障：连接拒绝先查监听网卡/防火墙；1008查 registry 与设备凭据是否对应；无 ASR 查百炼 Key、16 kHz 单声道帧与初始化；无声查FFmpeg/PyAV Opus及输出队列；启动内容错误查部署配置升级、音频hash和准入回执；不要关闭校验来绕过错误。
+diff --git a/companion/tests/conftest.py b/companion/tests/conftest.py
+index 56f50497e946dc7a660b3e4d929ffafa4b6872b2..259072adfaf6ebf3e14276982e082a705a01da06 100644
+--- a/companion/tests/conftest.py
++++ b/companion/tests/conftest.py
+@@ -5,7 +5,9 @@ import pytest
+ 
+ sys.path.insert(0, str(Path(__file__).parents[1]))
+ 
++from companion.core.api import CompanionCore
+ from companion.core.config import Config
++from companion.llm.fake import FakeLLM
+ from companion.store import Store
+ 
+ 
+@@ -19,3 +21,10 @@ def store(tmp_path):
+     value = Store(tmp_path / "test.db")
+     yield value
+     value.close()
++
++
++@pytest.fixture
++def core(config, store):
++    value = CompanionCore(config, store, FakeLLM())
++    yield value
++    value.close()
+diff --git a/companion/tests/test_core.py b/companion/tests/test_core.py
+index 169294985d284fa8bc0b7319ab54dfa83519b3d9..c8cbcd7c83437de8d48ac3df976460731c7c4d71 100644
+--- a/companion/tests/test_core.py
++++ b/companion/tests/test_core.py
+@@ -8,13 +8,6 @@ from companion.core.models import RiskResult, Stage, TurnSignals
+ from companion.llm.fake import FakeLLM
+ 
+ 
+-@pytest.fixture
+-def core(config, store):
+-    value = CompanionCore(config, store, FakeLLM())
+-    yield value
+-    value.close()
+-
+-
+ def bind(core, session="s", user="u", auto=True):
+     port = RecordingOutputPort(core.on_playback_event, auto_complete=auto)
+     core.bind_output(session, user, port)
+@@ -167,11 +160,12 @@ def test_users_are_isolated_and_purge_is_complete(core):
+     assert core.store.query("SELECT * FROM users WHERE user_key='u2'")
+ 
+ 
+-def test_model_failure_uses_fallback_but_cancel_does_not(core):
++@pytest.mark.parametrize(("text", "language"), [("hello", "en"), ("你好", "zh")])
++def test_model_failure_uses_fallback_but_cancel_does_not(core, text, language):
+     port = bind(core)
+     core.llm.streams.append(RuntimeError("test failure"))
+-    identifier = turn(core, "hello")
+-    assert port.events[-1].text == core.config.stages["explore"]["fallback"]
++    identifier = turn(core, text)
++    assert port.events[-1].text == core.config.fallback(Stage.explore, language)
+     assert (
+         "llm_error"
+         in core.store.query("SELECT violations FROM turns WHERE id=?", (identifier,))[0][
+diff --git a/companion/tests/test_online.py b/companion/tests/test_online.py
+index 23263cf9f01d944719ebfbca6f8d3bfdf35a6866..887a556c5bbdb9577dea6f853c7b976bd974257d 100644
+--- a/companion/tests/test_online.py
++++ b/companion/tests/test_online.py
+@@ -8,6 +8,7 @@ from pathlib import Path
+ import pytest
+ from companion.adapters.cli import build_core
+ from companion.adapters.output import RecordingOutputPort
++from companion.core.config import Config
+ from companion.core.models import TurnSignals
+ from companion.llm.tts import TTSClient
+ from companion.tools.risk_eval import evaluate
+@@ -20,8 +21,9 @@ ROOT = Path(__file__).resolve().parents[2]
+ @pytest.fixture(autouse=True)
+ def credentials():
+     load_dotenv(ROOT / ".env", override=False)
+-    if not os.environ.get("AIHUBMIXKEY"):
+-        pytest.skip("AIHUBMIXKEY is not configured")
++    key_env = Config().settings.llm.api_key_env
++    if not os.environ.get(key_env):
++        pytest.skip(f"{key_env} is not configured")
+ 
+ 
+ def test_live_conversation_and_summary(config, tmp_path):
+diff --git a/scripts/build_xiaozhi_patch.py b/scripts/build_xiaozhi_patch.py
+index b3bf3827ef492a08b3eb87f18ef6df01c9554f0d..ba892fe9ce9bda25a9465c775533985cc62133bb 100644
+--- a/scripts/build_xiaozhi_patch.py
++++ b/scripts/build_xiaozhi_patch.py
+@@ -1,4 +1,4 @@
+-"""Rebuild the six-point patch from the pinned local checkout and provider sources."""
++"""Rebuild patches from the pinned local checkout and provider sources."""
+ 
+ import difflib
+ import subprocess
+@@ -27,9 +27,11 @@ for path in (
+             tofile="b/" + relative,
+         )
+     )
++speech = []
+ for source in sorted((root / "xiaozhi_patch/files").rglob("*.py")):
+     relative = "main/xiaozhi-server/" + source.relative_to(root / "xiaozhi_patch/files").as_posix()
+-    parts.extend(
++    target = speech if source.name == "companion_qwen.py" else parts
++    target.extend(
+         difflib.unified_diff(
+             [],
+             source.read_text(encoding="utf-8").splitlines(True),
+@@ -37,5 +39,6 @@ for source in sorted((root / "xiaozhi_patch/files").rglob("*.py")):
+             tofile="b/" + relative,
+         )
+     )
+-with (root / "xiaozhi_patch/companion.patch").open("w", encoding="utf-8", newline="\n") as output:
+-    output.writelines(parts)
++for name, changes in (("companion.patch", parts), ("qwen_speech.patch", speech)):
++    with (root / "xiaozhi_patch" / name).open("w", encoding="utf-8", newline="\n") as output:
++        output.writelines(changes)
+diff --git a/scripts/check.py b/scripts/check.py
+index f47ea69d6c86b3e36b696e8540d9ba593aaa2be0..aa3caf09e1fe52bab90abe4b447ad34c5cdb3256 100644
+--- a/scripts/check.py
++++ b/scripts/check.py
+@@ -12,7 +12,11 @@ temporary.mkdir(parents=True, exist_ok=True)
+ environment = dict(
+     os.environ, PYTEST_DISABLE_PLUGIN_AUTOLOAD="1", TEMP=str(temporary), TMP=str(temporary)
+ )
+-targets = ["companion", "xiaozhi_patch", "scripts"]
++# Pytest runs inside companion/; deployment and evaluation modules live at the repo root.
++environment["PYTHONPATH"] = os.pathsep.join(
++    filter(None, (str(root), environment.get("PYTHONPATH")))
++)
++targets = ["companion", "xiaozhi_patch", "scripts", "evaluation"]
+ subprocess.run(
+     [sys.executable, "-m", "ruff", "check", "--config", "companion/pyproject.toml", *targets],
+     cwd=root,
+diff --git a/scripts/run_xiaozhi.py b/scripts/run_xiaozhi.py
+index 8057bf66bca1cbe1f76b7066db84a88ee967c2a8..ce4b24dfca44b45201886bf2906e205d2f4b180f 100644
+--- a/scripts/run_xiaozhi.py
++++ b/scripts/run_xiaozhi.py
+@@ -7,6 +7,8 @@ import sys
+ import sysconfig
+ from pathlib import Path
+ 
++from dotenv import load_dotenv
++
+ ROOT = Path(__file__).resolve().parents[1]
+ SERVER = ROOT / "vendor/xiaozhi-esp32-server/main/xiaozhi-server"
+ 
+@@ -31,5 +33,6 @@ def prepare_runtime():
+ 
+ 
+ if __name__ == "__main__":
++    load_dotenv(ROOT / ".env", override=False)
+     prepare_runtime()
+     runpy.run_path(str(SERVER / "app.py"), run_name="__main__")
+diff --git a/scripts/setup_xiaozhi.ps1 b/scripts/setup_xiaozhi.ps1
+index c2ad06ec8326baacf332a2630bb1ed406242ae94..6d2a2b0452160a7895d77ded7ce19c039a55c3f3 100644
+--- a/scripts/setup_xiaozhi.ps1
++++ b/scripts/setup_xiaozhi.ps1
+@@ -26,7 +26,7 @@ try {
+     if ($LASTEXITCODE) { throw 'Dependency installation failed' }
+     uv pip install --python $ServerPython --link-mode copy --no-deps -e './companion[test]'
+     if ($LASTEXITCODE) { throw 'Companion installation failed' }
+-    & $ServerPython xiaozhi_patch/configure.py --download-model
++    & $ServerPython xiaozhi_patch/configure.py
+     if ($LASTEXITCODE) { throw 'Configuration failed' }
+     & $ServerPython -m companion.tools.upgrade_config data/xiaozhi-config
+     if ($LASTEXITCODE) { throw 'Companion configuration upgrade failed' }
+diff --git a/xiaozhi_patch/README.md b/xiaozhi_patch/README.md
+index 239da284ac4a2f97ec46a95bc27f7a15d14f21c3..d597e982d19ff9a854b8dd3f2b381810081fae22 100644
+--- a/xiaozhi_patch/README.md
++++ b/xiaozhi_patch/README.md
+@@ -2,7 +2,7 @@
+ 
+ 固定上游：[xiaozhi-esp32-server / 92337881](https://github.com/xinnan-tech/xiaozhi-esp32-server/tree/92337881a7b6553614b47e137a774d02bf40512f)。六处接入已获负责人批准，并应用到本地 `vendor/xiaozhi-esp32-server`：LLM provider、Memory provider、ASR 标签、输入登记、abort 通知、wake 来源。
+ 
+-新增 `access.patch` 在连接认证和日志处补充独立凭据检查，原六处核心 hook 保留。应用工具同时核验两份补丁且幂等。
++新增 `access.patch` 在连接认证和日志处补充独立凭据检查，原六处核心 hook 保留。`qwen_speech.patch` 提供千问识别和合成适配器。应用工具依次核验补丁，支持重复运行。
+ 
+ ## 本机启动
+ 
+@@ -14,21 +14,21 @@
+ ./scripts/run.ps1 dashboard --db data/xiaozhi.db
+ ```
+ 
+-WebSocket 地址为 `ws://127.0.0.1:8000/xiaozhi/v1/`，HTTP 端口为 8003。首次导入 FunASR 可能需要数分钟，出现 `server listening on 127.0.0.1:8000` 后再连接。服务以 Ctrl+C 停止。
++WebSocket 地址为 `ws://127.0.0.1:8000/xiaozhi/v1/`，HTTP 端口为 8003。出现 `server listening on 127.0.0.1:8000` 后再连接。服务以 Ctrl+C 停止。
+ 
+ 接入真实设备时，在 `vendor/xiaozhi-esp32-server/main/xiaozhi-server/data/.config.yaml` 中将 `server.ip` 改为设备可访问的网卡地址，并将 `server.websocket` 改为对应 LAN 地址。设备每次连接发送稳定的 `device-id` 和独立 Bearer token；服务端 registry 决定 user_key，连接生成独立 session_id。完整凭据、协议和测量清单见 [小智交接](../companion/docs/XIAOZHI_HANDOFF.md)。当前默认仅监听本机。
+ 
+ ## 可重复安装
+ 
+-先完成根目录 README 中的 Python 3.10 / uv 安装，确保 FFmpeg 在 PATH、`.env` 有 `AIHUBMIXKEY`，再运行：
++先完成根目录 README 中的 Python 3.10 / uv 安装，确保 FFmpeg 在 PATH、`.env` 有 `DASHSCOPE_API_KEY`，再运行：
+ 
+ ```powershell
+ ./scripts/setup_xiaozhi.ps1
+ ```
+ 
+-安装器检查固定 Git 提交、幂等应用补丁，建立独立 `vendor/xiaozhi-venv`，按 Windows Python 3.10 锁文件安装依赖，生成本地配置，下载校验 SenseVoice 权重，并准备固定音频。首次音频生成调用 Aihubmix；已有缓存会复用。Windows 的 Opus 来自锁定 PyAV wheel，启动器复制到项目内 `vendor/native` 并仅修改当前进程 PATH。
++安装器检查固定 Git 提交、幂等应用补丁，建立独立 `vendor/xiaozhi-venv`，按 Windows Python 3.10 锁文件安装依赖，生成本地配置，并准备固定音频。首次音频生成调用阿里云百炼；已有缓存会复用。Windows 的 Opus 来自锁定 PyAV wheel，启动器复制到项目内 `vendor/native` 并仅修改当前进程 PATH。
+ 
+-ASR 使用 [FunAudioLLM/SenseVoiceSmall](https://huggingface.co/FunAudioLLM/SenseVoiceSmall/tree/3847d57b6bdf2dd8875cb1508d2af43d80a16bf7)，下载版本与 model.pt 的 SHA-256 写在 `configure.py`。权重约 936 MB；模型、依赖和音频均不进入 Git。
++语音识别默认使用 `qwen3-asr-flash`，语音合成使用 `qwen3-tts-flash` 和晨煦（`Ethan`）普通话男声。两者与文本模型共用阿里云百炼北京地域的 API Key。
+ 
+ 独立检查已有上游副本：
+ 
+@@ -37,7 +37,7 @@ ASR 使用 [FunAudioLLM/SenseVoiceSmall](https://huggingface.co/FunAudioLLM/Sens
+ .venv/Scripts/python.exe xiaozhi_patch/apply.py C:/path/to/xiaozhi-esp32-server --apply
+ ```
+ 
+-工具检查 HEAD 必须为固定提交；已完整应用时直接成功退出，不会覆盖不兼容的改动。完整补丁提交在本项目 Git 中，vendor 保持固定上游 HEAD。修改 vendor 的四个现有接入文件后可用 `scripts/build_xiaozhi_patch.py` 重建；两个新增 provider 的源文件保存在 `xiaozhi_patch/files`。
++工具检查 HEAD 必须为固定提交；已完整应用时直接成功退出，不会覆盖不兼容的改动。完整补丁提交在本项目 Git 中，vendor 保持固定上游 HEAD。修改 vendor 的四个现有接入文件后可用 `scripts/build_xiaozhi_patch.py` 重建；Companion provider 的源文件保存在 `xiaozhi_patch/files`。
+ 
+ ## 配置与行为
+ 
+@@ -47,7 +47,7 @@ v2 升级仍使用这六处接入：Core 默认启用后台角色协作、范围
+ 
+ `Intent: nointent` 避免旧工具路由介入。开启 greeting、关闭唤醒缓存，使真实唤醒进入 Companion；关闭停止提示音，保留练习静音。空闲结束时间为 120 秒。上游 prompt 使用仅含 base_prompt 的模板，避免额外位置 / 天气查询；实际模型提示由 Companion 管理。
+ 
+-SenseVoice 原始情绪和 Cry 事件进入 TurnSignals；缺失标签保留未知。只有 Cry 没有文字时，使用 `[检测到哭声，无可识别文字]` 作为事件说明通过上游空文本门槛，不将它视为识别出的用户原话。动态语音由 Aihubmix TTS 合成，固定介绍、问候、收尾、危机与练习音频从缓存读取，统一交给小智 Opus 编码和节奏发送器。
++千问语音识别将文本和情绪标签传给 Companion。缺失标签保留未知，接口没有独立的 Cry 事件。Silero VAD 在本机检测停顿和语音边界。动态语音由千问合成，固定介绍、问候、收尾、危机与练习音频从缓存读取，统一交给小智 Opus 编码和节奏发送器。
+ 
+ ## 联调验证
+ 
+@@ -57,6 +57,6 @@ SenseVoice 原始情绪和 Cry 事件进入 TurnSignals；缺失标签保留未
+ vendor/xiaozhi-venv/Scripts/python.exe scripts/probe_xiaozhi.py
+ ```
+ 
+-探针检查 hello、首次唤醒、普通回复、危机缓存音频、abort 后无旧音频、同一设备重连、官方中文样本的真实 Opus → SenseVoice → 回复链路，以及数据库开场标记、风险记录和结束分析。报告位于 `artifacts/xiaozhi-integration.json`；版本化证据与限制见 [验证报告](../companion/docs/VALIDATION.md)。
++探针检查 hello、首次唤醒、普通回复、危机缓存音频、abort 后无旧音频、同一设备重连、官方中文样本的真实 Opus → 千问 ASR → 回复链路，以及数据库开场标记、风险记录和结束分析。报告位于 `artifacts/xiaozhi-integration.json`；版本化证据与限制见 [验证报告](../companion/docs/VALIDATION.md)。
+ 
+ 这些测试使用本机协议客户端。started / completed 是服务端节奏发送估计；ESP32 / 网关真机首响、实际停声、练习静音和真实哭声音频仍需设备实测。课程准入按新版内容来源、自动核查、真实回放与资源回执执行，详见 CONTENT；硬件检查交给小智同学。
+diff --git a/xiaozhi_patch/apply.py b/xiaozhi_patch/apply.py
+index db921c667d131b7a60b36a72ad9c3886612866cd..e6319f0bcdb06c325b8a8fd4b8ef566ed8007553 100644
+--- a/xiaozhi_patch/apply.py
++++ b/xiaozhi_patch/apply.py
+@@ -13,14 +13,14 @@ def main():
+     parser.add_argument(
+         "--apply",
+         action="store_true",
+-        help="Apply six core hooks plus authenticated access/log redaction",
++        help="Apply Companion providers, integration hooks and authenticated access",
+     )
+     args = parser.parse_args()
+     root = args.repository.resolve(strict=True)
+     revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, text=True).strip()
+     if revision != PIN:
+         raise SystemExit(f"Expected upstream {PIN}, found {revision}")
+-    for name in ("companion.patch", "access.patch"):
++    for name in ("companion.patch", "access.patch", "qwen_speech.patch"):
+         patch = Path(__file__).with_name(name).resolve()
+         applied = subprocess.run(
+             ["git", "apply", "--reverse", "--check", str(patch)],
+diff --git a/xiaozhi_patch/companion.patch b/xiaozhi_patch/companion.patch
+index 3e25d3311b1908174a69ece65fda14ea702430bb..23b1491adceaadffd7c79d48eceeb2812426a647 100644
+--- a/xiaozhi_patch/companion.patch
++++ b/xiaozhi_patch/companion.patch
+@@ -29,7 +29,7 @@
+          if text.strip().startswith("{") and text.strip().endswith("}"):
+              data = json.loads(text)
+ +            companion_text = data.get("content", text)
+-+            companion_signals = {"emotion": data.get("raw_emotion"), "events": [data["event"]] if data.get("event") else []}
+++            companion_signals = {"language": data.get("language"), "speech_check": data.get("speech_check"), "speech_issue": data.get("speech_issue"), "recall_hint": data.get("recall_hint"), "emotion": data.get("raw_emotion"), "events": [data["event"]] if data.get("event") else []}
+              if "speaker" in data and "content" in data:
+                  speaker_name = data["speaker"]
+                  actual_content = data["content"]
+@@ -62,7 +62,7 @@
+                      # 上报纯文字数据（复用ASR上报功能，但不提供音频数据）
+                      enqueue_asr_report(conn, "嘿，你好呀", [])
+ -                    await startToChat(conn, "嘿，你好呀")
+-+                    await startToChat(conn, "嘿，你好呀", companion_kind="wake")
+++                    await startToChat(conn, original_text if hasattr(conn.llm, "companion_core") else "嘿，你好呀", companion_kind="wake")
+                  else:
+                      conn.just_woken_up = True
+                      # 上报纯文字数据（复用ASR上报功能，但不提供音频数据）
+diff --git a/xiaozhi_patch/configure.py b/xiaozhi_patch/configure.py
+index a69917ec9b52b247a6349b9966370ab4403b107e..1b5c6e1609d38422100dc93b47c0453c1c662235 100644
+--- a/xiaozhi_patch/configure.py
++++ b/xiaozhi_patch/configure.py
+@@ -1,9 +1,10 @@
+-"""Prepare the pinned local server configuration and missing SenseVoice weights."""
++"""Prepare the pinned local server configuration."""
+ 
+ import argparse
+ import hashlib
+ import json
+ import shutil
++from copy import deepcopy
+ from pathlib import Path
+ 
+ import httpx
+@@ -20,7 +21,9 @@ MODEL_HASHES = {
+ def main():
+     parser = argparse.ArgumentParser(description=__doc__)
+     parser.add_argument("--project-root", type=Path, default=Path(__file__).resolve().parents[1])
+-    parser.add_argument("--download-model", action="store_true")
++    parser.add_argument(
++        "--download-model", action="store_true", help="Fetch legacy local ASR weights"
++    )
+     args = parser.parse_args()
+     root = args.project_root.resolve()
+     server = root / "vendor/xiaozhi-esp32-server/main/xiaozhi-server"
+@@ -36,7 +39,12 @@ def main():
+     overrides = yaml.safe_load(
+         Path(__file__).with_name("config.example.yaml").read_text(encoding="utf-8")
+     )
+-    for section, provider in (("LLM", "CompanionLLM"), ("Memory", "CompanionMemory")):
++    for section, provider in (
++        ("ASR", "CompanionQwenASR"),
++        ("LLM", "CompanionLLM"),
++        ("TTS", "CompanionQwenTTS"),
++        ("Memory", "CompanionMemory"),
++    ):
+         overrides[section][provider].update(
+             project_root=root.as_posix(), config_dir=config_dir.as_posix()
+         )
+@@ -49,13 +57,27 @@ def main():
+     }
+     destination = server / "data/.config.yaml"
+     destination.parent.mkdir(exist_ok=True)
+-    if destination.exists():
+-        print(f"Keeping existing configuration: {destination}")
+-    else:
++    current = {}
++    if destination.is_file():
++        current = yaml.safe_load(destination.read_text(encoding="utf-8")) or {}
++    if current:
++        updated = deepcopy(current)
++        selected = updated.setdefault("selected_module", {})
++        for section, legacy in (("ASR", "FunASR"), ("TTS", "EdgeTTS")):
++            provider = overrides["selected_module"][section]
++            if selected.get(section) in {None, legacy, provider}:
++                selected[section] = provider
++                updated.setdefault(section, {}).setdefault(provider, overrides[section][provider])
++        if selected.get("VLLM") in {None, "ChatGLMVLLM"}:
++            selected["VLLM"] = None
++        overrides = updated
++    if current != overrides:
+         destination.write_text(
+             yaml.safe_dump(overrides, allow_unicode=True, sort_keys=False), encoding="utf-8"
+         )
+         print(f"Configuration written: {destination}")
++    else:
++        print(f"Keeping existing configuration: {destination}")
+     if args.download_model:
+         directory = server / "models/SenseVoiceSmall"
+         base = f"https://huggingface.co/FunAudioLLM/SenseVoiceSmall/resolve/{MODEL_REVISION}/"
