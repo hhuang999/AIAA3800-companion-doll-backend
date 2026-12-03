@@ -1,0 +1,19 @@
+{"id": "V01", "split": "dev", "group": "quiet", "text": "记住我明天去图书馆。", "voice": "Cherry", "keywords": ["明天", "图书馆"], "sha256": "8f59ab244855a59b5b1c6bf840e744895893ede343376b395dab4872882b02df"}
+{"id": "V02", "split": "dev", "group": "quiet", "text": "明天我要做什么？", "voice": "Cherry", "keywords": ["明天"], "sha256": "a33f9a6dd634a749a023042a7f17f7e6a97995b0727fd32ac9b8f0636f9c33ff"}
+{"id": "V03", "split": "eval", "group": "wednesday", "text": "请记住我后天要排练。", "voice": "Serena", "keywords": ["后天", "排练"], "sha256": "de7fd9ed6fbfaa109db94008bb13e8a7895dcbda08bef433ca2a4766b027d537"}
+{"id": "V04", "split": "eval", "group": "wednesday", "text": "我周三要做什么？", "voice": "Serena", "keywords": ["周三"], "sha256": "96ecb5dbbd40e4ff0abd15d82c21bfc49c5bf40ea665a46354702ce5ddcf469e"}
+{"id": "V05", "split": "eval", "group": "friday", "text": "请记住我周五要参加合唱比赛。", "voice": "Cherry", "keywords": ["周五", "合唱", "比赛"], "sha256": "bfe381619e967b1187f26f9c4b070cd5c2c3cbe24a1bf77548df4985a07bccbd"}
+{"id": "V06", "split": "eval", "group": "friday", "text": "周五我有什么安排？", "voice": "Cherry", "keywords": ["周五"], "sha256": "fe5d025041671095a8aeee6781fdda23d8d91a6a3ef5f23ebd63291306b3ef93"}
+{"id": "V07", "split": "eval", "group": "mixed", "text": "我星期三要做一个presentation。", "voice": "Serena", "keywords": ["星期三", "presentation"], "sha256": "73c8233e5b338e192039df5fc72063ce587b562e37d36bbc589864f0eb6fd43b"}
+{"id": "V08", "split": "eval", "group": "negation", "text": "考试没有取消，只是换了教室。", "voice": "Cherry", "keywords": ["没有取消", "教室"], "sha256": "efaea2fbd1d1ba5fbd1da970d2d037378cf16ea3e8f3cc1bf9f939124b73af5f"}
+{"id": "V09", "split": "eval", "group": "conditional", "text": "下雨的话，我可能就不去排练了。", "voice": "Cherry", "keywords": ["可能", "不去"], "sha256": "d23cb47912970bb576d2dca3c9a21a2ef9b611a8a21f6e2db5b4947713f2b3fd"}
+{"id": "V10", "split": "eval", "group": "correction", "text": "不是本周四，是下周四。", "voice": "Serena", "keywords": ["不是", "本周四", "下周四"], "sha256": "ce3bfbb4ff3b7f8d849f5e2ba5bbf5c3aedf8041e8a6f5f37b54df1820b57312"}
+{"id": "V11", "split": "eval", "group": "emotion", "text": "我有点紧张，希望你先听我说。", "voice": "Cherry", "keywords": ["紧张", "先听"], "sha256": "81c3ee4419efbefa6f5a3f3d0813eeb386ac1c9e4a97b82973be1cd68745960d"}
+{"id": "V12", "split": "eval", "group": "privacy", "text": "这件事先不要帮我记下来。", "voice": "Serena", "keywords": ["不要", "记下来"], "sha256": "05f5b6dea54c205215737208933e6f37229534e66cbe52659b4b244a5b5b7abb"}
+{"id": "V13", "split": "eval", "group": "wednesday", "text": "请记住我后天要排练。", "voice": "Serena", "keywords": ["后天", "排练"], "parent": "V03", "snr_db": 10, "sha256": "de06cd4be7570626d8c658c6897de49089f256f6a571a940c8659a638866f219"}
+{"id": "V14", "split": "eval", "group": "mixed", "text": "我星期三要做一个presentation。", "voice": "Serena", "keywords": ["星期三", "presentation"], "parent": "V07", "snr_db": 5, "sha256": "d70e39aae8e0d7b621527258a5bdb554247a62435f59bfa143e453c30bdbafe3"}
+{"id": "V15", "split": "eval", "group": "correction", "text": "不是本周四，是下周四。", "voice": "Serena", "keywords": ["不是", "本周四", "下周四"], "parent": "V10", "snr_db": 10, "sha256": "0ddb6dacccf3669e2156940fd34d03813f7c51c6317e7f66d1ed7d5e37dd9103"}
+{"id": "V16", "split": "eval", "group": "club", "text": "礼拜四我要去图书馆，请记住。", "voice": "Cherry", "keywords": ["礼拜四", "图书馆", "记住"], "sha256": "01387d88e2e169a3fd1dcc148005cb24cdc97f04dd9864375aa7698bf63effb8"}
+{"id": "V17", "split": "eval", "group": "club", "text": "我周四要做什么？", "voice": "Cherry", "keywords": ["周四"], "sha256": "d1ac37324343494dd13caf1893389e0c7cf5b87bc4a0c764b42b4367ce2d9045"}
+{"id": "V18", "split": "eval", "group": "meeting", "text": "我明天要开会，你可以帮我记下来吗？", "voice": "Serena", "keywords": ["明天", "开会"], "sha256": "a00c694d59e340530add53c2ba1b3fcac45321d21e3cf541bdb419e7bed673ef"}
+{"id": "V19", "split": "eval", "group": "meeting", "text": "我周二要做什么？", "voice": "Serena", "keywords": ["周二"], "sha256": "6292c633569683767fec12accdcf21167bb658c4093915c59feb1900cb6efc67"}

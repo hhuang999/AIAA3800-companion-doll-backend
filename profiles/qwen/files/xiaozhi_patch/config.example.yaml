@@ -1,0 +1,32 @@
+# Merge these entries into xiaozhi-server/data/.config.yaml.
+# Set the same absolute project_root on both providers.
+selected_module:
+  ASR: CompanionQwenASR
+  LLM: CompanionLLM
+  TTS: CompanionQwenTTS
+  VLLM: null
+  Memory: CompanionMemory
+  Intent: nointent
+ASR:
+  CompanionQwenASR:
+    type: companion_qwen
+    model_name: qwen3-asr-flash
+    output_dir: tmp/
+LLM:
+  CompanionLLM:
+    type: companion_llm
+    project_root: /path/to/companion
+TTS:
+  CompanionQwenTTS:
+    type: companion_qwen
+Memory:
+  CompanionMemory:
+    type: companion_memory
+    project_root: /path/to/companion
+enable_stop_tts_notify: false
+enable_greeting: true
+enable_wakeup_words_response_cache: false
+close_connection_no_voice_time: 120
+prompt: 你是 AI 陪伴玩偶小伴；具体对话由 Companion 核心处理。
+# configure.py sets the absolute path to companion-prompt.txt.
+prompt_template: companion-prompt.txt

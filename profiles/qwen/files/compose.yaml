@@ -1,0 +1,46 @@
+services:
+  prepare:
+    profiles: [setup]
+    image: kindren-qwen:local
+    command: ["python", "-m", "deploy.prepare"]
+    env_file: .env
+    environment:
+      COMPANION_PUBLIC_WSS_URL: wss://${COMPANION_DOMAIN:?Set COMPANION_DOMAIN}/xiaozhi/v1/
+    volumes:
+      - ./data:/app/data
+
+  voice:
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile
+    image: kindren-qwen:local
+    restart: unless-stopped
+    env_file: .env
+    command: ["python", "-m", "deploy.run_voice"]
+    stop_grace_period: 40s
+    volumes:
+      - ./data:/app/data
+
+  ota:
+    image: kindren-qwen:local
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      COMPANION_PUBLIC_WSS_URL: wss://${COMPANION_DOMAIN:?Set COMPANION_DOMAIN}/xiaozhi/v1/
+    command: ["python", "-m", "deploy.ota_service"]
+    volumes:
+      - ./data:/app/data:ro
+
+  gateway:
+    image: caddy:2
+    restart: unless-stopped
+    environment:
+      COMPANION_DOMAIN: ${COMPANION_DOMAIN:?Set COMPANION_DOMAIN}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./data/caddy_data:/data
+      - ./data/caddy_config:/config
+    depends_on: [voice, ota]

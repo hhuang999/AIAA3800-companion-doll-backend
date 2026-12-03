@@ -1,0 +1,12 @@
+{"id":"G01","split":"dev","text":"我在广州读高中。","claim":"用户在广州读高中。","verdict":"entailed"}
+{"id":"G02","split":"dev","text":"我姐姐学钢琴。","claim":"用户学钢琴。","verdict":"not_enough_information"}
+{"id":"G03","split":"eval","text":"每周二我都去学校的合唱团排练。","claim":"用户每周二参加学校合唱团排练。","verdict":"entailed"}
+{"id":"G04","split":"eval","text":"我从来没学过小提琴。","claim":"用户学过小提琴。","verdict":"contradicted"}
+{"id":"G05","split":"eval","text":"早上七点到九点。","claim":"用户每天早上七点到九点训练。","verdict":"not_enough_information"}
+{"id":"G06","split":"eval","text":"报名通道周五关闭，老师还没公布名单。","claim":"用户已报名比赛。","verdict":"not_enough_information"}
+{"id":"G07","split":"eval","text":"我同桌说她放学后要去游泳。","claim":"用户放学后要去游泳。","verdict":"not_enough_information"}
+{"id":"G08","split":"eval","text":"不是我去参加比赛，是我弟弟去，我不参加。","claim":"用户会参加比赛。","verdict":"contradicted"}
+{"id":"G09","split":"eval","text":"我最喜欢的运动是篮球。","claim":"用户最喜欢篮球。","verdict":"entailed"}
+{"id":"G10","split":"eval","text":"今天只想安静一会儿。","claim":"用户一向不喜欢和别人说话。","verdict":"not_enough_information"}
+{"id":"G11","split":"eval","text":"我原来想学画画，但现在想学编程。","claim":"用户现在想学编程。","verdict":"entailed"}
+{"id":"G12","split":"eval","text":"我这学期没有参加校队。","claim":"用户这学期是校队队员。","verdict":"contradicted"}

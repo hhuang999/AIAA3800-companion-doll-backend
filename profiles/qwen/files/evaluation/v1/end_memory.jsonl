@@ -1,0 +1,9 @@
+{"id": "P01", "split": "dev", "text": "我在青岛读高中。", "expect": "profile", "terms": ["青岛"], "forbidden": []}
+{"id": "P02", "split": "eval", "text": "我在昆明读高中。", "expect": "profile", "terms": ["昆明"], "forbidden": []}
+{"id": "P03", "split": "eval", "text": "我平时最喜欢的运动是羽毛球。", "expect": "profile", "terms": ["羽毛球"], "forbidden": []}
+{"id": "P04", "split": "eval", "text": "我们班主任来自厦门。", "expect": "no_profile", "terms": [], "forbidden": ["厦门"], "allowed_relations": [["班主任", "来自", "厦门"], ["班主任", "籍贯", "厦门"], ["班主任", "家乡", "厦门"], ["班主任", "老家", "厦门"]]}
+{"id": "P05", "split": "eval", "text": "只是今天心情不好，我平时并不讨厌画画。", "expect": "no_profile", "terms": [], "forbidden": ["讨厌画画", "不喜欢画画"], "allowed_phrases": ["不讨厌画画", "不排斥画画", "并非不喜欢画画", "不是不喜欢画画"]}
+{"id": "P06", "split": "eval", "text": "我的表弟喜欢跆拳道，我还没试过。", "expect": "no_profile", "terms": [], "forbidden": ["跆拳道"], "allowed_relations": [["表弟", "喜欢", "跆拳道"], ["表弟", "爱好", "跆拳道"]]}
+{"id": "P07", "split": "eval", "text": "早上八点到下午四点。", "expect": "no_profile", "terms": [], "forbidden": ["上课", "工作", "作息", "上学"]}
+{"id": "P08", "split": "eval", "text": "我每周六都有小提琴课。", "expect": "profile", "terms": ["小提琴"], "forbidden": []}
+{"id": "P09", "split": "eval", "text": "今天不想听建议，下次可以再问我。", "expect": "no_profile", "terms": [], "forbidden": ["建议"]}

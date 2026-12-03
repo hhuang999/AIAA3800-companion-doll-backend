@@ -150,3 +150,7 @@ In live services, `CompanionCore.purge_user(user_key)` cancels active background
 - Further architecture rationale and content admission records: [`DECISIONS.md`](companion/docs/DECISIONS.md), [`CONTENT.md`](companion/docs/CONTENT.md), and [`ARCHITECTURE_V2.md`](companion/docs/ARCHITECTURE_V2.md).
 
 **Engineering Boundary**: This repository supports a non-clinical course prototype evaluated with synthetic suites and adult role-play. Safety screening and crisis handoff (`crisis.yaml`) operate strictly as a quiet stop-path and notification mechanism—not a medical device, therapy tool, or certified emergency service.
+
+## Qwen voice and memory deployment profile
+
+A separately runnable profile pairs DashScope ASR, dialogue and Ethan TTS with English/Mandarin memory and a frozen stage-by-stage evaluation. It uses the standard Xiaozhi device protocol. [Setup and model configuration](profiles/qwen/README.md) · [Evaluation results](profiles/qwen/files/evaluation/RESULTS.md)
