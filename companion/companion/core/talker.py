@@ -149,6 +149,10 @@ class Talker:
             signals=context.signals.model_dump_json(),
             question_budget=question_budget,
         )
+        if config.settings.runtime.language == "en":
+            from .i18n import ENGLISH_TALKER_DIRECTIVE
+
+            prompt = f"{prompt}\n\n{ENGLISH_TALKER_DIRECTIVE}"
         messages = [
             {"role": "system", "content": prompt},
             {"role": "user", "content": "<policy_data>" + policy_json + "</policy_data>"},

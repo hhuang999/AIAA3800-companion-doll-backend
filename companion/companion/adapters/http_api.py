@@ -419,13 +419,14 @@ def main() -> None:
     parser.add_argument("--db", type=Path)
     parser.add_argument("--access-file", type=Path, default=Path("data/device-access.json"))
     parser.add_argument("--mode", choices=["development", "demo"])
+    parser.add_argument("--language", choices=["en", "zh"], default=None)
     parser.add_argument("--fake", action="store_true")
     parser.add_argument("--cors-origin", default=None)
     args = parser.parse_args()
     if args.env_file:
         load_dotenv(args.env_file, override=False)
     logging.basicConfig(level=logging.INFO)
-    config = Config(args.config_dir, mode=args.mode)
+    config = Config(args.config_dir, mode=args.mode, language=args.language)
     core = build_core(config, args.db, args.fake)
     server = create_api_server(
         core, args.access_file, args.host, args.port, cors_origin=args.cors_origin

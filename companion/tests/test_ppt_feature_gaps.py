@@ -1,4 +1,5 @@
 import json
+import logging
 import threading
 import time
 from collections import deque
@@ -13,11 +14,13 @@ from companion.adapters.xiaozhi.runtime import handle_touch_event
 from companion.cognition.base import EvidenceRef
 from companion.cognition.policy import prompt_projection
 from companion.core.api import CompanionCore
+from companion.core.config import Config
 from companion.core.emotion import (
     active_self_emotions,
     denied_emotions,
     parse_contextual_emotions,
 )
+from companion.core.helpers import resolve_opening
 from companion.core.models import Stage, TurnSignals
 from companion.core.talker import Talker
 from companion.llm.fake import FakeLLM
@@ -298,7 +301,7 @@ def test_slide11_two_evenings_with_lin_bilingual_walkthrough(config, store):
         core.bind_output("s2", "lin", port2)
         t_wake = core.on_input("s2", "wake", "", TurnSignals(), kind="wake")
         wake_events = list(core.respond("s2", t_wake))
-        assert wake_events and wake_events[0].text.startswith("Lin，")
+        assert wake_events and wake_events[0].text == "Welcome back, Lin. I'm glad you stopped by."
 
         # 5 / 5 Alternate high-risk turn: English lexicon locks session into crisis immediately.
         core.on_input(
@@ -490,4 +493,126 @@ def test_crisis_webhook_failure_records_failed_status(config, store):
     finally:
         failing.shutdown()
         failing.server_close()
+        core.close()
+
+
+def test_default_english_output_and_zh_opt_in(store):
+    en_cfg = Config()
+    assert en_cfg.settings.runtime.language == "en"
+    assert en_cfg.persona["onboarding"].startswith("I'm Kindren")
+    assert en_cfg.persona["greeting"] == "I'm here. What's on your mind today?"
+    assert en_cfg.stages["explore"]["fallback"] == "I'm listening—take your time."
+    assert "pain" in en_cfg.crisis["opening"].lower()
+    assert "bye" in en_cfg.persona["exit_commands"]
+    assert "exit" in en_cfg.persona["exit_commands"]
+    assert "step back" in en_cfg.cards["comparison_reframe"].protocol.invitation.lower()
+    assert "breathing" in en_cfg.exercises["breathing_60s"].protocol.invitation.lower()
+
+    zh_cfg = Config(language="zh")
+    assert zh_cfg.settings.runtime.language == "zh"
+    assert zh_cfg.persona["onboarding"].startswith("我是 AI 玩偶 Kindren")
+    assert zh_cfg.persona["greeting"] == "我在呢，今天有什么想聊的？"
+    assert zh_cfg.stages["explore"]["fallback"] == "嗯，我在听，你慢慢说。"
+
+
+def test_english_named_wake_and_talker_directive(config, store):
+    core = CompanionCore(config, store, FakeLLM())
+    try:
+        core.bind_output("s-en-wake-1", "lin", RecordingOutputPort(core.on_playback_event))
+        t1 = core.on_input("s-en-wake-1", "1", "Call me Lin.", TurnSignals())
+        ctx1 = core.sessions["s-en-wake-1"].contexts[t1]
+        for ev in core.respond("s-en-wake-1", t1):
+            core.dispatch(ev)
+        core.on_session_end("s-en-wake-1", "user_exit")
+        assert core.wait_idle()
+
+        core.bind_output("s-en-wake-2", "lin", RecordingOutputPort(core.on_playback_event))
+        greeting, _, _ = resolve_opening(core, core.sessions["s-en-wake-2"].state, "s-en-wake-2")
+        assert greeting == "Welcome back, Lin. I'm glad you stopped by."
+
+        captured_prompts: list[str] = []
+
+        class PromptCaptureLLM(FakeLLM):
+            def stream_chat(self, model, messages, cancel, deadline, **kwargs):
+                captured_prompts.append(messages[0]["content"])
+                yield "I'm here and listening."
+
+        talker = Talker(config, PromptCaptureLLM())
+        list(talker.run(ctx1, [], threading.Event(), {}, []))
+        assert captured_prompts and "LANGUAGE OVERRIDE:" in captured_prompts[0]
+    finally:
+        core.close()
+
+
+def test_english_topic_boundary_persists_across_sessions(config, store):
+    core = CompanionCore(config, store, FakeLLM())
+    try:
+        core.bind_output("s-persist-1", "u-lin", RecordingOutputPort(core.on_playback_event))
+        t1 = core.on_input(
+            "s-persist-1",
+            "1",
+            "Just listen. No study tips. Call me Lin, not Maya.",
+            TurnSignals(),
+        )
+        for ev in core.respond("s-persist-1", t1):
+            core.dispatch(ev)
+        core.on_session_end("s-persist-1", "user_exit")
+        assert core.wait_idle()
+
+        boundaries = [
+            m
+            for m in store.memory_items("u-lin")
+            if m.kind == "interaction_boundary" and m.boundary_rule == "no_advice"
+        ]
+        assert any(b.target == "学习" and b.scope == "persistent" for b in boundaries)
+
+        core.bind_output("s-persist-2", "u-lin", RecordingOutputPort(core.on_playback_event))
+        t2 = core.on_input("s-persist-2", "2", "Feeling stressed before class.", TurnSignals())
+        ctx2 = core.sessions["s-persist-2"].contexts[t2]
+        assert any(
+            b.boundary_rule == "no_advice" and b.target == "学习"
+            for b in ctx2.policy_frame.active_boundaries
+        )
+
+        # Temporary time-scoped cue stays until_time rather than persistent.
+        core.on_input("s-persist-2", "3", "No study tips tonight.", TurnSignals())
+        tonight_items = [
+            m
+            for m in store.memory_items("u-lin")
+            if m.kind == "interaction_boundary" and "tonight" in m.value.lower()
+        ]
+        assert tonight_items and tonight_items[0].scope == "until_time"
+    finally:
+        core.close()
+
+
+def test_cancelled_cognition_job_does_not_log_error_traceback(config, store, caplog):
+    started = threading.Event()
+    gate = threading.Event()
+
+    class SlowDeliberationLLM(FakeLLM):
+        def complete_json(self, model, messages, schema, deadline, **params):
+            if schema.__name__ == "SituationAssessment":
+                started.set()
+                gate.wait(timeout=2.0)
+            return super().complete_json(model, messages, schema, deadline, **params)
+
+    core = CompanionCore(config, store, SlowDeliberationLLM())
+    core.bind_output("s-cancel", "u-cancel", RecordingOutputPort(core.on_playback_event))
+    try:
+        with caplog.at_level(logging.DEBUG, logger="companion.cognition.orchestrator"):
+            core.on_input("s-cancel", "1", "考试怎么办，能教教我吗", TurnSignals())
+            assert started.wait(timeout=2.0)
+            # Trigger supersede / cancel by sending a newer turn.
+            core.on_input("s-cancel", "2", "先停下来，别管了", TurnSignals())
+            gate.set()
+            assert core.wait_idle()
+        err_records = [
+            rec
+            for rec in caplog.records
+            if rec.name == "companion.cognition.orchestrator" and rec.levelno >= logging.ERROR
+        ]
+        assert not err_records
+    finally:
+        gate.set()
         core.close()

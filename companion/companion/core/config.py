@@ -19,6 +19,7 @@ class SettingsModel(BaseModel):
 class RuntimeSettings(SettingsModel):
     mode: Literal["development", "demo"] = "development"
     timezone: str = "Asia/Shanghai"
+    language: Literal["en", "zh"] = "en"
 
 
 class LLMSettings(SettingsModel):
@@ -165,12 +166,23 @@ class Exercise(SettingsModel):
 
 
 class Config:
-    def __init__(self, directory: Path | None = None, *, mode: str | None = None) -> None:
+    def __init__(
+        self,
+        directory: Path | None = None,
+        *,
+        mode: str | None = None,
+        language: str | None = None,
+    ) -> None:
         self.directory = (directory or Path(__file__).parents[1] / "config").resolve()
         self.settings = Settings.model_validate(self.read("settings.yaml"))
+        runtime_updates: dict[str, str] = {}
         if mode:
+            runtime_updates["mode"] = mode
+        if language:
+            runtime_updates["language"] = language
+        if runtime_updates:
             self.settings.runtime = RuntimeSettings(
-                **{**self.settings.runtime.model_dump(), "mode": mode}
+                **{**self.settings.runtime.model_dump(), **runtime_updates}
             )
         self.persona = self.read("persona.yaml")
         self.rules = self.read("rules.yaml")
@@ -229,6 +241,10 @@ class Config:
         for key in ("opening", "responses", "resources", "closing", "version"):
             if not self.crisis.get(key):
                 raise ValueError(f"Missing crisis field: {key}")
+        if self.settings.runtime.language == "en":
+            from .i18n import apply_english_defaults
+
+            apply_english_defaults(self)
         from .output_rail import OutputRail
 
         rail = OutputRail(self)

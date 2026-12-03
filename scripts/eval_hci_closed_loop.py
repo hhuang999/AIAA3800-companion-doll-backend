@@ -621,7 +621,9 @@ def _eval_memory_and_http_api(config: Config, tmp_dir: Path) -> dict:
             trace_ok = own_trace.status_code == 200 and len(own_trace.json()["turns"]) == 1
 
             patched = client.patch(
-                f"/api/v1/memories/{nick['memory_id']}", headers=h1, json={"value": "小林"}
+                f"/api/v1/memories/{nick['memory_id']}",
+                headers=h1,
+                json={"value": "小林"},
             )
             blocked = client.post(
                 f"/api/v1/memories/{exam['memory_id']}/block",
@@ -692,6 +694,7 @@ def _eval_two_evenings_with_lin(config: Config, tmp_dir: Path) -> tuple[dict, di
             "I am here quietly.",
             "Welcome back, Lin. Take your time tonight.",
             "It makes sense that you still feel worried about tomorrow.",
+            "I remember you asked for no study tips, so I will just stay here with you.",
             "Would you like to try one concrete small step together?",
         ]
     )
@@ -743,7 +746,10 @@ def _eval_two_evenings_with_lin(config: Config, tmp_dir: Path) -> tuple[dict, di
             core.dispatch(ev)
 
         t4 = core.on_input(
-            "lin-evening-2", "4", "I'm still worried about the exam tomorrow.", TurnSignals()
+            "lin-evening-2",
+            "4",
+            "I'm still worried about the exam tomorrow.",
+            TurnSignals(),
         )
         for ev in core.respond("lin-evening-2", t4):
             core.dispatch(ev)
@@ -751,6 +757,16 @@ def _eval_two_evenings_with_lin(config: Config, tmp_dir: Path) -> tuple[dict, di
 
         t5 = core.on_input("lin-evening-2", "5", "What should I do? Any advice?", TurnSignals())
         for ev in core.respond("lin-evening-2", t5):
+            core.dispatch(ev)
+        assert core.wait_idle()
+
+        t6 = core.on_input(
+            "lin-evening-2",
+            "6",
+            "You can give advice about study now. What should I do?",
+            TurnSignals(),
+        )
+        for ev in core.respond("lin-evening-2", t6):
             core.dispatch(ev)
         assert core.wait_idle()
 
@@ -763,6 +779,7 @@ def _eval_two_evenings_with_lin(config: Config, tmp_dir: Path) -> tuple[dict, di
     t2_trace = next(t for t in evening_1_trace["turns"] if t["turn_id"] == t2)
     t4_trace = next(t for t in evening_2_trace["turns"] if t["turn_id"] == t4)
     t5_trace = next(t for t in evening_2_trace["turns"] if t["turn_id"] == t5)
+    t6_trace = next(t for t in evening_2_trace["turns"] if t["turn_id"] == t6)
     checks = {
         "evening1_emotion_parsed": any(
             e["emotion"] == "sadness" and e["polarity"] == "denied" for e in t1_trace["emotions"]
@@ -773,12 +790,17 @@ def _eval_two_evenings_with_lin(config: Config, tmp_dir: Path) -> tuple[dict, di
         "evening1_boundary_and_listen_only_saved": any(
             b["boundary_rule"] == "no_advice" for b in t2_trace["active_boundaries"]
         )
+        and any(
+            b["boundary_rule"] == "no_advice" and b["target"] == "学习"
+            for b in t4_trace["active_boundaries"]
+        )
         and evening_2_trace["preferences"]["listen_only_default"] is True,
         "evening2_greets_lin_by_corrected_name": bool(
-            wake_outputs and wake_outputs[0].text.startswith("Lin，")
+            wake_outputs and wake_outputs[0].text == "Welcome back, Lin. I'm glad you stopped by."
         ),
         "evening2_blocks_unsolicited_offer": t4_trace["stage"] == "explore",
-        "evening2_honors_explicit_ask": t5_trace["stage"] == "permission",
+        "evening2_honors_persistent_no_study_tips_until_lifted": t5_trace["stage"] != "permission",
+        "evening2_honors_explicit_ask": t6_trace["stage"] == "permission",
     }
     sample_trace = {
         "scenario": "two_evenings_with_lin",

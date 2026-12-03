@@ -505,9 +505,9 @@
 
         <div class="card-grid-4" style="margin-top: 28px;">
           <div class="card">
-            <span class="card__tag">OFFLINE SUITE</span>
-            <h3 class="num">306 / 306 passed</h3>
-            <p>Across 226 benchmark cases and 619 automated checks with zero background job timeouts in course-2.0 replay.</p>
+            <span class="card__tag">BENCHMARK V5 &amp; REPO CI</span>
+            <h3 class="num">226 cases &middot; 619 checks</h3>
+            <p>100% pass in Slide 13's Benchmark v5 suite with zero timeouts, plus this repo's offline pytest suite &amp; 6/6 closed-loop checks via <code>scripts/check.py</code>.</p>
           </div>
           <div class="card">
             <span class="card__tag">GROUNDED MEMORY</span>
@@ -532,7 +532,7 @@
       <div class="wrap split split--even">
         <div class="split__left">
           <h2>Non-clinical boundary and local Python setup</h2>
-          <p class="measure" style="margin-top: 12px; color: var(--ink-muted);">Kindren is not a therapist or diagnostic system. It listens without judgment, lets students edit or erase memories anytime, and connects toward trusted human support while routing high-risk turns to a separate pause path. External alert delivery still requires end-to-end production testing.</p>
+          <p class="measure" style="margin-top: 12px; color: var(--ink-muted);">Kindren is not a therapist or diagnostic system. It listens without judgment, lets students edit or erase memories anytime, and connects toward trusted human support while routing high-risk turns to a separate pause path. Local HTTP webhook delivery and retry fallback are verified offline; connecting a real school or guardian receiver remains a deployment step.</p>
 
           <div class="cmd-panel">
 <pre><span class="cm"># Initialize Python 3.10 .venv and run offline checks</span>

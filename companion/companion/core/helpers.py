@@ -92,13 +92,26 @@ def resolve_opening(core: object, state: object, session_id: str) -> tuple[str, 
         ),
         None,
     )
-    text = (
-        core.config.persona["followup"].format(content=followup["content"])
-        if followup
-        else core.config.persona["greeting"]
-    )
     if nickname_item:
-        text = f"{nickname_item.value}，{text}"
+        template = core.config.persona.get("followup_named" if followup else "greeting_named")
+        if template:
+            text = template.format(
+                name=nickname_item.value,
+                content=followup["content"] if followup else "",
+            )
+        else:
+            base = (
+                core.config.persona["followup"].format(content=followup["content"])
+                if followup
+                else core.config.persona["greeting"]
+            )
+            text = f"{nickname_item.value}，{base}"
+    else:
+        text = (
+            core.config.persona["followup"].format(content=followup["content"])
+            if followup
+            else core.config.persona["greeting"]
+        )
     return text, "opening", followup["id"] if followup else None
 
 

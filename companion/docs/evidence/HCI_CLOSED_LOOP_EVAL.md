@@ -12,10 +12,10 @@ Deterministic offline verification run against real `CompanionCore`, `MemoryServ
 | :--- | :--- | :--- |
 | 5D Contextual Emotion (ZH + EN) | `PASS` | `12/12` (100.0% exact match across negation, past, other-subject, vocal suppression/promotion) |
 | Consent, Preferences & Question Budget | `PASS` | `5/5` invariants passed (`listen_only_default`, explicit ask, `max_questions_per_turn=0`) |
-| Tap-to-Stop Instant Yield | `PASS` | Yielded guidance to `explore` in `2.959 ms` (`device_ack` recorded) |
+| Tap-to-Stop Instant Yield | `PASS` | Yielded guidance to `explore` in `4.638 ms` (`device_ack` recorded) |
 | Cross-Session `support_experience` Adaptation | `PASS` | `3/3` checks passed (`prior_negative_feedback` exclusion, `+4` positive score boost) |
 | Memory Sovereignty & HTTP API Isolation | `PASS` | `5/5` checks passed (401 auth, 404 cross-user isolation, edit/block/delete/purge, `/preferences`, `/trace`) |
-| Slide 11: Two Evenings with Lin | `PASS` | `5/5` end-to-end transitions verified across 2 persisted sessions |
+| Slide 11: Two Evenings with Lin | `PASS` | `6/6` end-to-end transitions verified across 2 persisted sessions |
 
 ## Reproduce
 

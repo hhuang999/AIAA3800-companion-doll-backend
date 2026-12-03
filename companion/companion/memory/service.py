@@ -723,6 +723,11 @@ class MemoryService:
             else "no_topic_probe"
         )
         scope, expiry = "session", None
+        temporary_cue = re.search(
+            r"\b(?:today|tonight|this topic|right now|for now|this time)\b",
+            text,
+            re.IGNORECASE,
+        )
         if (
             re.search(r"\b(?:always|forever|from now on)\b", text, re.IGNORECASE)
             and target != "current_topic"
@@ -734,6 +739,12 @@ class MemoryService:
             expiry = datetime.combine(tomorrow, time.min, self.timezone).astimezone(timezone.utc)
         elif re.search(r"\bthis topic\b", text, re.IGNORECASE):
             scope = "topic"
+        elif (
+            rule in ("no_advice", "no_memory_mention")
+            and target != "current_topic"
+            and not temporary_cue
+        ):
+            scope = "persistent"
         return MemoryCandidate(
             kind="interaction_boundary",
             key=f"{rule}:{target}",

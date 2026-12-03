@@ -52,13 +52,14 @@ def main() -> None:
     parser.add_argument("--db", type=Path)
     parser.add_argument("--device", default="cli-local")
     parser.add_argument("--mode", choices=["development", "demo"])
+    parser.add_argument("--language", choices=["en", "zh"], default=None)
     parser.add_argument("--realtime", action="store_true", help="Observe exercise pauses")
     parser.add_argument("--scenario", type=Path)
     args = parser.parse_args()
     if args.env_file:
         load_dotenv(args.env_file, override=False)
     logging.basicConfig(level=logging.WARNING)
-    config = Config(args.config_dir, mode=args.mode)
+    config = Config(args.config_dir, mode=args.mode, language=args.language)
     core = build_core(config, args.db, args.fake)
     if args.scenario:
         from .scenarios import replay

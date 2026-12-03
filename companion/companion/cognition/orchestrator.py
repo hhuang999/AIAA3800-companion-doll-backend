@@ -526,7 +526,6 @@ class Cognition:
                 if current and current.state.latest_turn_id > job.source_turn_id:
                     self.scheduler.submit(job.user_key, job.session_id, "delta_refresh")
         except Exception as error:
-            logger.exception("Cognitive job %s failed", job.job_id)
             status = (
                 "cancelled"
                 if isinstance(error, JobCancelled) or cancel.is_set()
@@ -536,6 +535,10 @@ class Cognition:
                 if isinstance(error, (ValueError, BudgetExceeded))
                 else "failed"
             )
+            if status == "cancelled":
+                logger.debug("Cognitive job %s cancelled", job.job_id)
+            else:
+                logger.exception("Cognitive job %s failed", job.job_id)
             # Sourced independent memories survive plan rejection/timeout, never cancellation.
             if candidates and status != "cancelled":
                 self.publish(
