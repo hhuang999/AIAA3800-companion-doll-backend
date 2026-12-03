@@ -14,16 +14,31 @@ Authorization: Bearer <该设备私有凭据 token>
 ```
 
 - 认证失败返回 `401 Unauthorized`：`{"error": "AUTH_FAILED", "detail": "..."}`。
-- 服务端仅依据 `device-access.json` 解析出唯一 `user_key`，客户端无法通过 query 或 body 越权访问其他用户资源（跨用户访问返回 `404`）。
+- 请求体缺失、非法 JSON 或 Pydantic 校验失败返回 `400 Bad Request`：`{"error": "INVALID_REQUEST", "detail": "..."}`。
+- 服务端仅依据 `device-access.json` 解析出唯一 `user_key`，客户端无法通过 query 或 body 越权访问其他用户资源（资源不存在或跨用户访问统一返回 `404 Not Found`）。
+- 常见状态码语义：`200 OK`（查询/轮次/中断/偏好/记忆操作/结束）、`201 Created`（新建会话）、`400 Bad Request`（参数校验失败）、`401 Unauthorized`（设备凭据无效或缺失）、`404 Not Found`（会话/记忆/风险事件不存在或跨用户越权）、`409 Conflict`（指定 `session_id` 已存在或与历史会话冲突）。
 
 ## 2. 启动方式
 
 ```powershell
-# 启动 HTTP Control API（默认监听 127.0.0.1:8080，支持 --cors-origin 配置前端域名）
+# 方式一：独立启动 HTTP Control API（默认监听 127.0.0.1:8080，支持 --cors-origin 配置前端域名）
 ./scripts/run.ps1 api --db data/development.db --access-file data/device-access.json --port 8080
 ```
 
-注意：同一 SQLite 数据库在同一时刻只允许一个持有 `WriterLease` 的活动 `CompanionCore` 进程。
+**与小智 WebSocket 同进程共宿（共享单 `WriterLease`）**：
+
+当通过 `./scripts/run_xiaozhi.ps1` 启动小智网关时，在环境中设置正整数 `COMPANION_HTTP_API_PORT`（例如 `8080`），`companion.adapters.xiaozhi.runtime.get_core()` 会在同一 `CompanionCore` 实例与唯一 `WriterLease` 下以守护线程拉起 HTTP Control API（由 `_close_instances()` 随网关统一优雅关闭）：
+
+```powershell
+$env:COMPANION_HTTP_API_PORT = "8080"
+$env:COMPANION_HTTP_API_HOST = "127.0.0.1"          # 可选，默认 127.0.0.1
+$env:COMPANION_HTTP_CORS_ORIGIN = "http://localhost:5173"  # 可选，CORS 允许来源
+./scripts/run_xiaozhi.ps1
+```
+
+- 凭据文件路径优先读取小智 LLM provider 配置中的 `access_file`，未配置时回退到 `data/device-access.json`。
+- 未设置 `COMPANION_HTTP_API_PORT`（或为空）时，小智网关保持纯 WebSocket 模式，不额外监听 HTTP Control API 端口。
+- 注意：同一 SQLite 数据库在同一时刻仍只允许一个持有 `WriterLease` 的活动 `CompanionCore` 进程；独立 `run.ps1 api` 与小智网关不可同时打开同一数据库文件。
 
 ## 3. HTTP REST 接口清单
 
@@ -31,13 +46,55 @@ Authorization: Bearer <该设备私有凭据 token>
 - `GET /api/v1/health`
 - 响应 `200`：`{"status": "ok", "mode": "development", "version": "0.2.0"}`
 
-### 3.2 会话状态、5 维情绪与逐轮审计 Trace 读取
+### 3.2 会话生命周期（创建 / 发送轮次 / 结束）与状态 Trace 读取
+- `POST /api/v1/sessions`
+  - 请求体（可选，严格校验禁止多余字段）：
+    ```json
+    {"session_id": "可选自定义会话ID", "wake": true}
+    ```
+    - `session_id`：`string | null`（省略或为 `null` 时由服务端生成 32 位 hex UUID）。若该 `session_id` 已存在于内存活跃会话或数据库 `sessions` 表（含其他用户或已结束历史会话），返回 `409 Conflict`：`{"error": "SESSION_CONFLICT"}`。
+    - `wake`：`bool`（默认 `true`）；为 `true` 时绑定 `RecordingOutputPort` 后立即执行一次 `kind="wake"` 开场轮次并收集输出事件。
+  - 状态码：`201 Created`（成功） / `400`（`INVALID_REQUEST`） / `401`（`AUTH_FAILED`） / `409`（`SESSION_CONFLICT`）。
+  - 响应 `201`：
+    ```json
+    {
+      "session": {"session_id": "...", "user_key": "...", "lifecycle": "active", "stage": "opening", "generation": 0},
+      "latest_policy": {"turn_id": 1, "objective": "attuned_listen", "emotions": [], "active_boundaries": [], "allowed_action_ids": []},
+      "outputs": [{"output_id": "...", "turn_id": 1, "generation": 0, "purpose": "opening", "text": "..."}]
+    }
+    ```
+- `POST /api/v1/sessions/{session_id}/turns`
+  - 请求体（严格校验禁止多余字段）：
+    ```json
+    {"text": "用户输入文本", "input_id": "可选幂等ID", "emotion": null, "events": []}
+    ```
+    - `text`：必填非空字符串；`input_id` 可选（默认服务端生成 UUID）；`emotion` 为可选原始声学情绪标签（如 `"SAD"` / `"ANGRY"`）；`events` 为可选事件列表（如 `["Cry"]`）。
+  - 行为：校验 `session_id` 在 `core.sessions` 中处于 `active` 且归属当前认证用户（否则返回 `404` `{"error": "SESSION_NOT_FOUND"}`），依次执行 `core.on_input`、`respond` 与 `dispatch`，收集本轮生成的全部 `OutputEvent`。
+  - 状态码：`200 OK` / `400`（`INVALID_REQUEST`） / `401`（`AUTH_FAILED`） / `404`（`SESSION_NOT_FOUND`）。
+  - 响应 `200`：
+    ```json
+    {
+      "turn_id": 2,
+      "outputs": [{"output_id": "...", "turn_id": 2, "generation": 0, "purpose": "reply", "text": "..."}],
+      "session": {"session_id": "...", "stage": "explore", "generation": 0},
+      "latest_policy": {"turn_id": 2, "objective": "attuned_listen", "emotions": [...], "active_boundaries": [...]}
+    }
+    ```
+- `POST /api/v1/sessions/{session_id}/end`
+  - 请求体（可选，严格校验禁止多余字段）：
+    ```json
+    {"reason": "user_exit"}
+    ```
+    - `reason` 允许值：`"user_exit"` | `"disconnect"` | `"idle_timeout"`（默认 `"user_exit"`）。
+  - 行为：校验 `session_id` 归属于当前认证用户（内存活跃会话或数据库 `sessions` 表，否则返回 `404` `{"error": "SESSION_NOT_FOUND"}`），调用 `core.on_session_end(session_id, reason)` 触发收尾与异步记忆归并。
+  - 状态码：`200 OK` / `400`（`INVALID_REQUEST`） / `401`（`AUTH_FAILED`） / `404`（`SESSION_NOT_FOUND`）。
+  - 响应 `200`：`{"ended": true, "session_id": "..."}`。
 - `GET /api/v1/sessions/current`
   - 返回当前已认证用户的活跃会话与最近一轮 `TurnPolicyFrame`（含 `emotions` 5 维结构化情绪解析、`active_boundaries`、`allowed_action_ids`）；若无活跃会话则返回 `{"session": null, "latest_policy": null}`。
 - `GET /api/v1/sessions/{session_id}`
-  - 返回指定会话状态、`latest_policy` 及最近 30 条 `turns` 明细。
+  - 返回指定会话状态、`latest_policy` 及最近 30 条 `turns` 明细（不存在或跨用户返回 `404` `{"error": "SESSION_NOT_FOUND"}`）。
 - `GET /api/v1/sessions/{session_id}/trace`
-  - 返回当前认证用户自有会话的完整逐轮审计 Trace（非当前用户或不存在时返回 `404`）：
+  - 返回当前认证用户自有会话的完整逐轮审计 Trace（非当前用户或不存在时返回 `404` `{"error": "SESSION_NOT_FOUND"}`）：
     - `session`：会话状态快照（已结束会话包含 `ended_at`、`end_reason`、`final_turn_id`、`summary`）
     - `preferences`：该用户当前的持久化陪伴偏好（`listen_only_default`、`max_questions_per_turn`）
     - `turns`：按 `turn_id` 升序排列的逐轮记录，每条包含 `turn_id`、`role`、`input_kind`、`text`、`stage`、`mode`、`card`、`risk_level`、`emotions`、`active_boundaries`、`policy_frame`、`deliberation`（`jobs`、`plans`、`strategy_selection`、`critic_reviews`）、`outputs` 与 `events`。
@@ -61,7 +118,7 @@ Authorization: Bearer <该设备私有凭据 token>
   - 响应 `200`：`{"item": <新版本 MemoryItem>}`。
 - `POST /api/v1/memories/{memory_id}/block`
   - 请求体（可选）：`{"reason": "不想再被提起"}`
-  - 行为：将该记忆置为 `blocked`，写入 `memory_corrections` 屏障，并创建持久化 `interaction_boundary(boundary_rule="no_memory_mention")` 阻止后续主动提及。
+  - 行为：将该记忆置为 `blocked`，写入 `memory_corrections` 屏障，并创建持久化 `interaction_boundary(boundary_rule="no_memory_mention")` 阻止后续主动提及。若该记忆不存在或属于其他用户，返回 `404 Not Found`：`{"error": "MEMORY_NOT_FOUND"}`。
   - 响应 `200`：`{"item": <已屏蔽 MemoryItem>, "boundary": <生成的边界条目或 null>}`。
 - `DELETE /api/v1/memories/{memory_id}`
   - 行为：将该记忆置为 `invalidated` 并写入 `memory_corrections` 屏障（阻止后台旧任务回写），递增 `memory_revision`。

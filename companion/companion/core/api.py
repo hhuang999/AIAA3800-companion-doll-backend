@@ -20,7 +20,7 @@ from companion.memory.service import _UNSET
 from companion.store import Store
 
 from .config import Config
-from .emotion import denied_emotions, parse_contextual_emotions
+from .emotion import active_self_emotions, denied_emotions, parse_contextual_emotions
 from .exercise import ExercisePlayer
 from .helpers import recent_user_context, resolve_emoji, resolve_opening
 from .models import (
@@ -359,6 +359,9 @@ class CompanionCore:
                             }
                         )
                     prefs = self.cognition.memory.get_companionship_preferences(state.user_key)
+                    exhausted_turn = any(
+                        r.emotion == "exhaustion" for r in active_self_emotions(turn_emotions)
+                    )
                     result = self.machine.apply_rules(
                         state,
                         text,
@@ -366,7 +369,7 @@ class CompanionCore:
                         runtime.snapshot,
                         allowed_exercise_ids=exercise_ids,
                         exercise_conditions_current=exercise_conditions_current,
-                        listen_only_default=bool(prefs["listen_only_default"]),
+                        listen_only_default=bool(prefs["listen_only_default"] or exhausted_turn),
                     )
                     directive, triggers = (
                         result.directive,
@@ -422,6 +425,7 @@ class CompanionCore:
                     if (
                         not directive
                         and not prefs["listen_only_default"]
+                        and not exhausted_turn
                         and runtime.snapshot.offer_exercise
                         and runtime.snapshot.preferred_exercise in exercise_ids
                         and runtime.snapshot.preferred_exercise not in state.exercises_refused

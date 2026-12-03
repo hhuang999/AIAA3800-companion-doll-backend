@@ -5,21 +5,32 @@ from __future__ import annotations
 import argparse
 import json
 import logging
+import uuid
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from importlib import metadata as importlib_metadata
 from pathlib import Path
 from typing import Literal
 from urllib.parse import parse_qs, urlparse
 
 from dotenv import load_dotenv
-from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, ValidationError, field_validator
 
-from companion import __version__
 from companion.adapters.cli import build_core
+from companion.adapters.output import RecordingOutputPort
 from companion.adapters.xiaozhi.auth import AccessDenied, authenticate
 from companion.cognition.base import utcnow
 from companion.core.api import CompanionCore
 from companion.core.config import Config
+from companion.core.models import OutputEvent, TurnSignals
+
+try:
+    from companion import __version__
+except ImportError:
+    try:
+        __version__ = importlib_metadata.version("companion-backend")
+    except importlib_metadata.PackageNotFoundError:
+        __version__ = "0.1.0"
 
 logger = logging.getLogger(__name__)
 MAX_BODY_BYTES = 65536
@@ -65,6 +76,47 @@ class PreferencesUpdateRequest(StrictRequest):
         if value is not None and (isinstance(value, bool) or value not in (0, 1)):
             raise ValueError("max_questions_per_turn must be null, 0, or 1")
         return value
+
+
+class SessionCreateRequest(StrictRequest):
+    session_id: str | None = Field(default=None, min_length=1, max_length=128)
+    wake: StrictBool = True
+
+    @field_validator("session_id")
+    @classmethod
+    def _validate_session_id(cls, value: str | None) -> str | None:
+        if value is not None:
+            stripped = value.strip()
+            if not stripped or "/" in value or stripped != value:
+                raise ValueError(
+                    "session_id must be a non-empty identifier without '/' or outer whitespace"
+                )
+        return value
+
+
+class SessionTurnRequest(StrictRequest):
+    text: str = Field(min_length=1, max_length=12000)
+    input_id: str | None = Field(default=None, min_length=1, max_length=128)
+    emotion: str | None = Field(default=None, max_length=64)
+    events: tuple[str, ...] = ()
+
+    @field_validator("text")
+    @classmethod
+    def _validate_text(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("text cannot be blank")
+        return value
+
+    @field_validator("input_id")
+    @classmethod
+    def _validate_input_id(cls, value: str | None) -> str | None:
+        if value is not None and not value.strip():
+            raise ValueError("input_id cannot be blank")
+        return value
+
+
+class SessionEndRequest(StrictRequest):
+    reason: Literal["user_exit", "disconnect", "idle_timeout"] = "user_exit"
 
 
 class CompanionAPIServer(ThreadingHTTPServer):
@@ -253,6 +305,70 @@ class CompanionAPIHandler(BaseHTTPRequestHandler):
             return
         core = self.server.core
         try:
+            if parts == ["api", "v1", "sessions"]:
+                body = self._read_json(SessionCreateRequest, allow_empty=True)
+                session_id = body.session_id or uuid.uuid4().hex
+                with core.registry_lock:
+                    if session_id in core.sessions or core.store.query(
+                        "SELECT 1 FROM sessions WHERE session_id=?", (session_id,)
+                    ):
+                        self._send_json(HTTPStatus.CONFLICT, {"error": "SESSION_CONFLICT"})
+                        return
+                    core.bind_output(
+                        session_id, user_key, RecordingOutputPort(core.on_playback_event)
+                    )
+                wake_events: list[OutputEvent] = []
+                if body.wake:
+                    wake_turn_id = core.on_input(
+                        session_id, uuid.uuid4().hex, "", TurnSignals(), kind="wake"
+                    )
+                    for ev in core.respond(session_id, wake_turn_id):
+                        if core.dispatch(ev):
+                            wake_events.append(ev)
+                self._send_json(
+                    HTTPStatus.CREATED,
+                    {
+                        **self._session_summary(session_id, user_key),
+                        "outputs": [ev.model_dump(mode="json") for ev in wake_events],
+                    },
+                )
+                return
+            if len(parts) == 5 and parts[:3] == ["api", "v1", "sessions"] and parts[4] == "turns":
+                session_id = parts[3]
+                rt = core.sessions.get(session_id)
+                if rt is None:
+                    self._send_json(HTTPStatus.NOT_FOUND, {"error": "SESSION_NOT_FOUND"})
+                    return
+                with core.user_lock(user_key), rt.lock:
+                    if rt.state.user_key != user_key or rt.state.lifecycle != "active":
+                        self._send_json(HTTPStatus.NOT_FOUND, {"error": "SESSION_NOT_FOUND"})
+                        return
+                body = self._read_json(SessionTurnRequest)
+                input_id = body.input_id or uuid.uuid4().hex
+                signals = TurnSignals(emotion=body.emotion, events=body.events)
+                turn_id = core.on_input(session_id, input_id, body.text, signals, kind="user")
+                out_events: list[OutputEvent] = []
+                for ev in core.respond(session_id, turn_id):
+                    if core.dispatch(ev):
+                        out_events.append(ev)
+                self._send_json(
+                    HTTPStatus.OK,
+                    {
+                        "turn_id": turn_id,
+                        "outputs": [ev.model_dump(mode="json") for ev in out_events],
+                        **self._session_summary(session_id, user_key),
+                    },
+                )
+                return
+            if len(parts) == 5 and parts[:3] == ["api", "v1", "sessions"] and parts[4] == "end":
+                session_id = parts[3]
+                if self._session_summary(session_id, user_key) is None:
+                    self._send_json(HTTPStatus.NOT_FOUND, {"error": "SESSION_NOT_FOUND"})
+                    return
+                body = self._read_json(SessionEndRequest, allow_empty=True)
+                core.on_session_end(session_id, body.reason)
+                self._send_json(HTTPStatus.OK, {"ended": True, "session_id": session_id})
+                return
             if (
                 len(parts) == 5
                 and parts[:3] == ["api", "v1", "sessions"]
@@ -279,7 +395,11 @@ class CompanionAPIHandler(BaseHTTPRequestHandler):
                 return
             if len(parts) == 5 and parts[:3] == ["api", "v1", "memories"] and parts[4] == "block":
                 body = self._read_json(MemoryBlockRequest, allow_empty=True)
-                blocked, boundary = core.block_memory(user_key, parts[3], reason=body.reason)
+                try:
+                    blocked, boundary = core.block_memory(user_key, parts[3], reason=body.reason)
+                except KeyError:
+                    self._send_json(HTTPStatus.NOT_FOUND, {"error": "MEMORY_NOT_FOUND"})
+                    return
                 self._send_json(
                     HTTPStatus.OK,
                     {

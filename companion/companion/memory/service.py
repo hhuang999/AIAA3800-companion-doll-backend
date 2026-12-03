@@ -706,6 +706,9 @@ class MemoryService:
             (r"\b(?:sleep|bedtime)\b", "睡眠"),
             (r"\b(?:classmate|friend|roommate|teacher|school)\b", "同学"),
             (r"\b(?:future|major|college|career)\b", "未来"),
+            (r"\b(?:appearance|looks|weight|body image|self[- ]image)\b", "外貌"),
+            (r"\b(?:time management|schedule|timetable|time plan)\b", "时间管理"),
+            (r"\b(?:name|nickname)\b", "名字"),
             (r"\b(?:any (?:tips|advice)|everything)\b", "all_topics"),
         ):
             if re.search(pattern, text, re.IGNORECASE):

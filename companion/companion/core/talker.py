@@ -19,7 +19,9 @@ from .output_rail import OutputRail
 
 SEVERE_RAILS = {"rail_medical", "rail_appearance", "rail_intimate", "rail_guarantee"}
 DANGLING_PREFIX = re.compile(
-    r"^(?:这|那|它|他|她|所以|而且|但是|不过|然后|因为|或者|这样|那样|因此|再|也|还)"
+    r"^(?:这|那|它|他|她|所以|而且|但是|不过|然后|因为|或者|这样|那样|因此|再|也|还|"
+    r"(?:so|but|and|or|then|because|however|therefore|thus|moreover|furthermore|besides|also|yet|this|that|it)\b)",
+    re.IGNORECASE,
 )
 
 
@@ -74,7 +76,17 @@ class Talker:
                 in_quote = False
             if "\u4e00" <= char <= "\u9fff" or char.isalnum():
                 chars += 1
-            if char in strong and chars >= 2:
+            is_period = (
+                char == "."
+                and chars >= 2
+                and i + 1 < len(buffer)
+                and (buffer[i + 1].isspace() or buffer[i + 1] in closing)
+                and not (i >= 1 and buffer[i - 1].isdigit() and buffer[i + 1].isdigit())
+                and not (
+                    i >= 1 and buffer[i - 1].isalpha() and (i < 2 or not buffer[i - 2].isalpha())
+                )
+            )
+            if (char in strong or is_period) and chars >= 2:
                 end = i + 1
                 while end < len(buffer) and buffer[end] in closing:
                     end += 1
@@ -82,7 +94,18 @@ class Talker:
                     return end, False
                 if end > i + 1 or char == "\n" or chars >= 45:
                     return end, False
-            if allow_clause and not in_quote and char in clauses and chars >= 8:
+            if (
+                allow_clause
+                and not in_quote
+                and char in clauses
+                and chars >= 8
+                and not (
+                    char == ":"
+                    and i >= 1
+                    and buffer[i - 1].isdigit()
+                    and (i + 1 >= len(buffer) or buffer[i + 1].isdigit())
+                )
+            ):
                 return i + 1, True
         return None, False
 
@@ -237,7 +260,7 @@ class Talker:
                 if count:
                     buffer = buffer.lstrip(" \n")
                 while True:
-                    allow_clause = count == 0 and not early_clause_used
+                    allow_clause = count == 0 and not early_clause_used and not dropped_previous
                     boundary, is_clause = self._next_boundary(buffer, allow_clause=allow_clause)
                     if boundary is None:
                         break
@@ -282,15 +305,19 @@ class Talker:
                 and _content_chars(tail) > 0
                 and count < effective_limit
                 and not cancel.is_set()
-                and not (dropped_previous and DANGLING_PREFIX.match(tail))
             ):
-                rejected = check_sentence(tail)
-                if rejected:
-                    violations.extend(rejected)
+                if dropped_previous and DANGLING_PREFIX.match(tail):
+                    violations.append("rail_orphan_fragment")
                 else:
-                    count += 1
-                    metrics.setdefault("first_sentence_ms", (time.monotonic() - context.t0) * 1000)
-                    yield tail, emoji
+                    rejected = check_sentence(tail)
+                    if rejected:
+                        violations.extend(rejected)
+                    else:
+                        count += 1
+                        metrics.setdefault(
+                            "first_sentence_ms", (time.monotonic() - context.t0) * 1000
+                        )
+                        yield tail, emoji
             if count == 0 and not cancel.is_set():
                 metrics["fallback"] = True
                 yield config.stages[context.stage.value]["fallback"], emoji

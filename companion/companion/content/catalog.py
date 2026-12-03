@@ -1,6 +1,128 @@
 """Filter before ranking: semantic relevance never grants permission."""
 
+import re
+
+from companion.core.emotion import active_self_emotions
+
 from .models import SelectionDecision, StrategySelection
+
+_EN_CARD_KEYWORDS: dict[str, tuple[str, ...]] = {
+    "comparison_reframe": (
+        "rank",
+        "ranking",
+        "leaderboard",
+        "falling behind",
+        "compare",
+        "comparison",
+        "classmate",
+        "peer",
+        "peers",
+    ),
+    "concrete_step": (
+        "overthink",
+        "overthinking",
+        "rumination",
+        "stuck",
+        "homework",
+        "assignment",
+        "mistake",
+        "problem",
+        "start",
+    ),
+    "exam_steadying": (
+        "exam",
+        "test",
+        "mock exam",
+        "tomorrow",
+        "nervous",
+        "sweaty",
+        "blank",
+        "countdown",
+        "panic",
+    ),
+    "expectation_boundary": (
+        "parent",
+        "mom",
+        "dad",
+        "family",
+        "nagging",
+        "expectation",
+        "relative",
+        "pressure",
+    ),
+    "kind_self_talk": (
+        "fail",
+        "failure",
+        "worthless",
+        "useless",
+        "perfect",
+        "self-blame",
+        "not good enough",
+        "mess up",
+    ),
+    "safe_communication": (
+        "fight",
+        "argument",
+        "misunderstanding",
+        "explain",
+        "roommate",
+        "communicate",
+        "talk to",
+        "speak up",
+    ),
+    "safe_support": (
+        "lonely",
+        "alone",
+        "ashamed",
+        "burden",
+        "afraid to tell",
+        "who can help",
+        "reach out",
+        "support",
+        "unsafe",
+    ),
+    "values_exploration": (
+        "major",
+        "track",
+        "college",
+        "future",
+        "lost",
+        "meaning",
+        "career",
+        "direction",
+        "choice",
+    ),
+    "worry_parking": (
+        "can't sleep",
+        "insomnia",
+        "bedtime",
+        "sleep",
+        "stay up",
+        "late night",
+        "lying awake",
+        "night",
+    ),
+}
+
+_EN_EXERCISE_PHRASES: dict[str, tuple[str, ...]] = {
+    "bedtime": (
+        "bedtime exercise",
+        "bedtime pause",
+        "sleep exercise",
+        "wind-down exercise",
+        "wind down exercise",
+    ),
+    "breathing_60s": (
+        "breathing exercise",
+        "breath exercise",
+        "breathing pause",
+    ),
+    "grounding": (
+        "grounding exercise",
+        "grounding pause",
+        "look around exercise",
+    ),
+}
 
 
 class StrategyCatalog:
@@ -36,6 +158,11 @@ class StrategyCatalog:
         decisions = []
         pressure, pathways = set(assessment.pressure_types), set(assessment.pathway_signals)
         feedback = self._resolve_support_feedback(support_feedback)
+        exhausted = any(
+            r.emotion == "exhaustion"
+            for r in active_self_emotions(getattr(assessment, "emotion_records", ()))
+        )
+        lowered = text.lower()
         for card in self.config.cards.values():
             reasons = []
             protocol = card.protocol
@@ -56,13 +183,16 @@ class StrategyCatalog:
                 "excluded_emotion_intensities", []
             ):
                 reasons.append("emotion_excluded")
-            if assessment.readiness in card.constraints.get("excluded_readiness", []):
+            if assessment.readiness in card.constraints.get("excluded_readiness", []) or (
+                exhausted and assessment.expressed_need != "solve"
+            ):
                 reasons.append("readiness_excluded")
             if assessment.expressed_need in ("listen", "quiet"):
                 reasons.append("current_need_has_no_action")
-            if protocol and set(protocol.excluded_contexts).intersection(
-                assessment.support_constraints
-            ):
+            excluded_contexts = set(protocol.excluded_contexts) if protocol else set()
+            if card.id != "safe_support":
+                excluded_contexts.add("unsafe_relationship")
+            if excluded_contexts.intersection(assessment.support_constraints):
                 reasons.append("context_excluded")
             if protocol and not set(protocol.required_contexts) <= set(
                 assessment.support_constraints
@@ -74,10 +204,15 @@ class StrategyCatalog:
                 matched or matched_paths
             ):
                 reasons.append("no_target_match")
-            # Chinese lexical ties are only ranked after all business exclusions.
+            # Lexical ties are only ranked after all business exclusions.
             score = len(matched) * 2 + len(matched_paths) * 3
             if protocol:
-                score += min(3, sum(word in text for word in protocol.keywords))
+                en_hits = sum(
+                    bool(re.search(rf"\b{re.escape(word)}", lowered))
+                    for word in _EN_CARD_KEYWORDS.get(card.id, ())
+                )
+                zh_hits = sum(word in text for word in protocol.keywords)
+                score += min(3, zh_hits + en_hits)
             if valence == "positive":
                 score += 4
             decisions.append(
@@ -127,11 +262,15 @@ class StrategyCatalog:
             return []
         feedback = self._resolve_support_feedback(support_feedback)
         contexts = set(assessment.support_constraints)
+        lowered = text.lower()
         requested = {
             exercise.id
             for exercise in self.config.exercises.values()
             if exercise.protocol
-            and any(phrase in text for phrase in exercise.protocol.request_phrases)
+            and (
+                any(phrase in text for phrase in exercise.protocol.request_phrases)
+                or any(phrase in lowered for phrase in _EN_EXERCISE_PHRASES.get(exercise.id, ()))
+            )
         }
         result = []
         for exercise in self.config.exercises.values():

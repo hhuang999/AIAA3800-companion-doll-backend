@@ -3,6 +3,7 @@
 import asyncio
 import atexit
 import logging
+import os
 import threading
 import time
 import uuid
@@ -42,12 +43,43 @@ def get_core(options):
                 raise
             core.device_tts = tts
             core.audio_cache_dir = cache_dir
+            core.http_api_server = None
+            raw_port = (os.environ.get("COMPANION_HTTP_API_PORT") or "").strip()
+            if raw_port:
+                try:
+                    port = int(raw_port)
+                    if port > 0:
+                        from companion.adapters.http_api import create_api_server
+
+                        host = os.environ.get("COMPANION_HTTP_API_HOST") or "127.0.0.1"
+                        access_file = Path(
+                            options.get("access_file") or root / "data/device-access.json"
+                        )
+                        cors_origin = os.environ.get("COMPANION_HTTP_CORS_ORIGIN") or None
+                        server = create_api_server(
+                            core, access_file, host, port, cors_origin=cors_origin
+                        )
+                        threading.Thread(
+                            target=server.serve_forever,
+                            name="companion-http-api",
+                            daemon=True,
+                        ).start()
+                        core.http_api_server = server
+                except BaseException:
+                    core.close()
+                    tts.close()
+                    core.store.close()
+                    raise
             _instances[key] = core
         return _instances[key]
 
 
 def _close_instances():
     for core in _instances.values():
+        server = getattr(core, "http_api_server", None)
+        if server is not None:
+            server.shutdown()
+            server.server_close()
         core.close()
         core.device_tts.close()
         core.store.close()

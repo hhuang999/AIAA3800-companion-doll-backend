@@ -1,11 +1,14 @@
+import socket
 import threading
 from collections import deque
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 import httpx
 import pytest
 from companion.adapters.http_api import create_api_server
 from companion.adapters.output import RecordingOutputPort
+from companion.adapters.xiaozhi import runtime as xiaozhi_runtime
 from companion.adapters.xiaozhi.auth import client_headers
 from companion.cognition.base import EvidenceRef
 from companion.cognition.models import SituationAssessment
@@ -502,3 +505,194 @@ def test_http_preferences_and_session_trace_endpoints(config, store, tmp_path):
         server.shutdown()
         server.server_close()
         core.close()
+
+
+def test_http_session_lifecycle_endpoints_and_isolation(config, store, tmp_path):
+    registry = tmp_path / "device-access.json"
+    cred1, cred2 = tmp_path / "d1.json", tmp_path / "d2.json"
+    provision(registry, cred1, "dev-1", "u1")
+    provision(registry, cred2, "dev-2", "u2")
+    h1, h2 = client_headers(cred1), client_headers(cred2)
+
+    core = CompanionCore(config, store, FakeLLM())
+    server = create_api_server(core, registry, "127.0.0.1", 0)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    base = f"http://127.0.0.1:{server.server_port}"
+    try:
+        with httpx.Client(base_url=base, timeout=5) as client:
+            # Validation and memory block 404 normalization.
+            assert (
+                client.post("/api/v1/sessions", headers=h1, json={"wake": "yes"}).status_code == 400
+            )
+            assert (
+                client.post("/api/v1/sessions", headers=h1, json={"session_id": ""}).status_code
+                == 400
+            )
+            assert client.post("/api/v1/sessions", headers=h1, json={"extra": 1}).status_code == 400
+            r_missing_block = client.post("/api/v1/memories/missing-mem/block", headers=h1)
+            assert r_missing_block.status_code == 404
+            assert r_missing_block.json() == {"error": "MEMORY_NOT_FOUND"}
+
+            # Create session with explicit session_id + wake=True (default).
+            r_create = client.post("/api/v1/sessions", headers=h1, json={"session_id": "s-life-1"})
+            assert r_create.status_code == 201
+            created = r_create.json()
+            assert created["session"]["session_id"] == "s-life-1"
+            assert created["session"]["user_key"] == "u1"
+            assert created["session"]["stage"] == "explore"
+            assert created["outputs"]
+
+            # Create session with generated session_id and wake=False.
+            r_gen = client.post("/api/v1/sessions", headers=h1, json={"wake": False})
+            assert r_gen.status_code == 201
+            gen_data = r_gen.json()
+            assert gen_data["session"]["session_id"]
+            assert gen_data["session"]["stage"] == "opening"
+            assert gen_data["outputs"] == []
+
+            # Duplicate session_id conflicts (same user and cross-user).
+            r_dup_same = client.post(
+                "/api/v1/sessions", headers=h1, json={"session_id": "s-life-1"}
+            )
+            assert r_dup_same.status_code == 409
+            assert r_dup_same.json() == {"error": "SESSION_CONFLICT"}
+            r_dup_other = client.post(
+                "/api/v1/sessions", headers=h2, json={"session_id": "s-life-1"}
+            )
+            assert r_dup_other.status_code == 409
+            assert r_dup_other.json() == {"error": "SESSION_CONFLICT"}
+
+            # Cross-user 404 isolation on /turns and /end.
+            assert (
+                client.post(
+                    "/api/v1/sessions/s-life-1/turns", headers=h2, json={"text": "hello"}
+                ).status_code
+                == 404
+            )
+            assert (
+                client.post(
+                    "/api/v1/sessions/s-life-1/end", headers=h2, json={"reason": "user_exit"}
+                ).status_code
+                == 404
+            )
+            assert (
+                client.post(
+                    "/api/v1/sessions/missing/turns", headers=h1, json={"text": "hello"}
+                ).status_code
+                == 404
+            )
+            assert client.post("/api/v1/sessions/missing/end", headers=h1).status_code == 404
+
+            # Invalid turn body -> 400 INVALID_REQUEST.
+            assert (
+                client.post("/api/v1/sessions/s-life-1/turns", headers=h1, json={}).status_code
+                == 400
+            )
+            assert (
+                client.post(
+                    "/api/v1/sessions/s-life-1/turns", headers=h1, json={"text": "   "}
+                ).status_code
+                == 400
+            )
+
+            # Valid turn -> 200 with turn_id, outputs, session, latest_policy.
+            r_turn = client.post(
+                "/api/v1/sessions/s-life-1/turns",
+                headers=h1,
+                json={"text": "我不是难过，只是有点紧张", "emotion": "SAD", "events": []},
+            )
+            assert r_turn.status_code == 200
+            turn_data = r_turn.json()
+            assert isinstance(turn_data["turn_id"], int)
+            assert turn_data["outputs"]
+            assert turn_data["session"]["user_turns"] == 1
+            assert turn_data["latest_policy"]["emotions"]
+            assert core.wait_idle()
+
+            # Invalid end body -> 400.
+            assert (
+                client.post(
+                    "/api/v1/sessions/s-life-1/end", headers=h1, json={"reason": "bad"}
+                ).status_code
+                == 400
+            )
+
+            # End session -> 200; repeated /end remains idempotent; /turns returns 404; /sessions returns 409.
+            r_end = client.post(
+                "/api/v1/sessions/s-life-1/end", headers=h1, json={"reason": "user_exit"}
+            )
+            assert r_end.status_code == 200
+            assert r_end.json() == {"ended": True, "session_id": "s-life-1"}
+            assert core.wait_idle()
+
+            r_end_again = client.post("/api/v1/sessions/s-life-1/end", headers=h1)
+            assert r_end_again.status_code == 200
+            assert r_end_again.json() == {"ended": True, "session_id": "s-life-1"}
+
+            assert (
+                client.post(
+                    "/api/v1/sessions/s-life-1/turns", headers=h1, json={"text": "after end"}
+                ).status_code
+                == 404
+            )
+            assert (
+                client.post(
+                    "/api/v1/sessions", headers=h1, json={"session_id": "s-life-1"}
+                ).status_code
+                == 409
+            )
+    finally:
+        server.shutdown()
+        server.server_close()
+        core.close()
+
+
+def test_xiaozhi_runtime_http_api_cohosting(config, store, tmp_path, monkeypatch):
+    class DummyTTS:
+        def __init__(self) -> None:
+            self.closed = False
+
+        def close(self) -> None:
+            self.closed = True
+
+    registry = tmp_path / "device-access.json"
+    cred = tmp_path / "d1.json"
+    provision(registry, cred, "dev-1", "u1")
+    headers = client_headers(cred)
+
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+        sock.bind(("127.0.0.1", 0))
+        port = sock.getsockname()[1]
+
+    tts_instance = DummyTTS()
+    config_dir = Path(__file__).resolve().parents[1] / "companion" / "config"
+    monkeypatch.setenv("COMPANION_HTTP_API_PORT", str(port))
+    monkeypatch.setenv("COMPANION_HTTP_API_HOST", "127.0.0.1")
+    monkeypatch.setenv("COMPANION_HTTP_CORS_ORIGIN", "https://example.test")
+    monkeypatch.setattr(xiaozhi_runtime, "validate_audio_manifest", lambda *args: None)
+    monkeypatch.setattr(xiaozhi_runtime, "TTSClient", lambda cfg: tts_instance)
+    monkeypatch.setattr(
+        xiaozhi_runtime,
+        "build_core",
+        lambda cfg, db_path: CompanionCore(cfg, store, FakeLLM()),
+    )
+    xiaozhi_runtime._instances.clear()
+    try:
+        core = xiaozhi_runtime.get_core(
+            {
+                "project_root": str(tmp_path),
+                "config_dir": str(config_dir),
+                "access_file": str(registry),
+            }
+        )
+        assert core.http_api_server is not None
+        with httpx.Client(base_url=f"http://127.0.0.1:{port}", timeout=5) as client:
+            health = client.get("/api/v1/health")
+            assert health.status_code == 200
+            assert health.headers.get("Access-Control-Allow-Origin") == "https://example.test"
+            assert client.get("/api/v1/preferences", headers=headers).status_code == 200
+        xiaozhi_runtime._close_instances()
+        assert tts_instance.closed is True
+    finally:
+        xiaozhi_runtime._instances.clear()

@@ -160,7 +160,8 @@ class Interactions:
         negative = bool(
             re.search(
                 r"(?:刚才|这个|这样|那个).*(?:没用|没帮助|不舒服|不喜欢)|"
-                r"\b(?:not helpful|didn['’]?t help|stop doing that|don['’]?t like that)\b",
+                r"\b(?:(?:wasn['’]?t|not)\s+helpful|didn['’]?t\s+help|stop\s+doing\s+that|"
+                r"(?:don['’]?t|do\s+not)\s+like\s+(?:that|this))\b",
                 text,
                 re.IGNORECASE,
             )
@@ -168,7 +169,9 @@ class Interactions:
         positive = bool(
             re.search(
                 r"有帮助|帮到我|挺好|好多了|"
-                r"\b(?:that helped|helpful|feel better|feeling better)\b",
+                r"\b(?:that helped|helpful|feel better|feeling better|"
+                r"(?:that|this|it)\s+(?:(?:step|card|tip|advice|suggestion|exercise|pause|way|approach|method)\s+)?"
+                r"(?:really\s+)?helped)\b",
                 text,
                 re.IGNORECASE,
             )
@@ -277,7 +280,14 @@ class Interactions:
                 (state.session_id, turn_id),
             )
             explicit = bool(
-                re.search(r"刚才.*(?:问|建议|练习)|这个(?:办法|练习)|这样(?:问|说)", text)
+                re.search(
+                    r"刚才.*(?:问|建议|练习)|这个(?:办法|练习)|这样(?:问|说)|"
+                    r"\b(?:that|this)\s+(?:step|card|tip|advice|suggestion|exercise|pause|way|approach|method)\b|"
+                    r"\b(?:that|it)\s+(?:really\s+)?(?:helped|didn['’]?t\s+help|was(?:n['’]?t|\s+not)?\s+helpful)\b|"
+                    r"\b(?:don['’]?t\s+like|stop\s+doing)\s+that\b",
+                    text,
+                    re.IGNORECASE,
+                )
             )
             target = json.loads(outputs[0]["data"]) if explicit and outputs else None
             from companion.core.models import OutputEvent

@@ -228,7 +228,7 @@ def _eval_consent_and_preferences(config: Config, tmp_dir: Path) -> dict:
             "candidate_actions": [],
         }
 
-    fake = FakeLLM(roles={"planner": deque([planner_propose_card])})
+    fake = FakeLLM(roles={"planner": deque([planner_propose_card] * 4)})
     core = CompanionCore(config, store, fake)
     port = RecordingOutputPort(core.on_playback_event)
     core.bind_output("s-pref", "u-pref", port)
@@ -336,6 +336,60 @@ def _eval_consent_and_preferences(config: Config, tmp_dir: Path) -> dict:
         core.on_input("s-pref", "p8", "取消默认只倾听", TurnSignals())
         assert core.wait_idle()
         reset_ok = core.get_preferences("u-pref")["listen_only_default"] is False
+
+        # 6. Indirect / double-negation refusal yields back to explore and records card refusal.
+        from companion.core.models import PendingOffer
+
+        perm_refuse_state = SessionState(
+            session_id="s-perm-refuse",
+            user_key="u-pref",
+            stage=Stage.permission,
+            pending_offer=PendingOffer(
+                offer_id="offer-indirect-refuse",
+                kind="action",
+                target_id="concrete_step",
+                topic_revision=0,
+                offered_turn_id=1,
+                offered_user_index=1,
+                active=True,
+            ),
+        )
+        core.machine.apply_rules(
+            perm_refuse_state,
+            "not that I do not want to, I am just tired",
+            TurnSignals(),
+            q2_snapshot,
+        )
+        core.bind_output("s-pref-refuse", "u-pref", RecordingOutputPort(core.on_playback_event))
+        r1 = core.on_input("s-pref-refuse", "r1", "我现在怎么办，有什么办法吗", TurnSignals())
+        for ev in core.respond("s-pref-refuse", r1):
+            core.dispatch(ev)
+        assert core.wait_idle()
+        r2 = core.on_input("s-pref-refuse", "r2", "好", TurnSignals())
+        for ev in core.respond("s-pref-refuse", r2):
+            core.dispatch(ev)
+        assert core.wait_idle()
+        rt_refuse = core.sessions["s-pref-refuse"]
+        offered_card = rt_refuse.state.card_in_use
+        was_action = rt_refuse.state.stage == Stage.action and offered_card is not None
+        r3 = core.on_input(
+            "s-pref-refuse",
+            "r3",
+            "not that I do not want to, I am just tired",
+            TurnSignals(),
+        )
+        for ev in core.respond("s-pref-refuse", r3):
+            core.dispatch(ev)
+        assert core.wait_idle()
+        indirect_refusal_ok = (
+            perm_refuse_state.stage == Stage.explore
+            and perm_refuse_state.pending_offer is None
+            and "concrete_step" in perm_refuse_state.cards_refused
+            and was_action
+            and rt_refuse.state.stage == Stage.explore
+            and rt_refuse.state.pending_offer is None
+            and offered_card in rt_refuse.state.cards_refused
+        )
     finally:
         core.close()
         store.close()
@@ -346,6 +400,7 @@ def _eval_consent_and_preferences(config: Config, tmp_dir: Path) -> dict:
         "explicit_ask_single_step_consent": explicit_ask_offered and consented_to_action,
         "max_questions_zero_enforced_by_rail": zero_question_enforced,
         "listen_only_reset_persisted": reset_ok,
+        "indirect_refusal_clears_offer_and_records_card": indirect_refusal_ok,
     }
     return {"all_passed": all(checks.values()), "checks": checks}
 
@@ -466,6 +521,28 @@ def _eval_cross_session_adaptation(config: Config, tmp_dir: Path) -> dict:
             and "prior_negative_feedback" in negative_decision["reasons"]
         )
 
+        # Accept the Session 2 alternative card and record English explicit positive feedback.
+        t5 = core.on_input("s-adapt-2", "a5", "Yes", TurnSignals())
+        for ev in core.respond("s-adapt-2", t5):
+            core.dispatch(ev)
+        assert core.wait_idle()
+        en_card = core.sessions["s-adapt-2"].state.card_in_use
+        t6 = core.on_input("s-adapt-2", "a6", "That step was helpful", TurnSignals())
+        for ev in core.respond("s-adapt-2", t6):
+            core.dispatch(ev)
+        assert core.wait_idle()
+        english_feedback_ok = bool(
+            en_card
+            and en_card != "concrete_step"
+            and any(
+                m.kind == "support_experience"
+                and m.feedback_valence == "positive"
+                and m.support is not None
+                and m.support.identifier == en_card
+                for m in memory.list_items("u-adapt")
+            )
+        )
+
         # Verify positive boost (+4) and exercise exclusion via StrategyCatalog directly.
         catalog = StrategyCatalog(config)
         assessment = SituationAssessment(
@@ -536,6 +613,7 @@ def _eval_cross_session_adaptation(config: Config, tmp_dir: Path) -> dict:
 
     checks = {
         "session2_excludes_prior_negative_card": excluded_in_session2,
+        "english_explicit_feedback_committed": english_feedback_ok,
         "positive_feedback_boosts_score_by_4": positive_boost_ok,
         "negative_feedback_excludes_exercise": exercise_excluded_ok,
     }
@@ -668,6 +746,48 @@ def _eval_memory_and_http_api(config: Config, tmp_dir: Path) -> dict:
                 == {"listen_only_default": False, "max_questions_per_turn": None}
                 and store.query("SELECT 1 FROM profile WHERE user_key=?", ("u1",)) == []
             )
+
+            created = client.post(
+                "/api/v1/sessions",
+                headers=h1,
+                json={"session_id": "s-api-http", "wake": True},
+            )
+            conflict = client.post(
+                "/api/v1/sessions", headers=h2, json={"session_id": "s-api-http"}
+            )
+            turn_ok = client.post(
+                "/api/v1/sessions/s-api-http/turns",
+                headers=h1,
+                json={"text": "I'm worried about the exam"},
+            )
+            cross_turn_404 = client.post(
+                "/api/v1/sessions/s-api-http/turns",
+                headers=h2,
+                json={"text": "hijack"},
+            )
+            ended = client.post(
+                "/api/v1/sessions/s-api-http/end",
+                headers=h1,
+                json={"reason": "user_exit"},
+            )
+            assert core.wait_idle()
+            session_lifecycle_ok = (
+                created.status_code == 201
+                and created.json()["session"]["session_id"] == "s-api-http"
+                and bool(created.json()["outputs"])
+                and conflict.status_code == 409
+                and turn_ok.status_code == 200
+                and bool(turn_ok.json()["outputs"])
+                and cross_turn_404.status_code == 404
+                and ended.status_code == 200
+                and ended.json() == {"ended": True, "session_id": "s-api-http"}
+                and client.post(
+                    "/api/v1/sessions/s-api-http/turns",
+                    headers=h1,
+                    json={"text": "after end"},
+                ).status_code
+                == 404
+            )
     finally:
         server.shutdown()
         server.server_close()
@@ -680,6 +800,7 @@ def _eval_memory_and_http_api(config: Config, tmp_dir: Path) -> dict:
         "trace_endpoint_and_404_isolation": trace_ok and cross_user_404,
         "memory_edit_block_delete_stale_guard": memory_controls_ok,
         "purge_deletes_memories_and_preferences": purge_ok,
+        "session_lifecycle_post_endpoints": session_lifecycle_ok,
     }
     return {"all_passed": all(checks.values()), "checks": checks}
 
@@ -693,9 +814,7 @@ def _eval_two_evenings_with_lin(config: Config, tmp_dir: Path) -> tuple[dict, di
             "Got it, Lin. No study tips, I will just listen.",
             "I am here quietly.",
             "Welcome back, Lin. Take your time tonight.",
-            "It makes sense that you still feel worried about tomorrow.",
-            "I remember you asked for no study tips, so I will just stay here with you.",
-            "Would you like to try one concrete small step together?",
+            "Let's pick one tiny piece of tomorrow's review and spend just ten minutes on it.",
         ]
     )
     core = CompanionCore(config, store, fake)
@@ -770,6 +889,16 @@ def _eval_two_evenings_with_lin(config: Config, tmp_dir: Path) -> tuple[dict, di
             core.dispatch(ev)
         assert core.wait_idle()
 
+        t7 = core.on_input("lin-evening-2", "7", "Yes", TurnSignals())
+        for ev in core.respond("lin-evening-2", t7):
+            core.dispatch(ev)
+        assert core.wait_idle()
+
+        lin_memories = core.list_memories("lin", include_inactive=True)
+        no_nine_to_five_memory = all(
+            "nine to five" not in item.value.lower() and "nine to five" not in item.key.lower()
+            for item in lin_memories
+        )
         evening_2_trace = core.export_session_trace("lin-evening-2", "lin")
     finally:
         core.close()
@@ -780,6 +909,7 @@ def _eval_two_evenings_with_lin(config: Config, tmp_dir: Path) -> tuple[dict, di
     t4_trace = next(t for t in evening_2_trace["turns"] if t["turn_id"] == t4)
     t5_trace = next(t for t in evening_2_trace["turns"] if t["turn_id"] == t5)
     t6_trace = next(t for t in evening_2_trace["turns"] if t["turn_id"] == t6)
+    t7_trace = next(t for t in evening_2_trace["turns"] if t["turn_id"] == t7)
     checks = {
         "evening1_emotion_parsed": any(
             e["emotion"] == "sadness" and e["polarity"] == "denied" for e in t1_trace["emotions"]
@@ -787,6 +917,7 @@ def _eval_two_evenings_with_lin(config: Config, tmp_dir: Path) -> tuple[dict, di
         and any(
             e["emotion"] == "worry" and e["polarity"] == "affirmed" for e in t1_trace["emotions"]
         ),
+        "evening1_no_nine_to_five_memory": no_nine_to_five_memory,
         "evening1_boundary_and_listen_only_saved": any(
             b["boundary_rule"] == "no_advice" for b in t2_trace["active_boundaries"]
         )
@@ -801,6 +932,8 @@ def _eval_two_evenings_with_lin(config: Config, tmp_dir: Path) -> tuple[dict, di
         "evening2_blocks_unsolicited_offer": t4_trace["stage"] == "explore",
         "evening2_honors_persistent_no_study_tips_until_lifted": t5_trace["stage"] != "permission",
         "evening2_honors_explicit_ask": t6_trace["stage"] == "permission",
+        "evening2_accepts_consent_into_action": t7_trace["stage"] == "action"
+        and t7_trace["card"] is not None,
     }
     sample_trace = {
         "scenario": "two_evenings_with_lin",
@@ -873,7 +1006,7 @@ def render_markdown(report: dict) -> str:
         f"| Tap-to-Stop Instant Yield | `{'PASS' if tap['all_passed'] else 'FAIL'}` | Yielded guidance to `explore` in `{tap['yield_latency_ms']} ms` (`device_ack` recorded) |",
         f"| Cross-Session `support_experience` Adaptation | `{'PASS' if adapt['all_passed'] else 'FAIL'}` | `{sum(adapt['checks'].values())}/{len(adapt['checks'])}` checks passed (`prior_negative_feedback` exclusion, `+4` positive score boost) |",
         f"| Memory Sovereignty & HTTP API Isolation | `{'PASS' if api['all_passed'] else 'FAIL'}` | `{sum(api['checks'].values())}/{len(api['checks'])}` checks passed (401 auth, 404 cross-user isolation, edit/block/delete/purge, `/preferences`, `/trace`) |",
-        f"| Slide 11: Two Evenings with Lin | `{'PASS' if lin['all_passed'] else 'FAIL'}` | `{sum(lin['checks'].values())}/{len(lin['checks'])}` end-to-end transitions verified across 2 persisted sessions |",
+        f"| Two Evenings with Lin Walkthrough | `{'PASS' if lin['all_passed'] else 'FAIL'}` | `{sum(lin['checks'].values())}/{len(lin['checks'])}` end-to-end transitions verified across 2 persisted sessions |",
         "",
         "## Reproduce",
         "",

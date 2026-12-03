@@ -18,8 +18,8 @@ Kindren is a modular Python 3.10 monolith (`companion/companion/`) structured ar
 
 - **`CompanionCore` (`core/api.py`) & `StateMachine` (`core/state_machine.py`)**: Single authority for session lifecycle, single-step `PendingOffer` consent, Tap-to-Stop `generation` cancellation, and persistent `companionship_preferences` (`listen_only_default`, `max_questions_per_turn`).
 - **Lane 1 — Real-Time Voice (`core/talker.py`, `adapters/xiaozhi.py`)**: Reads the currently committed `TurnPolicyFrame`, enforces `OutputRail` and `question_budget`, and streams `>= 8`-char clauses into `60 ms` in-memory Opus frames (`PyAV` + `opuslib_next` with 64-entry LRU cache).
-- **Lane 2 — Bounded Multi-Agent Deliberation (`cognition/`)**: Runs `Brief // Analysis -> Catalog -> Planner -> Cross-Family Critic` within `8 LLM Calls / 20 s`. `Catalog` filters **9 strategy cards** and **3 `< 90s` fixed-audio exercises** (`breathing_60s` 43.5s, `grounding` 41.7s, `bedtime` 39.0s; 24 pre-synthesized segments) while factoring in explicit cross-session `support_experience` feedback. Updates publish via quadruple-version transactional CAS (`topic_revision`, `policy_revision`, `boundary_revision`, `base_plan_version`).
-- **Lane 3 — Grounded Memory & Quiet Safety (`memory/`, `core/risk.py`)**: Extracts 5D emotion context and typed memory items under a `2 Calls / 20 s` budget (`ConsolidationGrounder` premise-entailment check + 8 school concept clusters), while an orthogonal L1/L2 risk check halts audio on crisis and switches the session to fixed support (`crisis.yaml`) with optional bounded webhook notification.
+- **Lane 2 — Bounded Multi-Agent Deliberation (`cognition/`)**: Runs `Brief // Analysis -> Catalog -> Planner -> Cross-Family Critic` within `8 LLM Calls / 20 s`. `Catalog` filters **9 strategy cards** and **3 `< 90s` fixed-audio exercises** (`breathing_60s` 43.5s, `grounding` 41.7s, `bedtime` 39.0s; 24 pre-synthesized segments) under 4 contextual exclusions (`exhaustion` freezes uninvited tasks, `bedtime` blocks daytime cards, `unsafe_relationship` limits choices to voluntary `safe_support`, and `body_focus_distress` excludes `breathing_60s`/`bedtime` while substituting eyes-open `grounding`), while factoring in explicit cross-session `support_experience` feedback. Updates publish via quadruple-version transactional CAS (`topic_revision`, `policy_revision`, `boundary_revision`, `base_plan_version`).
+- **Lane 3 — Grounded Memory & Quiet Safety (`memory/`, `core/risk.py`)**: Extracts 5D emotion context and typed memory items under a `2 Calls / 20 s` budget (`ConsolidationGrounder` premise-entailment check + 8 bilingual concept clusters: `parent_family`, `exam_grade`, `peer_school`, `future_track`, `sleep_burnout`, `appearance_self`, `time_plan`, `identity_name`), while an orthogonal L1/L2 risk check halts audio on crisis and switches the session to fixed support (`crisis.yaml`) with optional bounded webhook notification.
 
 [![One Core, Three Lanes System Architecture](docs/assets/diagrams/06-system-architecture.png)](https://hhuang999.github.io/AIAA3800-companion-doll-backend/)
 
@@ -43,7 +43,7 @@ After completing environment setup (Section 3) and configuring `.env` (`AIHUBMIX
 ./scripts/run.ps1 dashboard --db data/development.db
 ```
 
-Supported CLI commands include `/policy`, `/memory`, `/jobs`, `/state`, `/wait`, `/cry <text>`, `/emotion <LABEL> <text>`, `/end`, and `/quit`. Scenario replay and real-time exercise pacing can also be tested offline:
+Supported CLI commands include `/policy`, `/memory`, `/jobs`, `/state`, `/preferences`, `/tap`, `/wait`, `/cry <text>`, `/emotion <LABEL> <text>`, `/end`, and `/quit`. Scenario replay and real-time exercise pacing can also be tested offline:
 
 ```powershell
 ./scripts/run.ps1 fake --realtime
@@ -95,9 +95,9 @@ The Windows virtual environment Python lives at `.venv/Scripts/python.exe` (lock
 
 Archived and reproducible evidence artifacts:
 
-- **Closed-Loop HCI Evaluation**: [`companion/docs/evidence/HCI_CLOSED_LOOP_EVAL.md`](companion/docs/evidence/HCI_CLOSED_LOOP_EVAL.md) & [`scripts/eval_hci_closed_loop.py`](scripts/eval_hci_closed_loop.py).
-- **2026-11-21 Course 2.0 Benchmarks** ([`course-2.0-bench.json`](companion/docs/evidence/course-2.0-bench.json)): 22/22 multi-turn synthetic replays passed (0 timeouts; background cognition P50 `5889.1 ms` / P90 `7389.3 ms`); 30 streaming text probes (1st token P50 `1016.0 ms`, 1st sentence P50 `1109.5 ms`); 30 Xiaozhi loopback Opus voice probes (client 1st packet P50 `2656.0 ms` / P90 `3140.0 ms`, 0 failures).
-- **2026-11-09 Safety & Grounded Memory Checks**: [`online-regression-20261109.json`](companion/docs/evidence/online-regression-20261109.json) (120 synthetic utterances: high/watch recall `1.0`, false-high rate `0.0`) and [`grounded-memory-20261109.json`](companion/docs/evidence/grounded-memory-20261109.json) (8 extraction boundary checks + 6/6 counterfactual premise-entailment checks).
+- **Closed-Loop HCI Evaluation**: [`companion/docs/evidence/HCI_CLOSED_LOOP_EVAL.md`](companion/docs/evidence/HCI_CLOSED_LOOP_EVAL.md) & [`scripts/eval_hci_closed_loop.py`](scripts/eval_hci_closed_loop.py) (including `4.6 ms` in-process touch yield dispatch prior to speaker decay).
+- **2026-11-21 Course 2.0 Benchmarks** ([`course-2.0-bench.json`](companion/docs/evidence/course-2.0-bench.json)): 22/22 multi-turn synthetic replays passed (0 timeouts; background cognition P50 `5889.1 ms` / P90 `7389.3 ms`; text emission `1.06 s` / `1062.0 ms` P50 from Core request to filtered Lane 1 text); 30 standalone streaming text probes (1st token P50 `1016.0 ms`, 1st sentence P50 `1109.5 ms`); 30 Xiaozhi loopback Opus voice probes (loopback onset `2.66 s` / `2656.0 ms` P50, `3140.0 ms` P90 from WebSocket submission to first Opus packet, 0 failures).
+- **2026-11-09 Safety & Grounded Memory Checks**: [`online-regression-20261109.json`](companion/docs/evidence/online-regression-20261109.json) (120 synthetic utterances: high/watch recall `1.0`, false-high rate `0.0`, `187 ms` crisis onset from WebSocket submission to first Opus packet, `16.0 ms` stop control abort turnaround) and [`grounded-memory-20261109.json`](companion/docs/evidence/grounded-memory-20261109.json) (8 extraction boundary checks + 6/6 counterfactual premise-entailment checks).
 - **Historical Baselines**: [`VALIDATION.md`](companion/docs/VALIDATION.md) and [`V2_IMPLEMENTATION_STATUS.md`](companion/docs/V2_IMPLEMENTATION_STATUS.md).
 
 ---
@@ -129,7 +129,8 @@ In live services, `CompanionCore.purge_user(user_key)` cancels active background
 
 ### Xiaozhi ESP32-S3 Gateway & HTTP Control API
 
-- **Backend API & Touch-Interrupt Contract**: See [`companion/docs/BACKEND_API_CONTRACT.md`](companion/docs/BACKEND_API_CONTRACT.md) for authenticated `/api/v1/*` endpoints (`sessions`, `interrupt`, `preferences`, `memories`, `risk-events`, trace export), webhook alerts, and WebSocket `touch`/`abort` JSON frames.
+- **Backend API & Touch-Interrupt Contract**: See [`companion/docs/BACKEND_API_CONTRACT.md`](companion/docs/BACKEND_API_CONTRACT.md) for authenticated `/api/v1/*` endpoints (`POST /api/v1/sessions`, `POST /api/v1/sessions/{id}/turns`, `POST /api/v1/sessions/{id}/end`, `GET /api/v1/sessions/current`, `GET /api/v1/sessions/{id}`, `GET /api/v1/sessions/{id}/trace`, `POST /api/v1/sessions/{id}/interrupt`, `/preferences`, `/memories/*`, `/risk-events/*`), webhook alerts, and WebSocket `touch`/`abort` JSON frames.
+- **Co-Hosting HTTP Control API with Xiaozhi**: Set `COMPANION_HTTP_API_PORT` (positive integer, plus optional `COMPANION_HTTP_API_HOST` defaulting to `127.0.0.1` and `COMPANION_HTTP_CORS_ORIGIN`) when running `./scripts/run_xiaozhi.ps1` to co-host the HTTP Control API inside `get_core()` under the same `CompanionCore` instance and single `WriterLease`.
 - **Upstream Patches**: Maintained in [`xiaozhi_patch/README.md`](xiaozhi_patch/README.md) pinned to upstream commit `92337881a7b6553614b47e137a774d02bf40512f` and verified via `xiaozhi_patch/apply.py`. See [`XIAOZHI_HANDOFF.md`](companion/docs/XIAOZHI_HANDOFF.md) for device provisioning:
 
 ```powershell

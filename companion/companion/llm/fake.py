@@ -202,12 +202,18 @@ class FakeLLM:
                     ]
                 }
             elif role == "analysis":
+                en_help = re.compile(
+                    r"\b(?:what should i do|how (?:do|can) i (?:handle|deal|cope)|"
+                    r"any (?:advice|tips)|help me figure out|can you help me with)\b",
+                    re.IGNORECASE,
+                )
                 value = {
                     "facts": [{"statement": latest["text"][:240], "evidence": [ref]}]
                     if ref
                     else [],
                     "expressed_need": "solve"
-                    if self.exercise_id or any("怎么办" in t["text"] for t in turns)
+                    if self.exercise_id
+                    or any("怎么办" in t["text"] or en_help.search(t["text"]) for t in turns)
                     else "listen",
                     "topic_summary": latest["text"][:240] if latest else "",
                     "pressure_types": [self.pressure],
@@ -232,13 +238,43 @@ class FakeLLM:
                 )
                 wants_help = payload["analysis"]["expressed_need"] == "solve"
                 from companion.cognition.policy import no_advice_blocks_text
+                from companion.memory.concepts import targets_overlap
 
-                boundary = any(
-                    m["kind"] == "interaction_boundary"
-                    and m.get("boundary_rule") == "no_advice"
-                    and no_advice_blocks_text(m.get("target"), latest["text"] if latest else "")
-                    for m in payload["memory"]
+                history_order = {
+                    row["text"][:500]: idx
+                    for idx, row in enumerate(payload.get("history", []))
+                    if row.get("role") == "user"
+                }
+                boundaries = sorted(
+                    (
+                        (history_order.get(m.get("value", ""), -1), idx, m)
+                        for idx, m in enumerate(payload["memory"])
+                        if m.get("kind") == "interaction_boundary"
+                    ),
+                    key=lambda item: (item[0], item[1]),
+                    reverse=True,
                 )
+                exceptions: list[str | None] = []
+                boundary = False
+                latest_text = latest["text"] if latest else ""
+                for _, _, m in boundaries:
+                    rule = m.get("boundary_rule")
+                    target = m.get("target")
+                    if rule in ("allow", "revoke"):
+                        exceptions.append(target)
+                    elif rule == "no_advice":
+                        masked = any(
+                            exc_target == target
+                            or (
+                                exc_target not in (None, "current_topic")
+                                and target not in (None, "current_topic")
+                                and targets_overlap(exc_target, target)
+                            )
+                            for exc_target in exceptions
+                        )
+                        if not masked and no_advice_blocks_text(target, latest_text):
+                            boundary = True
+                            break
                 action = (
                     payload["kind"] == "deliberation"
                     and wants_help

@@ -227,7 +227,7 @@ def test_user_memory_active_control_edit_block_delete_and_purge(config, store):
         core.close()
 
 
-def test_slide11_two_evenings_with_lin_bilingual_walkthrough(config, store):
+def test_two_evenings_with_lin_bilingual_walkthrough(config, store):
     fake = FakeLLM(
         streams=[
             "That sounds stressful. Want me to listen?",

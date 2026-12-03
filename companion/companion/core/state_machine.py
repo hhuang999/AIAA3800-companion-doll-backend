@@ -39,6 +39,20 @@ EN_TRANSITIONS = {
             r"just listen|not now|no thanks|don['’]?t want (?:tips|advice)|stop coaching)\b",
             re.IGNORECASE,
         ),
+        re.compile(r"\bnot that i (?:do not|don['’]?t) want to\b", re.IGNORECASE),
+        re.compile(
+            r"^(?:yes|yeah|yep|sure|okay|ok)\b[^.!?]{0,40}\b(?:but|actually|though)\b[^.!?]{0,40}\b"
+            r"(?:not|don['’]?t|no|tired|later|skip)\b",
+            re.IGNORECASE,
+        ),
+        re.compile(
+            r"\b(?:rather not|maybe later|not right now|skip (?:it|that|this)|"
+            r"don['’]?t feel up to (?:it|that)|don['’]?t want to try)\b",
+            re.IGNORECASE,
+        ),
+        re.compile(
+            r"(?:不是|倒不是)不(?:想|愿意)[^。！？!?]{0,16}(?:只是|就是|太累|好累|没力气|算了)"
+        ),
     ),
     "quiet": (
         re.compile(

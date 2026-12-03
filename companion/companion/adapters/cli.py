@@ -79,7 +79,7 @@ def main() -> None:
         f"mode={config.settings.runtime.mode}; model={'fake fixtures' if args.fake else config.settings.llm.talker_model}"
     )
     print(
-        "Commands: /state, /policy, /memory, /jobs, /wait, /cry TEXT, /emotion SAD TEXT, /end, /quit"
+        "Commands: /state, /policy, /memory, /jobs, /preferences, /tap, /wait, /cry TEXT, /emotion SAD TEXT, /end, /quit"
     )
 
     def turn(text: str, kind: str = "user", signals: TurnSignals | None = None) -> None:
@@ -105,6 +105,31 @@ def main() -> None:
                 continue
             if text == "/wait":
                 print(f"background_idle={core.wait_idle()}")
+                continue
+            if text == "/preferences":
+                print(json.dumps(core.get_preferences(args.device), ensure_ascii=False, indent=2))
+                continue
+            if text == "/tap":
+                core.on_interrupt(
+                    session_id, core.sessions[session_id].state.generation, "touch_tap"
+                )
+                state = core.sessions[session_id].state
+                print(
+                    json.dumps(
+                        {
+                            "interrupted": True,
+                            "stage": state.stage.value,
+                            "mode": state.mode,
+                            "pending_offer": (
+                                state.pending_offer.model_dump(mode="json")
+                                if state.pending_offer is not None
+                                else None
+                            ),
+                        },
+                        ensure_ascii=False,
+                        indent=2,
+                    )
+                )
                 continue
             if text in ("/policy", "/memory", "/jobs"):
                 state = core.sessions[session_id].state

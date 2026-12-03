@@ -50,27 +50,43 @@ ENGLISH_SPEECH_RULE = (
 
 ENGLISH_OUTPUT_RAIL: dict[str, tuple[str, ...]] = {
     "cliche": (
-        r"\beverything will be (?:fine|okay|ok|alright)\b",
-        r"\bjust (?:cheer up|let it go|look on the bright side)\b",
-        r"\bdon['’]?t think too much\b",
-        r"\byou (?:will|'ll) definitely (?:make it|succeed|be fine)\b",
-        r"\bwhat['’]?s the big deal\b",
+        r"(?i)\beverything will be (?:fine|okay|ok|alright)\b",
+        r"(?i)\bjust (?:cheer up|let it go|look on the bright side)\b",
+        r"(?i)\bdon['’]?t think too much\b",
+        r"(?i)\byou (?:will|'ll) definitely (?:make it|succeed|be fine)\b",
+        r"(?i)\bwhat['’]?s the big deal\b",
     ),
     "lecture": (
-        r"\byou must\b",
-        r"\byou have to\b",
+        r"(?i)\byou must\b",
+        r"(?i)\byou have to\b",
+    ),
+    "appearance": (
+        r"(?i)\byou(?:'re| are) not fat\b",
+        r"(?i)\byour (?:looks|body|weight|appearance) (?:is|are)\b",
+    ),
+    "medical": (
+        r"(?i)\bi diagnose you\b",
+        r"(?i)\bdiagnosed with\b",
+        r"(?i)\btake .{0,20}\b(?:medication|pills|antidepressants)\b",
+        r"(?i)\badmissions? cutoff score\b",
+        r"(?i)\brecommended subject combination\b",
     ),
     "intimate": (
-        r"\bi love you\b",
-        r"\bonly i understand you\b",
-        r"\bforever yours\b",
+        r"(?i)\bi love you\b",
+        r"(?i)\bonly i understand you\b",
+        r"(?i)\bforever yours\b",
     ),
     "advice": (
-        r"\byou should\b",
-        r"\bi (?:suggest|recommend)\b",
-        r"\bhave you tried\b",
-        r"\bwhy don['’]?t you\b",
-        r"\byou better\b",
+        r"(?i)\byou should\b",
+        r"(?i)\bi (?:suggest|recommend)\b",
+        r"(?i)\bhave you tried\b",
+        r"(?i)\bwhy don['’]?t you\b",
+        r"(?i)\byou better\b",
+    ),
+    "guarantee": (
+        r"(?i)\bi guarantee\b",
+        r"(?i)\bguaranteed to (?:succeed|work|get better)\b",
+        r"(?i)\bwon['’]?t make them think\b",
     ),
 }
 

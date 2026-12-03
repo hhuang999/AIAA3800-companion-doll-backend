@@ -95,6 +95,7 @@ Kindren translates 19 psychology and HCI sources ([`references.bib`](companion/d
 - **Family & Social**: `expectation_boundary` (separating parental anxiety from tonight's pace; blocked in `unsafe_relationship`), `safe_communication` (low-pressure phrasing when `safe_contact` holds), `safe_support` (bridging to a trusted human).
 - **Future & Bedtime**: `values_exploration` (one verifiable curiosity question; blocked at bedtime), `worry_parking` (externalizing one bedtime concern and stopping).
 - **3 Fixed-Audio Exercises (`< 90s`, 24 pre-synthesized segments)**: `breathing_60s` (43.5s), `grounding` (41.7s), and `bedtime` (39.0s).
+- **4 Contextual Exclusions**: `exhaustion` freezes uninvited tasks, `bedtime` blocks daytime cards, `unsafe_relationship` limits suggestions to voluntary `safe_support`, and `body_focus_distress` excludes `breathing_60s` / `bedtime` while substituting eyes-open `grounding`.
 
 ![Bounded multi-agent deliberation with cross-family critic](docs/assets/diagrams/07-multiagent-deliberation.png)
 
@@ -112,10 +113,10 @@ Instead of brittle keyword matching, Kindren parses **Emotion**, **Subject**, **
 
 | Sample Utterance | Structured Parse (`Emotion · Subject · Polarity · Time · Basis`) | System Effect |
 | --- | --- | --- |
-| *"I'm not sad, just nervous."* | `sadness` (`denied`) · `worry` (`affirmed`) · `self` · `current` · `self-report` | Validates nervousness without mislabeling sadness |
-| *"I was sad yesterday."* | `sadness` · `self` · `affirmed` · `past` · `self-report` | Separates past feelings from current state |
-| *"She said she's sad."* | `sadness` · `other` · `affirmed` · `current` · `reported_other` | Keeps friend's feeling separate from user state |
-| *"Stop asking. I'm tired."* | `fatigue` · `self` · `affirmed` · `current` · `stop_signal` | Sets `question_budget = 0` and stops follow-ups |
+| *"I'm not sad, just nervous."* | `sadness` (`denied`) + `worry` (`affirmed`) · `self` · `current` · `self_report` | Validates nervousness without mislabeling sadness |
+| *"I was sad yesterday."* | `sadness` · `self` · `affirmed` · `past` · `self_report` | Separates past feelings from current state |
+| *"She said she's sad."* | `sadness` · `other` · `affirmed` · `current` · `self_report` | Keeps friend's feeling separate from user state |
+| *"Stop asking. I'm tired."* | `exhaustion` · `self` · `affirmed` · `current` · `self_report` | Sets `Stage.quiet` / `question_budget = 0` and stops follow-ups |
 
 ### Source-Entailed Grounded Memory & User Control
 
@@ -167,7 +168,7 @@ Memory extraction and `end_consolidation` share a bounded `2 Calls / 20 s` budge
 
 ### Physical Desk Prototype (Real Demo Stills)
 
-Video poster frames extracted directly from the integrated ESP32-S3 plush hardware demo in `AIAA3800_final.pptx` (Slide 14; original MP4 clips remain in the presentation deck):
+Video poster frames captured from the integrated ESP32-S3 physical desk plush prototype hardware demonstration:
 
 <table align="center">
   <tr>
@@ -195,7 +196,7 @@ Video poster frames extracted directly from the integrated ESP32-S3 plush hardwa
 
 ### Real Backend Contracts
 
-- **Authenticated HTTP Control API & Hardware WebSocket**: Documented in [`companion/docs/BACKEND_API_CONTRACT.md`](companion/docs/BACKEND_API_CONTRACT.md). Both HTTP (`/api/v1/*`) and Xiaozhi ESP32-S3 WebSocket (`ws://<host>:8000/xiaozhi/v1/`) share device-scoped Bearer credentials (`device-access.json`) mapped server-side to `user_key`, exposing `/sessions/*`, `/sessions/{id}/interrupt` (Tap-to-Stop), `/preferences`, `/memories/*`, `/risk-events/*`, and per-turn trace export.
+- **Authenticated HTTP Control API & Hardware WebSocket**: Documented in [`companion/docs/BACKEND_API_CONTRACT.md`](companion/docs/BACKEND_API_CONTRACT.md). Both HTTP (`/api/v1/*`) and Xiaozhi ESP32-S3 WebSocket (`ws://<host>:8000/xiaozhi/v1/`) share device-scoped Bearer credentials (`device-access.json`) mapped server-side to `user_key` (and can be co-hosted in one process via `COMPANION_HTTP_API_PORT` under a single `WriterLease`), exposing `POST /api/v1/sessions`, `POST /api/v1/sessions/{id}/turns`, `POST /api/v1/sessions/{id}/end`, `GET /api/v1/sessions/{id}/trace`, `/sessions/{id}/interrupt` (Tap-to-Stop), `/preferences`, `/memories/*`, and `/risk-events/*`.
 - **Local Quickstart** (see [`ENGINEERING.md`](ENGINEERING.md) for full setup and CLI commands):
   ```powershell
   ./scripts/setup.ps1
@@ -208,9 +209,9 @@ Video poster frames extracted directly from the integrated ESP32-S3 plush hardwa
 
 | Evidence Artifact | Scope & Key Measurements |
 | --- | --- |
-| [`HCI_CLOSED_LOOP_EVAL.md`](companion/docs/evidence/HCI_CLOSED_LOOP_EVAL.md) | Reproducible closed-loop evaluation (`scripts/eval_hci_closed_loop.py`) covering 5D emotion polarity/scope, persistent `listen_only_default` / `max_questions_per_turn`, cross-session `support_experience` adaptation, Tap-to-Stop interruption, and per-turn trace export. |
-| [`course-2.0-bench.json`](companion/docs/evidence/course-2.0-bench.json) | `2026-11-21` multi-turn live-model replay (**22/22 scenarios**, **12/12 targets**, **0 timeouts**, cognition P50 **5889.1 ms**); streaming text 1st-sentence P50 **1109.5 ms** ($n=30$); Xiaozhi loopback Opus client 1st-packet P50 **2656.0 ms** ($n=30$, 0 failures). |
-| [`online-regression-20261109.json`](companion/docs/evidence/online-regression-20261109.json) | `2026-11-09` synthetic safety matrix ($n=120$): **40/40** high-risk recall, **0.0** false-high rate, `16.0 ms` crisis abort-to-stop. |
+| [`HCI_CLOSED_LOOP_EVAL.md`](companion/docs/evidence/HCI_CLOSED_LOOP_EVAL.md) | Reproducible closed-loop evaluation (`scripts/eval_hci_closed_loop.py`) covering 5D emotion polarity/scope, persistent `listen_only_default` / `max_questions_per_turn`, cross-session `support_experience` adaptation, Tap-to-Stop interruption (`4.6 ms` in-process touch yield), and per-turn trace export. |
+| [`course-2.0-bench.json`](companion/docs/evidence/course-2.0-bench.json) | `2026-11-21` multi-turn live-model replay (**22/22 scenarios**, **12/12 targets**, **0 timeouts**, cognition P50 **5889.1 ms**; text emission `1.06 s` P50 `1062.0 ms`); standalone streaming text 1st-sentence P50 **1109.5 ms** ($n=30$); Xiaozhi loopback onset `2.66 s` (**2656.0 ms** P50, WebSocket submission to first Opus packet, $n=30$, 0 failures). |
+| [`online-regression-20261109.json`](companion/docs/evidence/online-regression-20261109.json) | `2026-11-09` synthetic safety matrix ($n=120$): **40/40** high-risk recall, **0.0** false-high rate, `187 ms` crisis onset (WebSocket submission to first Opus packet), `16.0 ms` stop control (abort turnaround). |
 | [`grounded-memory-20261109.json`](companion/docs/evidence/grounded-memory-20261109.json) | `2026-11-09` grounded memory verification: **8/8** extraction boundary checks and **6/6** counterfactual premise-entailment checks. |
 
 ---
