@@ -181,7 +181,7 @@ class Talker:
         if card != (context.card_id or "-"):
             violations.append("card_not_allowed")
         if offer != "-":
-            # Invitations are issued by the deterministic template path.
+            # Invitations are gated by StateMachine directives rather than the tag offer field.
             violations.append("offer_not_allowed")
         if emoji not in self.config.rules["emojis"]["allowed"]:
             violations.append("emoji_not_allowed")

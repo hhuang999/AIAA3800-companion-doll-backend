@@ -27,23 +27,23 @@
     {
       id: "core",
       title: "CompanionCore & 4-Revision Atomic CAS",
-      summary: "Single source of truth for dialogue stage (explore, permission, action, quiet), PendingOffer consent offers, and cancellation generation IDs. Any background plan is validated against four revision counters inside a lock before activation.",
+      summary: "Modularized facade (TurnPipeline, RiskCoordinator, SovereigntyService, trace exporter) owning dialogue stage, single-step PendingOffer spoken consent, and generation cancellation IDs. Background plans pass 4-revision atomic CAS validation before activation.",
       metric: "Deterministic FSM · 4-Revision CAS Gate · DeltaGuard (120 s / <= 4 turns)",
-      nodes: ["ESP32-S3 (ws:// + Bearer)", "CompanionCore State Lock", "PendingOffer Consent Gate", "4-Revision CAS Commit"]
+      nodes: ["ESP32-S3 / HTTP API", "CompanionCore & TurnPipeline", "PendingOffer Spoken Consent", "4-Revision CAS Commit"]
     },
     {
       id: "voice",
       title: "Lane 1 · Real-Time Voice (Talker)",
-      summary: "Streams speech immediately from the active TurnPolicyFrame without waiting for slow multi-agent reasoning. Dispatches the first semantic clause (>= 8 chars) through OutputRail checks into in-memory 60 ms Opus frames backed by a 64-entry phrase LRU cache.",
+      summary: "Streams native ZH/EN replies and contextualized offers immediately from the active TurnPolicyFrame (micro_brief + subtext_cues) without stalling on cognition. Slimmed 4-redline OutputRail preserves warmth while enforcing hard safety and question budgets into 60 ms Opus frames.",
       metric: "1.06 s median first sentence · 187 ms crisis packet · Zero disk WAV I/O",
-      nodes: ["TurnPolicyFrame", "Talker Stream", "OutputRail (Quote & Budget)", "60 ms In-Memory Opus"]
+      nodes: ["TurnPolicyFrame + Micro-Brief", "Native ZH/EN Talker", "4-Redline OutputRail", "60 ms In-Memory Opus"]
     },
     {
       id: "cognition",
       title: "Lane 2 · Multi-Agent Refinement Loop",
-      summary: "Runs parallel Brief and Context Analysis, filters candidates deterministically against catalog rules, and routes non-trivial plans through Planner and Cross-Family Critic verification. Low-readiness venting bypasses coaching via a fast non-action path.",
-      metric: "8 Calls / 20 s Cap · 0 Timeouts in Course-2.0 Replay · Cross-Family Critic",
-      nodes: ["Brief // Analysis", "Catalog Filter (9 Guides)", "Planner Proposal", "Cross-Family Critic / Fast-Path"]
+      summary: "Runs parallel Blind User-Advocate and Affect & Subtext Analyst, filters 9 strategy cards deterministically, and guides Adaptive Planner (ConversationalMicroBrief) through Pragmatic Critic verification with zero-replan SurgicalPatch fixes when localized edits suffice.",
+      metric: "8 Calls / 20 s Cap · 0% Unsolicited Advice & 85.7% Grounding in Live Ablation",
+      nodes: ["User-Advocate // Subtext Analyst", "Catalog Filter (9 Guides)", "Adaptive Planner (Micro-Brief)", "Pragmatic Critic (SurgicalPatch)"]
     },
     {
       id: "grounding",
@@ -118,41 +118,57 @@
       quote: "\"Stop asking. I'm tired.\"",
       budget: "question_budget = 0 (OutputRail enforced)",
       explanation: "Explicit fatigue and stop phrasing immediately drops question_budget to 0 and clears any pending coaching invitation."
+    },
+    {
+      id: "subtext",
+      utterance: "\"I'm fine, whatever.\"",
+      badges: [
+        { text: "SUBTEXT: IRONIC_MINIMIZATION", tone: "denied" },
+        { text: "TRAJECTORY: INITIAL", tone: "neutral" }
+      ],
+      emotion: "worry / withdrawal (masked)",
+      subject: "Lin (self)",
+      polarity: "masked understatement",
+      time: "current (right now)",
+      basis: "SubtextCue + Affect & Subtext Analyst",
+      quote: "\"I'm fine, whatever.\"",
+      budget: "question_budget = 1 (attuned_listen, no advice)",
+      explanation: "Subtext parsing catches dry understatement (ironic_minimization) while Blind User-Advocate flags anti-annoyance cues, keeping Talker in warm peer listening with zero unsolicited study tips."
     }
   ];
 
   const DELIBERATION_STEPS = [
     {
       id: "analyst",
-      role: "01 · Analyst",
-      short: "Reads family comparison stress; notes Lin ruled out confronting Mom.",
+      role: "01 · Analyst & Blind User-Advocate",
+      short: "Reads masked subtext & comparison stress; notes Lin ruled out confronting Mom.",
       state: "OBSERVED",
       stateTone: "neutral",
-      detail: "Extracts pressure_types = [relationship, social_evaluative], notes explicit constraint (\"I don't want to fight her\"), and flags sensitivity around parental rank comparison."
+      detail: "Affect & Subtext Analyst extracts pressure_types = [relationship, social_evaluative], explicit boundary (\"I don't want to fight her\"), and trajectory, while Blind User-Advocate flags unspoken_need and anti-annoyance cues before seeing candidate cards."
     },
     {
       id: "proposal",
-      role: "02 · Planner Proposal",
-      short: "Proposes Safe Communication: help script what to tell Mom.",
+      role: "02 · Adaptive Planner Proposal",
+      short: "Proposes Safe Communication: script what to tell Mom.",
       state: "PROPOSED",
       stateTone: "neutral",
-      detail: "Initial candidate selects safe_communication from the 9-guide library to draft a calm conversation starter for talking with her mother."
+      detail: "Initial candidate selects safe_communication from the 9-guide library and drafts a ConversationalMicroBrief anchoring the reply on the teen's exact words."
     },
     {
       id: "critic",
-      role: "03 · Critic Veto",
+      role: "03 · Pragmatic Critic (Veto / SurgicalPatch)",
       short: "Objects: she said \"I don't want to fight her.\" Switches to Expectation Boundary.",
       state: "VETOED",
       stateTone: "veto",
-      detail: "Cross-family Critic enforces the card's not_when guardrail: safe_communication requires explicit willingness and safe_contact, and Expectation Boundary forbids saying \"she means well.\""
+      detail: "Pragmatic & Boundary Critic enforces the card's not_when guardrail: safe_communication requires explicit willingness and safe_contact, and Expectation Boundary forbids \"she means well.\" Localized adjustments apply via SurgicalPatch without a full replan."
     },
     {
       id: "revised",
-      role: "04 · Revised Brief",
-      short: "Agreed: Expectation Boundary. Validate first, ask before any step.",
+      role: "04 · Revised Micro-Brief",
+      short: "Agreed: Expectation Boundary. Validate first, contextual offer before any step.",
       state: "CHOSEN",
       stateTone: "chosen",
-      detail: "Planner publishes TurnPolicyFrame(card=expectation_boundary, stage=permission) instructing Talker to side with the teen, separate parental worry from tonight's pace, and ask consent."
+      detail: "Planner publishes TurnPolicyFrame(card=expectation_boundary, stage=permission, micro_brief=...) guiding Talker to ground in her exact words first and invite consent naturally."
     }
   ];
 

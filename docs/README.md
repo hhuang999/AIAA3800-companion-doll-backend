@@ -1,8 +1,8 @@
 # Kindren Public Showcase & Visual Assets Guide
 
-The static site published from `main:/docs` presents **Kindren**, a consent-first voice companion and deterministic multi-agent backend for adolescent stress:
+The static site published from `main:/docs` presents **Kindren**, a consent-first voice companion and deterministic multi-agent backend for adolescent stress—reflecting the upgraded `main` architecture (`Blind User-Advocate` + `Affect & Subtext Analyst`, `Adaptive Strategy Planner` + `ConversationalMicroBrief`, `Pragmatic Critic` + `SurgicalPatch`, `7/7` deterministic closed-loop suites, and `9/9` live bilingual naturalness & single-prompt ablation runs), while branch `v2` preserves the initial report snapshot.
 
-- [`docs/index.html`](index.html): Interactive public showcase following the full narrative arc—Adolescent Stress & Survey Insights ($N=20{,}690$, $N=2{,}965$, CYCRC $N=8{,}563$), Consent-First Design, One Core / Three Lanes & 9-Strategy Deliberation, 5D Contextual Emotion, Grounded Memory & User Sovereignty, Two Evenings with Lin walkthrough, Physical Plush Demo Stills, Reproducible Evaluation & Real Backend API/Hardware Contracts, and a concise Quiet Engineering Boundary.
+- [`docs/index.html`](index.html): Interactive public showcase following the full narrative arc—Adolescent Stress & Survey Insights ($N=20{,}690$, $N=2{,}965$, CYCRC $N=8{,}563$), Consent-First Design, One Core / Three Lanes & 9-Strategy Deliberation, 5D Contextual Emotion & Subtext Trajectory, Two Evenings with Lin walkthrough, Physical Plush Demo Stills, Live Bilingual & Closed-Loop Benchmarks, and Cross-Platform Local Setup & Quiet Engineering Boundary.
 - [`docs/research-design/index.html`](research-design/index.html): Online Research & System Architecture Monograph (corresponding to [`PROJECT_RESEARCH_AND_SYSTEM_DESIGN.md`](../companion/docs/research-design/PROJECT_RESEARCH_AND_SYSTEM_DESIGN.md)).
 - [`docs/showcase.html`](showcase.html): Redirect shim preserving legacy links to `./`.
 - [`docs/assets/diagrams/`](assets/diagrams/): Vector `SVG` and `@2x PNG` architecture diagrams (`01-context-and-stressors` through `11-interaction-walkthroughs`).
@@ -29,11 +29,11 @@ The static site published from `main:/docs` presents **Kindren**, a consent-firs
 ## Updating & Verifying the Site
 
 1. After committing changes to `companion/companion/config/`, regenerate `docs/assets/project-data.json` from a clean Git commit:
-   ```powershell
-   .venv/Scripts/python.exe scripts/build_project_site.py --revision HEAD
+   ```sh
+   python scripts/build_project_site.py --revision HEAD
    ```
 2. Serve `docs/` locally over `127.0.0.1` and verify desktop (`1440×900`) and mobile (`390×844`) viewports for zero console errors, zero 404s, zero horizontal overflow, and intact interactive walkthroughs:
-   ```powershell
-   .venv/Scripts/python.exe -m http.server 8765 --bind 127.0.0.1 --directory docs
+   ```sh
+   python -m http.server 8765 --bind 127.0.0.1 --directory docs
    ```
 3. This directory contains only public structural metadata, real presentation visuals, and synthetic walkthroughs—never API keys, device tokens, SQLite databases, or user PII.

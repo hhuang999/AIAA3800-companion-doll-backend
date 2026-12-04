@@ -18,7 +18,7 @@
 
 `exercises/*.yaml` 保存文本、句后停顿与 `ExerciseProtocol`：自然呼吸不屏气（`breathing_60s`，5 句 / 13s 停顿 / 实测 43.5s）、外部注意可睁眼（`grounding`，4 句 / 11s 停顿 / 实测 41.7s）、睡前暂停要求明确睡前情境（`bedtime`，4 句 / 10s 停顿 / 实测 39.0s）。哭声触发共情与安全评估；策略邀请、具体练习邀请与单步执行许可均由确定性状态机分别仲裁。
 
-`content_manifest.yaml` 分开维护 19 项文献来源与实际阅读范围、逐条 SHA-256 自动核查记录，以及整包验收回执（`package_digest: ff5ff4205060847bd9ec7cbfeb24361cc45ff48837eff8b4d0f04f8bbbfafbe1`）。`status: enabled` 表示可供校验后的 `development` 使用，不替代专业临床或人工审核。修改任意策略卡或角色提示词须同步更新对应哈希与验收回执。
+`content_manifest.yaml` 分开维护 19 项文献来源与实际阅读范围、逐条 SHA-256 自动核查记录，以及整包验收回执（当前 `main` 双语策略与提示词包摘要 `package_digest: d756d65e1f4b3733ebab559b9c07a3d3c3d56659e627379b66113c0ff7d1069a`；初版报告对应的历史 `v2` 分支与 `course-2.0-bench.json` 基准摘要为 `ff5ff4205060847bd9ec7cbfeb24361cc45ff48837eff8b4d0f04f8bbbfafbe1`）。`status: enabled` 表示可供校验后的 `development` 使用，不替代专业临床或人工审核。修改任意策略卡或角色提示词须同步更新对应哈希与验收回执。
 
 ## 准备部署副本
 

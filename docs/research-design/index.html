@@ -232,8 +232,8 @@
           </table>
         </div>
 
-        <h3>3.2 Five-Dimensional Contextual Emotion Model</h3>
-        <p class="measure">The analyzer binds five structured dimensions directly to an anchored verbatim quote: <code>Emotion</code> (e.g., worry vs. sadness), <code>Subject</code> (self vs. other friend), <code>Polarity</code> (affirmed vs. denied), <code>Time</code> (current vs. past yesterday), and <code>Basis</code> (self-report, other-report, or explicit stop signal). When the student says &ldquo;Stop asking. I&rsquo;m tired,&rdquo; <code>question_budget</code> drops to <code>0</code> and is enforced deterministically by <code>OutputRail</code>.</p>
+        <h3>3.2 Five-Dimensional Contextual Emotion &amp; Subtext Trajectory Model</h3>
+        <p class="measure">The analyzer binds five structured dimensions directly to an anchored verbatim quote: <code>Emotion</code> (e.g., worry vs. sadness), <code>Subject</code> (self vs. other friend), <code>Polarity</code> (affirmed vs. denied), <code>Time</code> (current vs. past yesterday), and <code>Basis</code> (self-report, vocal signal, or explicit stop signal). On top of those 5 dimensions, Kindren tracks masked <code>SubtextCue</code> signals (<code>ironic_minimization</code>, <code>rest_guilt</code>, <code>burden_withdrawal</code>, <code>mixed_affect</code>) and intra-session <code>AffectTrajectory</code> (<code>initial</code>, <code>escalating</code>, <code>stuck</code>, <code>relieving</code>). When the student says &ldquo;Stop asking. I&rsquo;m tired,&rdquo; <code>question_budget</code> drops to <code>0</code> and is enforced deterministically by <code>OutputRail</code>.</p>
 
         <h3>3.3 Nine L2 Strategy Guides &amp; Three Fixed Audio Exercises</h3>
         <p class="measure">All L2 interventions require explicit user consent via a single-step <code>PendingOffer</code> transition. Negative lookahead patterns protect partial refusals (e.g., &ldquo;don&rsquo;t decide my whole future&rdquo; does not block small verifiable exploration), while explicit exclusions enforce context safety.</p>
@@ -267,9 +267,9 @@
 
       <section class="doc-section" id="architecture">
         <h2>4. One core authority, three decoupled lanes, and quote-verified memory</h2>
-        <p class="measure"><strong>Lane 1 (Real-Time Voice):</strong> <code>Talker</code> consumes the committed <code>TurnPolicyFrame</code>, validates Chinese/English closing quotes and question budgets via <code>OutputRail</code>, and streams the first semantic clause (&ge; 8 characters) directly into 60 ms in-memory Opus packets with a 64-entry phrase LRU cache and zero disk WAV writes.</p>
-        <p class="measure"><strong>Lane 2 (Bounded Multi-Agent Deliberation):</strong> Background jobs run under an 8-call / 20 s cap. Parallel <code>Brief</code> and <code>Analysis</code> feed deterministic catalog filtering, followed by <code>Planner</code> proposal and cross-family <code>Critic</code> verification (or <code>fast_path_non_action</code> when venting, preserving any active offer via <code>protects_active_offer</code>).</p>
-        <p class="measure"><strong>Lane 3 &amp; CAS Authority:</strong> Before any background plan activates, <code>CompanionCore</code> runs a 4-revision atomic Compare-And-Swap check inside a state lock; mid-flight user interruptions trigger single-call <code>DeltaChecker</code> validation within a <code>120 s / &le; 4 turns</code> window. At session end, <code>ConsolidationGrounder</code> shares a 2-call / 20 s budget to verify extracted facts against verbatim user quotes before committing to SQLite under a single-writer <code>WriterLease</code> with 8 domain concept clusters (e.g., <code>identity_name</code>, <code>parent_family</code>, <code>exam_grade</code>).</p>
+        <p class="measure"><strong>Lane 1 (Real-Time Voice):</strong> <code>Talker</code> consumes the committed <code>TurnPolicyFrame</code> (including <code>micro_brief</code>, <code>subtext_cues</code>, and <code>affect_trajectory</code>), renders native Chinese or English peer phrasing and contextualized offers, enforces slimmed 4-redline <code>OutputRail</code> guardrails and per-turn <code>question_budget</code>, and streams the first semantic clause (&ge; 8 characters) directly into 60 ms in-memory Opus packets with a 64-entry phrase LRU cache and zero disk WAV writes.</p>
+        <p class="measure"><strong>Lane 2 (Bounded 4-Role Multi-Agent Deliberation):</strong> Background jobs run under an 8-call / 20 s cap. Parallel <code>Blind User-Advocate</code> (<code>brief.j2</code>, surfacing <code>unspoken_need</code> and <code>anti_annoyance_cues</code>) and <code>Affect &amp; Subtext Analyst</code> (<code>analysis.j2</code>) feed deterministic catalog filtering, followed by <code>Adaptive Strategy Planner</code> (emitting <code>ConversationalMicroBrief</code>) and cross-family <code>Pragmatic &amp; Boundary Critic</code> review with localized <code>SurgicalPatch</code> fixes (or <code>fast_path_non_action</code> on venting turns, preserving any active offer via <code>protects_active_offer</code>).</p>
+        <p class="measure"><strong>Lane 3 &amp; CAS Authority:</strong> Before any background plan activates, <code>CompanionCore</code> runs a 4-revision atomic Compare-And-Swap check inside <code>cognition/publisher.py</code>; mid-flight user interruptions trigger single-call <code>DeltaChecker</code> validation within a <code>120 s / &le; 4 turns</code> window. At session end, <code>ConsolidationGrounder</code> shares a 2-call / 20 s budget to verify extracted facts against verbatim user quotes before committing to SQLite under a single-writer <code>WriterLease</code> with 8 domain concept clusters (e.g., <code>identity_name</code>, <code>parent_family</code>, <code>exam_grade</code>).</p>
       </section>
 
       <section class="doc-section" id="diagrams">
@@ -411,7 +411,7 @@
 
       <section class="doc-section" id="evaluation">
         <h2>6. End-to-end validation across memory, safety, voice, and control</h2>
-        <p class="measure">Validation combines Slide 13's <strong>226 benchmark cases</strong> and <strong>619 automated checks</strong> (plus live-model voice loopback benchmarks in <code>companion/docs/evidence/</code>) with this repository's reproducible offline regression suite (<code>scripts/check.py</code> + 6/6 suites in <code>scripts/eval_hci_closed_loop.py</code>).</p>
+        <p class="measure">Validation combines Slide 13&rsquo;s <strong>226 benchmark cases</strong> and <strong>619 automated checks</strong> (archived in <code>companion/docs/evidence/</code>) with this repository&rsquo;s reproducible <strong>282</strong> offline regression checks (<code>scripts/check.py</code>), <strong>7/7</strong> closed-loop HCI suites (<code>scripts/eval_hci_closed_loop.py</code>), and <strong>9/9</strong> live bilingual naturalness + single-prompt ablation runs (<code>scripts/eval_live_naturalness.py</code>).</p>
 
         <div class="table-scroll">
           <table>
@@ -423,6 +423,16 @@
               </tr>
             </thead>
             <tbody>
+              <tr>
+                <td>Closed-Loop HCI Invariants (7 suites)</td>
+                <td><strong>7 / 7 suites passed</strong></td>
+                <td>5D emotion 12/12 &middot; Single-step spoken consent &amp; preferences &middot; Tap-to-Stop 2.59 ms &middot; Feedback adaptation &middot; HTTP/memory sovereignty &middot; Lin 9/9 &middot; v3 subtext &amp; multi-agent trace</td>
+              </tr>
+              <tr>
+                <td>Live Bilingual Naturalness &amp; Ablation</td>
+                <td><strong>9 / 9 scenarios &middot; 0% unsolicited</strong></td>
+                <td>Single-Prompt vs. Multi-Agent ablation: 28.6% &rarr; 0.0% unsolicited advice &middot; 0.0% &rarr; 85.7% micro-brief grounding &middot; 75.0% &rarr; 100.0% boundary/safety adherence &middot; 0 unintended fallbacks</td>
+              </tr>
               <tr>
                 <td>Safety Classification (120 cases)</td>
                 <td><strong>40 / 40 high-risk caught</strong></td>
@@ -454,7 +464,8 @@
       </section>
 
       <section class="doc-section" id="modules">
-        <h2>7. Repository module layout and PowerShell entry points</h2>
+        <h2>7. Repository module layout and cross-platform entry points</h2>
+        <p class="measure" style="margin-bottom: 16px;">Branch <code>main</code> hosts the refactored modular runtime below (<code>282</code> offline checks); branch <code>v2</code> preserves the initial <code>243</code>-check baseline matching the initial report snapshot.</p>
         <div class="table-scroll">
           <table>
             <thead>
@@ -468,12 +479,12 @@
               <tr>
                 <td>Core State &amp; Output</td>
                 <td><code>companion/companion/core/</code></td>
-                <td><code>CompanionCore</code>, deterministic <code>StateMachine</code>, <code>generation</code> cancellation, <code>Talker</code> clause streaming, <code>OutputRail</code>, silent <code>risk.py</code></td>
+                <td><code>CompanionCore</code> (<code>api.py</code>), <code>TurnPipeline</code> (<code>turn_pipeline.py</code>), <code>RiskCoordinator</code>, <code>SovereigntyService</code>, <code>trace.py</code>, bilingual <code>nlu.py</code>, 5D/subtext <code>emotion.py</code>, <code>StateMachine</code>, <code>Talker</code>, slimmed <code>OutputRail</code></td>
               </tr>
               <tr>
                 <td>Bounded Multi-Agent Loop</td>
                 <td><code>companion/companion/cognition/</code></td>
-                <td>Fair <code>Scheduler</code>, 4-revision CAS <code>Orchestrator</code>, <code>Brief</code> / <code>Analysis</code> / <code>Planner</code> / <code>Critic</code> / <code>DeltaChecker</code>, scoped boundary <code>policy.py</code></td>
+                <td><code>Cognition</code> (<code>orchestrator.py</code>), <code>workflows.py</code> (<code>Blind User-Advocate</code> // <code>Analyst</code> &rarr; <code>Adaptive Planner</code> &rarr; <code>Critic</code> + <code>SurgicalPatch</code>), <code>publisher.py</code> (4-revision CAS), <code>Scheduler</code>, scoped <code>policy.py</code></td>
               </tr>
               <tr>
                 <td>Grounded Memory &amp; Store</td>
@@ -483,27 +494,27 @@
               <tr>
                 <td>Content &amp; Fixed Audio</td>
                 <td><code>companion/companion/content/</code>, <code>config/</code></td>
-                <td>9 strategy YAML cards, 3 exercise specs, <code>.j2</code> prompt templates, admission digest checks, fixed audio bindings</td>
+                <td>9 strategy YAML cards, 3 exercise specs, native ZH/EN <code>.j2</code> prompt templates, admission digest checks, fixed audio bindings</td>
               </tr>
               <tr>
-                <td>Device &amp; CLI Adapters</td>
+                <td>Device, HTTP &amp; CLI Adapters</td>
                 <td><code>companion/companion/adapters/</code>, <code>xiaozhi_patch/</code></td>
-                <td>ESP32-S3 WebSocket + 60 ms Opus adapter, 64-entry LRU cache, offline script runner, read-only WAL dashboard, pinned upstream patch</td>
+                <td>Authenticated HTTP Control API (<code>http_api.py</code>), ESP32-S3 WebSocket + 60 ms Opus adapter, CLI runner, read-only WAL dashboard, pinned upstream patch</td>
               </tr>
             </tbody>
           </table>
         </div>
 
         <div class="cmd-panel">
-<pre><span class="cm"># 1. Create Windows Python 3.10 .venv</span>
-./scripts/setup.ps1
+<pre><span class="cm"># 1. macOS / Linux (bash) or Windows (PowerShell): initialize Python 3.10+ .venv</span>
+./scripts/setup.sh       <span class="cm"># Windows: ./scripts/setup.ps1</span>
 
-<span class="cm"># 2. Run Ruff lint, formatting, and all offline pytest suites</span>
-./scripts/run.ps1 test
+<span class="cm"># 2. Run Ruff lint, formatting check, and all 282 offline pytest checks</span>
+./scripts/run.sh test    <span class="cm"># Windows: ./scripts/run.ps1 test</span>
 
-<span class="cm"># 3. Run scripted offline conversation or read-only WAL dashboard</span>
-./scripts/run.ps1 fake --db data/development.db
-./scripts/run.ps1 dashboard --db data/development.db</pre>
+<span class="cm"># 3. Run offline scripted conversation or read-only WAL dashboard</span>
+./scripts/run.sh fake --db data/development.db       <span class="cm"># Windows: ./scripts/run.ps1 fake --db data/development.db</span>
+./scripts/run.sh dashboard --db data/development.db  <span class="cm"># Windows: ./scripts/run.ps1 dashboard --db data/development.db</span></pre>
         </div>
       </section>
 
@@ -543,7 +554,7 @@
         <p>Non-clinical HKUST(GZ) AIAA 3800 course prototype. Evaluation metrics reflect synthetic offline suites and local loopback tests; external crisis alert delivery still requires production testing.</p>
       </div>
       <div class="footer-row">
-        <span>Kindren &middot; Visuals extracted from <a href="../assets/image-provenance.json" target="_blank" rel="noreferrer">AIAA3800_final.pptx</a> and repository engineering diagrams.</span>
+        <span>Kindren &middot; Course presentation visuals (<a href="../assets/image-provenance.json" target="_blank" rel="noreferrer">provenance JSON</a>) and repository engineering diagrams.</span>
         <div class="footer-links">
           <a href="../">Showcase Home</a>
           <a href="../assets/project-data.json" target="_blank" rel="noreferrer">Catalog JSON</a>

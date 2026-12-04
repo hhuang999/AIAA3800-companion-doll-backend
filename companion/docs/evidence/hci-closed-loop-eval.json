@@ -361,7 +361,7 @@
     },
     "tap_to_stop": {
       "all_passed": true,
-      "yield_latency_ms": 2.59,
+      "yield_latency_ms": 4.647,
       "events_recorded": 15
     },
     "cross_session_adaptation": {

@@ -1132,8 +1132,8 @@ def render_markdown(report: dict) -> str:
         "",
         "## Reproduce",
         "",
-        "```powershell",
-        ".venv/Scripts/python.exe scripts/eval_hci_closed_loop.py",
+        "```sh",
+        "python scripts/eval_hci_closed_loop.py",
         "```",
         "",
     ]

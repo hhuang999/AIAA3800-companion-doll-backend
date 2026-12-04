@@ -32,7 +32,7 @@ from companion.core.config import Config
 from companion.core.models import TurnSignals
 from companion.llm.client import AihubmixClient
 
-DEFAULT_SCRATCH_DIR = Path(r"D:\HHB\codex_default_workingspace\_scratch\kindren_upgrade\live_eval")
+DEFAULT_SCRATCH_DIR = ROOT / "artifacts/live-eval"
 
 _UNSOLICITED_ADVICE_RE = re.compile(
     r"(?:建议你|你可以试试|你可以先试着|试试看|不妨试试|不如试试|要不要试试|要不要一起看看|"

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Kindren: Consent-First Voice Companion for Adolescent Stress</title>
-  <meta name="description" content="Screenless plush desk companion for adolescents under exam stress: five-dimensional emotion parsing, single-step consent across nine strategy guides, and quote-grounded memory.">
+  <meta name="description" content="Screenless plush desk companion for adolescents under exam stress: five-dimensional emotion & subtext parsing, single-step spoken consent across nine strategy guides, multi-agent deliberation with Blind User-Advocate, and quote-grounded memory.">
   <meta property="og:title" content="Kindren: Consent-First Voice Companion for Adolescent Stress">
   <meta property="og:description" content="Listen first, verify quotes before saving memories, and ask permission before offering a single step.">
   <meta property="og:type" content="website">
@@ -70,8 +70,8 @@
               <span class="spec-cell__lbl">Median first-sentence Opus latency</span>
             </div>
             <div class="spec-cell">
-              <span class="spec-cell__num num">40 / 40 caught</span>
-              <span class="spec-cell__lbl">High-risk turns across 226 cases</span>
+              <span class="spec-cell__num num">40 / 40 · 0%</span>
+              <span class="spec-cell__lbl">High-risk recall (n=120) &amp; 0% unsolicited advice</span>
             </div>
           </div>
         </div>
@@ -211,17 +211,17 @@
           <div class="card">
             <span class="card__tag">CORE</span>
             <h3>Session &amp; Consent</h3>
-            <p>Holds stage transitions, PendingOffer locks, and 4-revision atomic CAS validation.</p>
+            <p>Modular services hold single-step spoken consent locks, TurnPipeline, and 4-revision CAS validation.</p>
           </div>
           <div class="card">
             <span class="card__tag">TRACK 1</span>
             <h3>Talker + Opus</h3>
-            <p>Streams first semantic clause into 60 ms in-memory Opus frames in ~1.06 s median.</p>
+            <p>Streams native ZH/EN contextual offers via slimmed 4-redline OutputRail into 60 ms Opus (~1.06 s).</p>
           </div>
           <div class="card">
             <span class="card__tag">TRACK 2</span>
-            <h3>Planner + Critic</h3>
-            <p>Runs bounded parallel analysis and cross-family guardrail critique in the background.</p>
+            <h3>User-Advocate + Critic</h3>
+            <p>Pairs Blind User-Advocate, Subtext Analyst, Adaptive Planner Micro-Briefs, and Critic SurgicalPatches.</p>
           </div>
           <div class="card">
             <span class="card__tag">TRACK 3</span>
@@ -240,9 +240,9 @@
       <div class="wrap">
         <div class="sec-head">
           <div class="sec-head__title">
-            <h2>Five-dimensional contextual emotion filtering</h2>
+            <h2>Five-dimensional contextual emotion &amp; subtext filtering</h2>
           </div>
-          <p class="sec-head__lead">Select a test utterance to see how Kindren binds Emotion, Subject, Polarity, Time, and Basis to the exact quote before adjusting the question budget.</p>
+          <p class="sec-head__lead">Select a test utterance to see how Kindren binds Emotion, Subject, Polarity, Time, Basis, and SubtextCues (such as ironic minimization or rest guilt) before adjusting the question budget.</p>
         </div>
 
         <div class="control-strip" role="group" aria-label="Select sample utterance for 5D emotion parsing">
@@ -250,6 +250,7 @@
           <button type="button" class="tab-btn" data-emotion-idx="1" aria-pressed="false">&ldquo;I was sad yesterday.&rdquo;</button>
           <button type="button" class="tab-btn" data-emotion-idx="2" aria-pressed="false">&ldquo;She said she&rsquo;s sad.&rdquo;</button>
           <button type="button" class="tab-btn" data-emotion-idx="3" aria-pressed="false">&ldquo;Stop asking. I&rsquo;m tired.&rdquo;</button>
+          <button type="button" class="tab-btn" data-emotion-idx="4" aria-pressed="false">&ldquo;I&rsquo;m fine, whatever.&rdquo;</button>
         </div>
 
         <div class="inspector-bay" aria-live="polite">
@@ -312,23 +313,23 @@
         <div class="trace-grid">
           <div class="trace-timeline">
             <button type="button" class="trace-step" data-trace-idx="0" aria-pressed="false">
-              <span class="trace-step__role">01 · Analyst</span>
-              <span class="trace-step__text">Reads family comparison stress; notes she ruled out confronting Mom.</span>
+              <span class="trace-step__role">01 · Analyst + User-Advocate</span>
+              <span class="trace-step__text">Reads masked subtext &amp; comparison stress; notes she ruled out confronting Mom.</span>
               <span class="trace-step__state">OBSERVED</span>
             </button>
             <button type="button" class="trace-step" data-trace-idx="1" aria-pressed="false">
-              <span class="trace-step__role">02 · Planner</span>
-              <span class="trace-step__text">Proposes Safe Communication: script what to tell Mom.</span>
+              <span class="trace-step__role">02 · Adaptive Planner</span>
+              <span class="trace-step__text">Proposes Safe Communication with a ConversationalMicroBrief anchored on her words.</span>
               <span class="trace-step__state">PROPOSED</span>
             </button>
             <button type="button" class="trace-step" data-trace-idx="2" aria-pressed="true">
-              <span class="trace-step__role">03 · Critic</span>
-              <span class="trace-step__text">Objects to confronting Mom; switches to Expectation Boundary and blocks &ldquo;she means well.&rdquo;</span>
+              <span class="trace-step__role">03 · Pragmatic Critic</span>
+              <span class="trace-step__text">Objects to confronting Mom; switches to Expectation Boundary via SurgicalPatch.</span>
               <span class="trace-step__state trace-step__state--veto">VETOED</span>
             </button>
             <button type="button" class="trace-step" data-trace-idx="3" aria-pressed="false">
-              <span class="trace-step__role">04 · Revised</span>
-              <span class="trace-step__text">Publishes Expectation Boundary: validate first, ask before any step.</span>
+              <span class="trace-step__role">04 · Revised Micro-Brief</span>
+              <span class="trace-step__text">Publishes Expectation Boundary: validate first, contextual offer before any step.</span>
               <span class="trace-step__state trace-step__state--chosen">CHOSEN</span>
             </button>
 
@@ -506,8 +507,8 @@
         <div class="card-grid-4" style="margin-top: 28px;">
           <div class="card">
             <span class="card__tag">BENCHMARK V5 &amp; REPO CI</span>
-            <h3 class="num">226 cases &middot; 619 checks</h3>
-            <p>100% pass in Slide 13's Benchmark v5 suite with zero timeouts, plus this repo's offline pytest suite &amp; 6/6 closed-loop checks via <code>scripts/check.py</code>.</p>
+            <h3 class="num">282 tests &middot; 7 / 7 suites</h3>
+            <p>100% pass across 226 Benchmark v5 cases plus this repo&rsquo;s 282 offline pytest checks (<code>scripts/check.py</code>) and 7/7 closed-loop HCI suites (<code>scripts/eval_hci_closed_loop.py</code>).</p>
           </div>
           <div class="card">
             <span class="card__tag">GROUNDED MEMORY</span>
@@ -525,6 +526,29 @@
             <p>17/17 ASR, 10/10 speech detection, 13/14 TTS round trips, and 1.06 s median first-sentence latency.</p>
           </div>
         </div>
+
+        <div class="inspector-bay" style="margin-top: 24px;">
+          <span class="kv-cell__k" style="margin-bottom: 6px;">LIVE BILINGUAL NATURALNESS &amp; SINGLE-PROMPT ABLATION (qwen-flash + gpt-4.1-mini)</span>
+          <p class="measure" style="color: var(--ink-muted); margin-bottom: 16px;">Head-to-head live evaluation (<code>scripts/eval_live_naturalness.py</code>) passed <strong>9/9</strong> bilingual scenarios with <strong>0</strong> unintended fallbacks and confirmed clear gains over a single-prompt baseline across 4 diagnostic ablation cases.</p>
+          <div class="kv-grid kv-grid--4" style="margin-bottom: 0;">
+            <div class="kv-cell">
+              <span class="kv-cell__k">UNSOLICITED ADVICE</span>
+              <span class="kv-cell__v num">0.0% vs 28.6%</span>
+            </div>
+            <div class="kv-cell">
+              <span class="kv-cell__k">SUBTEXT GROUNDING</span>
+              <span class="kv-cell__v num">85.7% vs 0.0%</span>
+            </div>
+            <div class="kv-cell">
+              <span class="kv-cell__k">BOUNDARY ADHERENCE</span>
+              <span class="kv-cell__v num">100.0% vs 75.0%</span>
+            </div>
+            <div class="kv-cell">
+              <span class="kv-cell__k">MEAN TURN LATENCY</span>
+              <span class="kv-cell__v num">1410.6 ms vs 1475.4 ms</span>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -532,21 +556,22 @@
       <div class="wrap split split--even">
         <div class="split__left">
           <h2>Non-clinical boundary and local Python setup</h2>
-          <p class="measure" style="margin-top: 12px; color: var(--ink-muted);">Kindren is not a therapist or diagnostic system. It listens without judgment, lets students edit or erase memories anytime, and connects toward trusted human support while routing high-risk turns to a separate pause path. Local HTTP webhook delivery and retry fallback are verified offline; connecting a real school or guardian receiver remains a deployment step.</p>
+          <p class="measure" style="margin-top: 12px; color: var(--ink-muted);">Kindren is not a therapist or diagnostic system. It listens without judgment, lets students edit or erase memories anytime, and connects toward trusted human support while routing high-risk turns to a separate pause path. Branch <code>main</code> hosts the modularized multi-agent release (282 offline checks), while branch <code>v2</code> preserves the initial 243-check report baseline.</p>
 
           <div class="cmd-panel">
-<pre><span class="cm"># Initialize Python 3.10 .venv and run offline checks</span>
-./scripts/setup.ps1
-./scripts/run.ps1 test
+<pre><span class="cm"># macOS / Linux (bash): initialize .venv &amp; run offline checks</span>
+./scripts/setup.sh &amp;&amp; ./scripts/run.sh test
+./scripts/run.sh fake --db data/development.db
 
-<span class="cm"># Launch offline scripted demo and read-only WAL dashboard</span>
-./scripts/run.ps1 fake --db data/development.db
-./scripts/run.ps1 dashboard --db data/development.db</pre>
+<span class="cm"># Windows (PowerShell + uv): initialize .venv &amp; launch API / demo</span>
+./scripts/setup.ps1 &amp;&amp; ./scripts/run.ps1 test
+./scripts/run.ps1 api --db data/development.db --access-file data/device-access.json --port 8080</pre>
           </div>
 
           <div class="btn-row">
             <a class="btn btn--primary" href="research-design/">Read full research spec</a>
-            <a class="btn btn--secondary" href="https://github.com/hhuang999/AIAA3800-companion-doll-backend" target="_blank" rel="noreferrer">Open GitHub repository</a>
+            <a class="btn btn--secondary" href="https://github.com/hhuang999/AIAA3800-companion-doll-backend" target="_blank" rel="noreferrer">Open GitHub (main)</a>
+            <a class="btn btn--secondary" href="https://github.com/hhuang999/AIAA3800-companion-doll-backend/tree/v2" target="_blank" rel="noreferrer">Report baseline (v2)</a>
           </div>
         </div>
 
@@ -564,7 +589,7 @@
         <p>HKUST(GZ) AIAA 3800 course prototype for non-clinical adolescent stress companionship. Public files contain synthetic evaluation cases, protocol specifications, and open academic citations only (no API keys, device credentials, or real student transcripts).</p>
       </div>
       <div class="footer-row">
-        <span>Kindren &middot; Visuals extracted from <a href="assets/image-provenance.json" target="_blank" rel="noreferrer">AIAA3800_final.pptx</a> and repository engineering diagrams.</span>
+        <span>Kindren &middot; Course presentation visuals (<a href="assets/image-provenance.json" target="_blank" rel="noreferrer">provenance JSON</a>) and repository engineering diagrams.</span>
         <div class="footer-links">
           <a href="research-design/">Research &amp; Architecture Spec</a>
           <a href="assets/project-data.json" target="_blank" rel="noreferrer">Catalog JSON</a>

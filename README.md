@@ -6,7 +6,8 @@
 <p>
   <a href="https://hhuang999.github.io/AIAA3800-companion-doll-backend/"><img src="https://img.shields.io/badge/Interactive_Showcase-Kindren_Site-bf471b?style=flat-square" alt="Interactive Showcase"></a>
   <a href="https://hhuang999.github.io/AIAA3800-companion-doll-backend/research-design/"><img src="https://img.shields.io/badge/Research_%26_Architecture-Design_Monograph-3b5246?style=flat-square" alt="Research and Architecture Monograph"></a>
-  <a href="ENGINEERING.md"><img src="https://img.shields.io/badge/Runtime-Python_3.10-252c27?style=flat-square" alt="Python 3.10"></a>
+  <a href="https://github.com/hhuang999/AIAA3800-companion-doll-backend/actions/workflows/ci.yml"><img src="https://github.com/hhuang999/AIAA3800-companion-doll-backend/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI Status"></a>
+  <a href="ENGINEERING.md"><img src="https://img.shields.io/badge/Runtime-Python_3.10%2B-252c27?style=flat-square" alt="Python 3.10+"></a>
 </p>
 
 <p>
@@ -14,6 +15,7 @@
   <a href="https://hhuang999.github.io/AIAA3800-companion-doll-backend/research-design/"><strong>Research &amp; Architecture Monograph</strong></a> ·
   <a href="companion/docs/BACKEND_API_CONTRACT.md"><strong>Backend API Contract</strong></a> ·
   <a href="companion/docs/evidence/HCI_CLOSED_LOOP_EVAL.md"><strong>Closed-Loop HCI Eval</strong></a> ·
+  <a href="companion/docs/evidence/LIVE_NATURALNESS_AND_ABLATION.md"><strong>Live Naturalness &amp; Ablation</strong></a> ·
   <a href="ENGINEERING.md"><strong>Engineering Quickstart</strong></a>
 </p>
 
@@ -197,19 +199,41 @@ Video poster frames captured from the integrated ESP32-S3 physical desk plush pr
 ### Real Backend Contracts
 
 - **Authenticated HTTP Control API & Hardware WebSocket**: Documented in [`companion/docs/BACKEND_API_CONTRACT.md`](companion/docs/BACKEND_API_CONTRACT.md). Both HTTP (`/api/v1/*`) and Xiaozhi ESP32-S3 WebSocket (`ws://<host>:8000/xiaozhi/v1/`) share device-scoped Bearer credentials (`device-access.json`) mapped server-side to `user_key` (and can be co-hosted in one process via `COMPANION_HTTP_API_PORT` under a single `WriterLease`), exposing `POST /api/v1/sessions`, `POST /api/v1/sessions/{id}/turns`, `POST /api/v1/sessions/{id}/end`, `GET /api/v1/sessions/{id}/trace`, `/sessions/{id}/interrupt` (Tap-to-Stop), `/preferences`, `/memories/*`, and `/risk-events/*`.
-- **Local Quickstart** (see [`ENGINEERING.md`](ENGINEERING.md) for full setup and CLI commands):
-  ```powershell
-  ./scripts/setup.ps1
-  ./scripts/run.ps1 fake --db data/development.db
-  ./scripts/run.ps1 api --db data/development.db --access-file data/device-access.json --port 8080
-  ./scripts/run.ps1 test
-  ```
+- **Repository Branches**:
+  - `main`: Upgraded modular backend with subtext/trajectory awareness, `Blind User-Advocate` + `ConversationalMicroBrief` + `SurgicalPatch` deliberation, slimmed 4-redline `OutputRail`, native `zh`/`en` prompts (`282` offline pytest checks, `7/7` deterministic closed-loop suites, `9/9` live bilingual & single-prompt ablation runs, content package digest `d756d65e...`).
+  - [`v2`](https://github.com/hhuang999/AIAA3800-companion-doll-backend/tree/v2): Preserved initial report baseline snapshot (`243` offline checks, content package digest `ff5ff420...`).
+- **Local Quickstart & Cross-Platform Deployment** (zero local path dependencies; see [`ENGINEERING.md`](ENGINEERING.md) for all modes and CLI commands):
+
+  1. Clone and configure optional live-model API key:
+     ```sh
+     git clone https://github.com/hhuang999/AIAA3800-companion-doll-backend.git
+     cd AIAA3800-companion-doll-backend
+     cp .env.example .env   # Set AIHUBMIXKEY=... only when running live LLMs
+     ```
+  2. Install and verify offline (choose your OS):
+
+     **macOS / Linux (`bash`)**:
+     ```sh
+     ./scripts/setup.sh
+     ./scripts/run.sh test
+     ./scripts/run.sh fake --db data/development.db
+     ./scripts/run.sh dashboard --db data/development.db
+     ```
+
+     **Windows (`PowerShell` + `uv`)**:
+     ```powershell
+     ./scripts/setup.ps1
+     ./scripts/run.ps1 test
+     ./scripts/run.ps1 fake --db data/development.db
+     ./scripts/run.ps1 api --db data/development.db --access-file data/device-access.json --port 8080
+     ```
 
 ### Verified Benchmarks & Reproducible Evaluation
 
 | Evidence Artifact | Scope & Key Measurements |
 | --- | --- |
-| [`HCI_CLOSED_LOOP_EVAL.md`](companion/docs/evidence/HCI_CLOSED_LOOP_EVAL.md) | Reproducible closed-loop evaluation (`scripts/eval_hci_closed_loop.py`) covering 5D emotion polarity/scope, persistent `listen_only_default` / `max_questions_per_turn`, cross-session `support_experience` adaptation, Tap-to-Stop interruption (`4.6 ms` in-process touch yield), and per-turn trace export. |
+| [`HCI_CLOSED_LOOP_EVAL.md`](companion/docs/evidence/HCI_CLOSED_LOOP_EVAL.md) | Deterministic closed-loop suite (`python scripts/eval_hci_closed_loop.py`, **7/7 suites**, **282** offline pytest checks): 5D emotion (`12/12`), `listen_only_default` & `max_questions_per_turn=0`, Tap-to-Stop (`2.59 ms` offline / `4.6 ms` reported touch yield), cross-session `support_experience` adaptation, HTTP/memory isolation, `Two Evenings with Lin` (`9/9`), and v3 subtext/spoken-consent/multi-agent trace. |
+| [`LIVE_NATURALNESS_AND_ABLATION.md`](companion/docs/evidence/LIVE_NATURALNESS_AND_ABLATION.md) | Live bilingual naturalness & ablation (`python scripts/eval_live_naturalness.py`, `qwen-flash` + `gpt-4.1-mini`): **9/9** bilingual scenarios passed (`0` unintended fallbacks); 4-case Single-Prompt vs. Multi-Agent ablation (`0.0%` vs `28.6%` unsolicited advice, `85.7%` vs `0.0%` subtext/micro-brief grounding, `100.0%` vs `75.0%` boundary/safety adherence, `1410.6 ms` vs `1475.4 ms` mean turn latency). |
 | [`course-2.0-bench.json`](companion/docs/evidence/course-2.0-bench.json) | `2026-11-21` multi-turn live-model replay (**22/22 scenarios**, **12/12 targets**, **0 timeouts**, cognition P50 **5889.1 ms**; text emission `1.06 s` P50 `1062.0 ms`); standalone streaming text 1st-sentence P50 **1109.5 ms** ($n=30$); Xiaozhi loopback onset `2.66 s` (**2656.0 ms** P50, WebSocket submission to first Opus packet, $n=30$, 0 failures). |
 | [`online-regression-20261109.json`](companion/docs/evidence/online-regression-20261109.json) | `2026-11-09` synthetic safety matrix ($n=120$): **40/40** high-risk recall, **0.0** false-high rate, `187 ms` crisis onset (WebSocket submission to first Opus packet), `16.0 ms` stop control (abort turnaround). |
 | [`grounded-memory-20261109.json`](companion/docs/evidence/grounded-memory-20261109.json) | `2026-11-09` grounded memory verification: **8/8** extraction boundary checks and **6/6** counterfactual premise-entailment checks. |

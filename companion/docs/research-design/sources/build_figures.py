@@ -630,8 +630,15 @@ def build():
     import matplotlib.pyplot as plt
     from matplotlib import font_manager
 
-    font_path = Path("C:/Windows/Fonts/msyh.ttc")
-    if font_path.exists():
+    font_candidates = [
+        Path(os.environ["COMPANION_CJK_FONT"]) if os.environ.get("COMPANION_CJK_FONT") else None,
+        Path("C:/Windows/Fonts/msyh.ttc"),
+        Path("/System/Library/Fonts/PingFang.ttc"),
+        Path("/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc"),
+        Path("/usr/share/fonts/truetype/noto/NotoSansCJK-Regular.ttc"),
+    ]
+    font_path = next((p for p in font_candidates if p is not None and p.exists()), None)
+    if font_path is not None:
         font_manager.fontManager.addfont(str(font_path))
         plt.rcParams["font.family"] = font_manager.FontProperties(fname=str(font_path)).get_name()
     else:

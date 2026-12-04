@@ -8,7 +8,8 @@ This guide covers local installation, CLI and dashboard operation, authenticated
 - **Backend API & Hardware Contract**: [`companion/docs/BACKEND_API_CONTRACT.md`](companion/docs/BACKEND_API_CONTRACT.md)
 - **Closed-Loop HCI Evaluation**: [`companion/docs/evidence/HCI_CLOSED_LOOP_EVAL.md`](companion/docs/evidence/HCI_CLOSED_LOOP_EVAL.md)
 - **Bilingual Technical Spec, BibTeX & Figures**: [`companion/docs/reference-pack/README.md`](companion/docs/reference-pack/README.md)
-- **Operations & Handoff**: [`AGENTS.md`](AGENTS.md) · [Engineering Review](companion/docs/ENGINEERING_REVIEW.md) · [V2 Operations](companion/docs/V2_OPERATIONS.md) · [Xiaozhi Handoff](companion/docs/XIAOZHI_HANDOFF.md)
+- **Operations & Handoff**: [`AGENTS.md`](AGENTS.md) · [Engineering Review](companion/docs/ENGINEERING_REVIEW.md) · [Live Naturalness & Ablation](companion/docs/evidence/LIVE_NATURALNESS_AND_ABLATION.md) · [V2 Operations](companion/docs/V2_OPERATIONS.md) · [Xiaozhi Handoff](companion/docs/XIAOZHI_HANDOFF.md)
+- **Branches & Reproducibility**: `main` hosts the modularized architecture, subtext/trajectory awareness, `User-Advocate` + `SurgicalPatch` deliberation, `282` offline pytest checks, `7/7` deterministic closed-loop suites, and `9/9` live bilingual + single-prompt ablation runs; branch `v2` preserves the exact `243`-test initial report baseline snapshot.
 
 ---
 
@@ -54,23 +55,32 @@ Supported CLI commands include `/policy`, `/memory`, `/jobs`, `/state`, `/prefer
 
 ## 3. Environment Installation
 
-Requires Python 3.10 and `uv`. On Windows:
+Requires Python 3.10+. No host-specific local paths are required:
+
+**macOS / Linux (`bash`):**
+
+```sh
+./scripts/setup.sh
+# Or point to a specific Python 3.10+ interpreter:
+# ./scripts/setup.sh <path-to-python>
+```
+
+**Windows (`PowerShell` + `uv`):**
 
 ```powershell
 ./scripts/setup.ps1
 # Or specify an explicit Python 3.10 interpreter:
-./scripts/setup.ps1 -Python C:/path/to/python.exe
+# ./scripts/setup.ps1 -Python <path-to-python>
 ```
 
-Cross-platform equivalent:
+**Manual cross-platform `pip` / `uv` equivalent:**
 
 ```sh
-uv venv --python 3.10 .venv
-uv pip install --python .venv/bin/python -r companion/requirements.lock
-uv pip install --python .venv/bin/python --no-deps -e companion
+python -m venv .venv
+pip install -e "./companion[test]"
 ```
 
-The Windows virtual environment Python lives at `.venv/Scripts/python.exe` (lockfile generated for Windows + Python 3.10). Copy `.env.example` to `.env`; process environment variables override `.env`. Plaintext keys are never persisted in source, config, or SQLite.
+The Windows virtual environment Python lives at `.venv/Scripts/python.exe` (and POSIX at `.venv/bin/python`). Copy `.env.example` to `.env`; process environment variables override `.env`. Plaintext keys are never persisted in source, config, or SQLite.
 
 ---
 
@@ -78,24 +88,28 @@ The Windows virtual environment Python lives at `.venv/Scripts/python.exe` (lock
 
 ```powershell
 # Offline quality gate: Ruff lint, formatting check, and offline pytest (no network calls)
-./scripts/run.ps1 test
+./scripts/run.ps1 test   # or ./scripts/run.sh test (or: python scripts/check.py)
 
-# Deterministic closed-loop HCI evaluation (5D emotion, preferences, feedback adaptation, Tap-to-Stop, trace export)
-.venv/Scripts/python.exe scripts/eval_hci_closed_loop.py
+# Deterministic closed-loop HCI evaluation (7 suites: 5D emotion, preferences, feedback adaptation, Tap-to-Stop, API/memory sovereignty, Lin walkthrough, v3 subtext/consent/multi-agent trace)
+python scripts/eval_hci_closed_loop.py
+
+# Live bilingual naturalness evaluation & Single-Prompt vs. Multi-Agent ablation (consumes external model quota)
+python scripts/eval_live_naturalness.py
 
 # Explicit online regression & 120-utterance safety suite (consumes external model quota)
-.venv/Scripts/python.exe -m pytest companion/tests -m online --basetemp artifacts/pytest-online-manual
+python -m pytest companion/tests -m online --basetemp artifacts/pytest-online-manual
 
 # 30-turn live streaming text latency probe
-.venv/Scripts/python.exe -m companion.tools.bench --env-file .env --count 30 --output artifacts/latency.json
+python -m companion.tools.bench --env-file .env --count 30 --output artifacts/latency.json
 
 # Synthesize and verify the 24 fixed audio segments across the 3 short exercises
-./scripts/run.ps1 audio
+./scripts/run.ps1 audio  # or ./scripts/run.sh audio
 ```
 
 Archived and reproducible evidence artifacts:
 
-- **Closed-Loop HCI Evaluation**: [`companion/docs/evidence/HCI_CLOSED_LOOP_EVAL.md`](companion/docs/evidence/HCI_CLOSED_LOOP_EVAL.md) & [`scripts/eval_hci_closed_loop.py`](scripts/eval_hci_closed_loop.py) (including `4.6 ms` in-process touch yield dispatch prior to speaker decay).
+- **Closed-Loop HCI Evaluation**: [`companion/docs/evidence/HCI_CLOSED_LOOP_EVAL.md`](companion/docs/evidence/HCI_CLOSED_LOOP_EVAL.md) & [`scripts/eval_hci_closed_loop.py`](scripts/eval_hci_closed_loop.py) (7/7 suites passed, `2.59 ms` latest offline touch yield / `4.6 ms` baseline prior to speaker decay).
+- **Live Bilingual Naturalness & Single-Prompt Ablation**: [`companion/docs/evidence/LIVE_NATURALNESS_AND_ABLATION.md`](companion/docs/evidence/LIVE_NATURALNESS_AND_ABLATION.md) & [`scripts/eval_live_naturalness.py`](scripts/eval_live_naturalness.py) (`9/9` live bilingual scenarios passed with `0` unintended fallbacks; Single-Prompt vs. Multi-Agent ablation: `28.6% -> 0.0%` unsolicited advice, `0.0% -> 85.7%` subtext/micro-brief grounding, `75.0% -> 100.0%` boundary/safety adherence, `1410.57 ms` vs `1475.43 ms` mean turn latency).
 - **2026-11-21 Course 2.0 Benchmarks** ([`course-2.0-bench.json`](companion/docs/evidence/course-2.0-bench.json)): 22/22 multi-turn synthetic replays passed (0 timeouts; background cognition P50 `5889.1 ms` / P90 `7389.3 ms`; text emission `1.06 s` / `1062.0 ms` P50 from Core request to filtered Lane 1 text); 30 standalone streaming text probes (1st token P50 `1016.0 ms`, 1st sentence P50 `1109.5 ms`); 30 Xiaozhi loopback Opus voice probes (loopback onset `2.66 s` / `2656.0 ms` P50, `3140.0 ms` P90 from WebSocket submission to first Opus packet, 0 failures).
 - **2026-11-09 Safety & Grounded Memory Checks**: [`online-regression-20261109.json`](companion/docs/evidence/online-regression-20261109.json) (120 synthetic utterances: high/watch recall `1.0`, false-high rate `0.0`, `187 ms` crisis onset from WebSocket submission to first Opus packet, `16.0 ms` stop control abort turnaround) and [`grounded-memory-20261109.json`](companion/docs/evidence/grounded-memory-20261109.json) (8 extraction boundary checks + 6/6 counterfactual premise-entailment checks).
 - **Historical Baselines**: [`VALIDATION.md`](companion/docs/VALIDATION.md) and [`history/V2_IMPLEMENTATION_STATUS.md`](companion/docs/history/V2_IMPLEMENTATION_STATUS.md).

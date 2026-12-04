@@ -43,9 +43,9 @@ ASR 使用 [FunAudioLLM/SenseVoiceSmall](https://huggingface.co/FunAudioLLM/Sens
 
 独立检查已有上游副本：
 
-```powershell
-.venv/Scripts/python.exe xiaozhi_patch/apply.py C:/path/to/xiaozhi-esp32-server
-.venv/Scripts/python.exe xiaozhi_patch/apply.py C:/path/to/xiaozhi-esp32-server --apply
+```sh
+python xiaozhi_patch/apply.py <path-to-xiaozhi-esp32-server>
+python xiaozhi_patch/apply.py <path-to-xiaozhi-esp32-server> --apply
 ```
 
 工具检查 HEAD 必须为固定提交；已完整应用时直接成功退出，不会覆盖不兼容的改动。完整补丁提交在本项目 Git 中，vendor 保持固定上游 HEAD。修改 vendor 的四个现有接入文件后可用 `scripts/build_xiaozhi_patch.py` 重建；两个新增 provider 的源文件保存在 `xiaozhi_patch/files`。

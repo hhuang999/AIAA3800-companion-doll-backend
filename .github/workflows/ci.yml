@@ -1,0 +1,63 @@
+name: Kindren Backend CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  offline-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+
+      - name: Install package and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e "./companion[test]"
+
+      - name: Run Ruff lint, format check, and offline pytest suite
+        run: python scripts/check.py
+
+      - name: Verify deterministic closed-loop HCI invariants (7 suites)
+        run: |
+          python scripts/eval_hci_closed_loop.py \
+            --output-json /tmp/hci-eval.json \
+            --output-md /tmp/hci-eval.md \
+            --sample-trace /tmp/sample-trace.json
+
+      - name: Verify GitHub Pages static assets and local links
+        run: |
+          python - <<'EOF'
+          import json
+          import re
+          from pathlib import Path
+
+          docs = Path("docs")
+          required = [
+              docs / "index.html",
+              docs / "research-design/index.html",
+              docs / "assets/project.js",
+              docs / "assets/project.css",
+              docs / "assets/project-data.json",
+          ]
+          for path in required:
+              assert path.is_file(), f"Missing {path}"
+          json.loads((docs / "assets/project-data.json").read_text(encoding="utf-8"))
+
+          for html_path in (docs / "index.html", docs / "research-design/index.html"):
+              text = html_path.read_text(encoding="utf-8")
+              for attr in re.findall(r'(?:href|src)="([^"]+)"', text):
+                  if attr.startswith(("http://", "https://", "#", "mailto:", "data:")):
+                      continue
+                  target = attr.split("#", 1)[0].split("?", 1)[0]
+                  if not target or target == "./" or target == "../":
+                      continue
+                  resolved = (html_path.parent / target).resolve()
+                  assert resolved.exists(), f"Broken local reference {attr} in {html_path}"
+          print("Static site links and assets OK.")
+          EOF

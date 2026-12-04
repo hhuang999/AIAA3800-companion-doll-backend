@@ -32,10 +32,10 @@
       "resume_index": 0,
       "crisis_turns": 0,
       "closing_turns": 0,
-      "started_at": "2026-12-04T04:45:06.166414Z",
-      "started_mono": 313835.578,
+      "started_at": "2026-12-04T06:44:12.663505Z",
+      "started_mono": 320982.062,
       "affect_trajectory": "stuck",
-      "ended_at": "2026-12-04T04:45:06.379009+00:00",
+      "ended_at": "2026-12-04T06:44:13.033324+00:00",
       "end_reason": "user_exit",
       "final_turn_id": 4,
       "summary": "用户原话：“Default to listen-only mode. Stop asking. I'm tired.”"
@@ -53,13 +53,13 @@
         "signals": {
           "emotion": null,
           "events": [],
-          "received_at": "2026-12-04T04:45:06.167414Z"
+          "received_at": "2026-12-04T06:44:12.664502Z"
         },
         "stage": "explore",
         "mode": "normal",
         "card": null,
         "risk_level": "none",
-        "created_at": "2026-12-04T04:45:06.167414+00:00",
+        "created_at": "2026-12-04T06:44:12.664502+00:00",
         "emotions": [],
         "subtext_cues": [],
         "affect_trajectory": "initial",
@@ -92,7 +92,7 @@
                 "event_time": null,
                 "scope": "persistent",
                 "scope_ref": null,
-                "valid_from": "2026-12-04T04:45:06.167414Z",
+                "valid_from": "2026-12-04T06:44:12.665498Z",
                 "expires_at": null,
                 "supersedes_id": null,
                 "expected_version": null,
@@ -104,9 +104,9 @@
                 "support": null,
                 "feedback_valence": "unknown",
                 "schema_version": 2,
-                "memory_id": "480568e8058f4b0d9075e4596fb8711d",
+                "memory_id": "908c540b64914771bfb8344a4527b304",
                 "user_key": "lin",
-                "recorded_at": "2026-12-04T04:45:06.167414Z",
+                "recorded_at": "2026-12-04T06:44:12.666003Z",
                 "status": "active",
                 "version": 1,
                 "source_cursor": 1
@@ -135,7 +135,7 @@
         },
         "outputs": [
           {
-            "output_id": "798e85fb19c8477d9d42dcbed7d0ef62",
+            "output_id": "574d155e47ba411aae6f3a96e67e08ef",
             "session_id": "lin-evening-1",
             "turn_id": 1,
             "generation": 1,
@@ -149,11 +149,11 @@
             "template_version": null,
             "support": null,
             "status": "completed",
-            "created_at": "2026-12-04T04:45:06.185413+00:00",
-            "updated_at": "2026-12-04T04:45:06.188413+00:00"
+            "created_at": "2026-12-04T06:44:12.694303+00:00",
+            "updated_at": "2026-12-04T06:44:12.697305+00:00"
           },
           {
-            "output_id": "6bcf91d7f9964e00a349810cda941874",
+            "output_id": "c51f3fc1a4d9479282fb825db5536ea5",
             "session_id": "lin-evening-1",
             "turn_id": 1,
             "generation": 1,
@@ -167,19 +167,19 @@
             "template_version": null,
             "support": null,
             "status": "completed",
-            "created_at": "2026-12-04T04:45:06.189411+00:00",
-            "updated_at": "2026-12-04T04:45:06.190412+00:00"
+            "created_at": "2026-12-04T06:44:12.698306+00:00",
+            "updated_at": "2026-12-04T06:44:12.700311+00:00"
           }
         ],
         "events": [
           {
             "schema_version": 2,
-            "event_id": "5383fa4d3fa34cd18fd4431276c6a0fb",
-            "idempotency_key": "lin-evening-1:1:798e85fb19c8477d9d42dcbed7d0ef62:playback_started:",
+            "event_id": "657194e0223d4ba1a1bde1890bbebbd6",
+            "idempotency_key": "lin-evening-1:1:574d155e47ba411aae6f3a96e67e08ef:playback_started:",
             "user_key": "lin",
             "session_id": "lin-evening-1",
             "turn_id": 1,
-            "output_id": "798e85fb19c8477d9d42dcbed7d0ef62",
+            "output_id": "574d155e47ba411aae6f3a96e67e08ef",
             "offer_id": null,
             "support_plan_id": null,
             "event_type": "playback_started",
@@ -195,17 +195,17 @@
               "support": null
             },
             "evidence": [],
-            "occurred_at": "2026-12-04T04:45:06.186414Z",
-            "recorded_at": "2026-12-04T04:45:06.186414Z"
+            "occurred_at": "2026-12-04T06:44:12.695303Z",
+            "recorded_at": "2026-12-04T06:44:12.695303Z"
           },
           {
             "schema_version": 2,
-            "event_id": "50f943bc662443bf9995925eeab4bb78",
-            "idempotency_key": "lin-evening-1:1:798e85fb19c8477d9d42dcbed7d0ef62:playback_completed:",
+            "event_id": "97aacfe228f14158ba212e647f85b621",
+            "idempotency_key": "lin-evening-1:1:574d155e47ba411aae6f3a96e67e08ef:playback_completed:",
             "user_key": "lin",
             "session_id": "lin-evening-1",
             "turn_id": 1,
-            "output_id": "798e85fb19c8477d9d42dcbed7d0ef62",
+            "output_id": "574d155e47ba411aae6f3a96e67e08ef",
             "offer_id": null,
             "support_plan_id": null,
             "event_type": "playback_completed",
@@ -221,17 +221,17 @@
               "support": null
             },
             "evidence": [],
-            "occurred_at": "2026-12-04T04:45:06.188413Z",
-            "recorded_at": "2026-12-04T04:45:06.188413Z"
+            "occurred_at": "2026-12-04T06:44:12.697305Z",
+            "recorded_at": "2026-12-04T06:44:12.697305Z"
           },
           {
             "schema_version": 2,
-            "event_id": "bfcab9ecb52a4ca5be5ce6179ad14daa",
-            "idempotency_key": "lin-evening-1:1:6bcf91d7f9964e00a349810cda941874:playback_started:",
+            "event_id": "c919958775644e33b72edaecb1273167",
+            "idempotency_key": "lin-evening-1:1:c51f3fc1a4d9479282fb825db5536ea5:playback_started:",
             "user_key": "lin",
             "session_id": "lin-evening-1",
             "turn_id": 1,
-            "output_id": "6bcf91d7f9964e00a349810cda941874",
+            "output_id": "c51f3fc1a4d9479282fb825db5536ea5",
             "offer_id": null,
             "support_plan_id": null,
             "event_type": "playback_started",
@@ -247,17 +247,17 @@
               "support": null
             },
             "evidence": [],
-            "occurred_at": "2026-12-04T04:45:06.189411Z",
-            "recorded_at": "2026-12-04T04:45:06.189411Z"
+            "occurred_at": "2026-12-04T06:44:12.698306Z",
+            "recorded_at": "2026-12-04T06:44:12.698306Z"
           },
           {
             "schema_version": 2,
-            "event_id": "69837fea9f68465791dc82200928410c",
-            "idempotency_key": "lin-evening-1:1:6bcf91d7f9964e00a349810cda941874:playback_completed:",
+            "event_id": "4d7896ce6b9a477ca45a64242b0530d8",
+            "idempotency_key": "lin-evening-1:1:c51f3fc1a4d9479282fb825db5536ea5:playback_completed:",
             "user_key": "lin",
             "session_id": "lin-evening-1",
             "turn_id": 1,
-            "output_id": "6bcf91d7f9964e00a349810cda941874",
+            "output_id": "c51f3fc1a4d9479282fb825db5536ea5",
             "offer_id": null,
             "support_plan_id": null,
             "event_type": "playback_completed",
@@ -273,8 +273,8 @@
               "support": null
             },
             "evidence": [],
-            "occurred_at": "2026-12-04T04:45:06.190412Z",
-            "recorded_at": "2026-12-04T04:45:06.190412Z"
+            "occurred_at": "2026-12-04T06:44:12.700311Z",
+            "recorded_at": "2026-12-04T06:44:12.700311Z"
           }
         ]
       },
@@ -286,13 +286,13 @@
         "signals": {
           "emotion": null,
           "events": [],
-          "received_at": "2026-12-04T04:45:06.191410Z"
+          "received_at": "2026-12-04T06:44:12.701311Z"
         },
         "stage": "explore",
         "mode": "normal",
         "card": null,
         "risk_level": "none",
-        "created_at": "2026-12-04T04:45:06.191410+00:00",
+        "created_at": "2026-12-04T06:44:12.702309+00:00",
         "emotions": [
           {
             "emotion": "sadness",
@@ -358,7 +358,7 @@
                 "event_time": null,
                 "scope": "persistent",
                 "scope_ref": null,
-                "valid_from": "2026-12-04T04:45:06.167414Z",
+                "valid_from": "2026-12-04T06:44:12.665498Z",
                 "expires_at": null,
                 "supersedes_id": null,
                 "expected_version": null,
@@ -370,9 +370,9 @@
                 "support": null,
                 "feedback_valence": "unknown",
                 "schema_version": 2,
-                "memory_id": "480568e8058f4b0d9075e4596fb8711d",
+                "memory_id": "908c540b64914771bfb8344a4527b304",
                 "user_key": "lin",
-                "recorded_at": "2026-12-04T04:45:06.167414Z",
+                "recorded_at": "2026-12-04T06:44:12.666003Z",
                 "status": "active",
                 "version": 1,
                 "source_cursor": 1
@@ -434,7 +434,7 @@
         },
         "outputs": [
           {
-            "output_id": "a9a8147229b644008fde694cc1919e1e",
+            "output_id": "979d340b12d84c769de532626557da34",
             "session_id": "lin-evening-1",
             "turn_id": 2,
             "generation": 2,
@@ -448,11 +448,11 @@
             "template_version": null,
             "support": null,
             "status": "completed",
-            "created_at": "2026-12-04T04:45:06.196423+00:00",
-            "updated_at": "2026-12-04T04:45:06.198420+00:00"
+            "created_at": "2026-12-04T06:44:12.708948+00:00",
+            "updated_at": "2026-12-04T06:44:12.711952+00:00"
           },
           {
-            "output_id": "2f9012d83f1b455ead1ec59d2f7f9bce",
+            "output_id": "bf671d6c4ee24c69a0c009e1a9d22b2c",
             "session_id": "lin-evening-1",
             "turn_id": 2,
             "generation": 2,
@@ -466,19 +466,19 @@
             "template_version": null,
             "support": null,
             "status": "completed",
-            "created_at": "2026-12-04T04:45:06.199419+00:00",
-            "updated_at": "2026-12-04T04:45:06.201419+00:00"
+            "created_at": "2026-12-04T06:44:12.712954+00:00",
+            "updated_at": "2026-12-04T06:44:12.714460+00:00"
           }
         ],
         "events": [
           {
             "schema_version": 2,
-            "event_id": "086dbfcbdc79431ca1c6922ad2f9bdde",
-            "idempotency_key": "lin-evening-1:2:a9a8147229b644008fde694cc1919e1e:playback_started:",
+            "event_id": "edec798464f3425d97988f0b11ce9ce7",
+            "idempotency_key": "lin-evening-1:2:979d340b12d84c769de532626557da34:playback_started:",
             "user_key": "lin",
             "session_id": "lin-evening-1",
             "turn_id": 2,
-            "output_id": "a9a8147229b644008fde694cc1919e1e",
+            "output_id": "979d340b12d84c769de532626557da34",
             "offer_id": null,
             "support_plan_id": null,
             "event_type": "playback_started",
@@ -494,17 +494,17 @@
               "support": null
             },
             "evidence": [],
-            "occurred_at": "2026-12-04T04:45:06.197419Z",
-            "recorded_at": "2026-12-04T04:45:06.197419Z"
+            "occurred_at": "2026-12-04T06:44:12.709951Z",
+            "recorded_at": "2026-12-04T06:44:12.709951Z"
           },
           {
             "schema_version": 2,
-            "event_id": "e9b6d79b46f648b68d2f2b59276a87bc",
-            "idempotency_key": "lin-evening-1:2:a9a8147229b644008fde694cc1919e1e:playback_completed:",
+            "event_id": "fdc7cee446314833bf6c65df35172b8b",
+            "idempotency_key": "lin-evening-1:2:979d340b12d84c769de532626557da34:playback_completed:",
             "user_key": "lin",
             "session_id": "lin-evening-1",
             "turn_id": 2,
-            "output_id": "a9a8147229b644008fde694cc1919e1e",
+            "output_id": "979d340b12d84c769de532626557da34",
             "offer_id": null,
             "support_plan_id": null,
             "event_type": "playback_completed",
@@ -520,17 +520,17 @@
               "support": null
             },
             "evidence": [],
-            "occurred_at": "2026-12-04T04:45:06.198420Z",
-            "recorded_at": "2026-12-04T04:45:06.198420Z"
+            "occurred_at": "2026-12-04T06:44:12.710952Z",
+            "recorded_at": "2026-12-04T06:44:12.710952Z"
           },
           {
             "schema_version": 2,
-            "event_id": "999632069b9f4a5db70e6191860d84a0",
-            "idempotency_key": "lin-evening-1:2:2f9012d83f1b455ead1ec59d2f7f9bce:playback_started:",
+            "event_id": "0e1591973ef64c82a2719bccb0eadb19",
+            "idempotency_key": "lin-evening-1:2:bf671d6c4ee24c69a0c009e1a9d22b2c:playback_started:",
             "user_key": "lin",
             "session_id": "lin-evening-1",
             "turn_id": 2,
-            "output_id": "2f9012d83f1b455ead1ec59d2f7f9bce",
+            "output_id": "bf671d6c4ee24c69a0c009e1a9d22b2c",
             "offer_id": null,
             "support_plan_id": null,
             "event_type": "playback_started",
@@ -546,17 +546,17 @@
               "support": null
             },
             "evidence": [],
-            "occurred_at": "2026-12-04T04:45:06.199419Z",
-            "recorded_at": "2026-12-04T04:45:06.199419Z"
+            "occurred_at": "2026-12-04T06:44:12.712954Z",
+            "recorded_at": "2026-12-04T06:44:12.712954Z"
           },
           {
             "schema_version": 2,
-            "event_id": "37bd7696dfd3482d9ce7b32509ae448c",
-            "idempotency_key": "lin-evening-1:2:2f9012d83f1b455ead1ec59d2f7f9bce:playback_completed:",
+            "event_id": "47218cf646724b76ab79675e2ecbe3ba",
+            "idempotency_key": "lin-evening-1:2:bf671d6c4ee24c69a0c009e1a9d22b2c:playback_completed:",
             "user_key": "lin",
             "session_id": "lin-evening-1",
             "turn_id": 2,
-            "output_id": "2f9012d83f1b455ead1ec59d2f7f9bce",
+            "output_id": "bf671d6c4ee24c69a0c009e1a9d22b2c",
             "offer_id": null,
             "support_plan_id": null,
             "event_type": "playback_completed",
@@ -572,8 +572,8 @@
               "support": null
             },
             "evidence": [],
-            "occurred_at": "2026-12-04T04:45:06.201419Z",
-            "recorded_at": "2026-12-04T04:45:06.201419Z"
+            "occurred_at": "2026-12-04T06:44:12.714460Z",
+            "recorded_at": "2026-12-04T06:44:12.714460Z"
           }
         ]
       },
@@ -585,13 +585,13 @@
         "signals": {
           "emotion": null,
           "events": [],
-          "received_at": "2026-12-04T04:45:06.202420Z"
+          "received_at": "2026-12-04T06:44:12.714460Z"
         },
         "stage": "explore",
         "mode": "normal",
         "card": null,
         "risk_level": "none",
-        "created_at": "2026-12-04T04:45:06.203419+00:00",
+        "created_at": "2026-12-04T06:44:12.714460+00:00",
         "emotions": [],
         "subtext_cues": [],
         "affect_trajectory": "initial",
@@ -612,7 +612,7 @@
             "event_time": null,
             "scope": "persistent",
             "scope_ref": null,
-            "valid_from": "2026-12-04T04:45:06.203419Z",
+            "valid_from": "2026-12-04T06:44:12.714460Z",
             "expires_at": null,
             "supersedes_id": null,
             "expected_version": null,
@@ -649,7 +649,7 @@
               "event_time": null,
               "scope": "persistent",
               "scope_ref": null,
-              "valid_from": "2026-12-04T04:45:06.203419Z",
+              "valid_from": "2026-12-04T06:44:12.714460Z",
               "expires_at": null,
               "supersedes_id": null,
               "expected_version": null,
@@ -681,7 +681,7 @@
                 "event_time": null,
                 "scope": "persistent",
                 "scope_ref": null,
-                "valid_from": "2026-12-04T04:45:06.203419Z",
+                "valid_from": "2026-12-04T06:44:12.714460Z",
                 "expires_at": null,
                 "supersedes_id": null,
                 "expected_version": null,
@@ -693,9 +693,9 @@
                 "support": null,
                 "feedback_valence": "unknown",
                 "schema_version": 2,
-                "memory_id": "82da36199d3e4d118a544ad5b12dd2af",
+                "memory_id": "7e84682edaab4b69bd83cd7d017f9739",
                 "user_key": "lin",
-                "recorded_at": "2026-12-04T04:45:06.203419Z",
+                "recorded_at": "2026-12-04T06:44:12.714460Z",
                 "status": "active",
                 "version": 1,
                 "source_cursor": 3
@@ -718,9 +718,9 @@
                 "event_time": null,
                 "scope": "persistent",
                 "scope_ref": null,
-                "valid_from": "2026-12-04T04:45:06.204423Z",
+                "valid_from": "2026-12-04T06:44:12.714460Z",
                 "expires_at": null,
-                "supersedes_id": "480568e8058f4b0d9075e4596fb8711d",
+                "supersedes_id": "908c540b64914771bfb8344a4527b304",
                 "expected_version": null,
                 "sensitivity": "ordinary",
                 "mention_policy": "allowed",
@@ -730,9 +730,9 @@
                 "support": null,
                 "feedback_valence": "unknown",
                 "schema_version": 2,
-                "memory_id": "8bf47916b34041f5bf4b59eae76777d3",
+                "memory_id": "8610bafe93014d84bf71711a50e02591",
                 "user_key": "lin",
-                "recorded_at": "2026-12-04T04:45:06.204423Z",
+                "recorded_at": "2026-12-04T06:44:12.714460Z",
                 "status": "active",
                 "version": 2,
                 "source_cursor": 3
@@ -753,7 +753,7 @@
         "deliberation": {
           "jobs": [
             {
-              "job_id": "9c7cabb8b6494f738c076f9335f39737",
+              "job_id": "96919f754d5b490284668da947e948aa",
               "kind": "deliberation",
               "status": "cancelled",
               "source_turn_id": 3,
@@ -762,9 +762,9 @@
                 "correction",
                 "refusal"
               ],
-              "queued_at": "2026-12-04T04:45:06.208418+00:00",
-              "started_at": "2026-12-04T04:45:06.211924+00:00",
-              "finished_at": "2026-12-04T04:45:06.297580+00:00",
+              "queued_at": "2026-12-04T06:44:12.714460+00:00",
+              "started_at": "2026-12-04T06:44:12.714460+00:00",
+              "finished_at": "2026-12-04T06:44:12.844985+00:00",
               "result": {
                 "budget": {
                   "calls": 2,
@@ -776,16 +776,16 @@
               "error": "JobCancelled:Job cancelled"
             },
             {
-              "job_id": "d5bf4c2b6ff446748b91da642c0ba1ab",
+              "job_id": "b5449f2c2ce94ec4947c82b5e6bf07e0",
               "kind": "memory",
               "status": "cancelled",
               "source_turn_id": 3,
               "triggers": [
                 "interaction_memory"
               ],
-              "queued_at": "2026-12-04T04:45:06.209418+00:00",
+              "queued_at": "2026-12-04T06:44:12.714460+00:00",
               "started_at": null,
-              "finished_at": "2026-12-04T04:45:06.247969+00:00",
+              "finished_at": "2026-12-04T06:44:12.773397+00:00",
               "result": null,
               "error": "explicit_control"
             }
@@ -948,7 +948,7 @@
         },
         "outputs": [
           {
-            "output_id": "51600a46e98747449f65977dcd143166",
+            "output_id": "2349078227ed47ffb8ba92fb1a44ec8a",
             "session_id": "lin-evening-1",
             "turn_id": 3,
             "generation": 3,
@@ -962,14 +962,14 @@
             "template_version": null,
             "support": null,
             "status": "completed",
-            "created_at": "2026-12-04T04:45:06.215596+00:00",
-            "updated_at": "2026-12-04T04:45:06.232963+00:00"
+            "created_at": "2026-12-04T06:44:12.730301+00:00",
+            "updated_at": "2026-12-04T06:44:12.744731+00:00"
           }
         ],
         "events": [
           {
             "schema_version": 2,
-            "event_id": "18b2ef5b3eb64a2d8ac0a5eda923aedc",
+            "event_id": "3f39fd23e4ec419e909fb9123e1a0193",
             "idempotency_key": "lin-evening-1:3::boundary_requested:",
             "user_key": "lin",
             "session_id": "lin-evening-1",
@@ -997,12 +997,12 @@
                 "quote": "Just listen. No study tips. Call me Lin, not Maya."
               }
             ],
-            "occurred_at": "2026-12-04T04:45:06.203419Z",
-            "recorded_at": "2026-12-04T04:45:06.203419Z"
+            "occurred_at": "2026-12-04T06:44:12.714460Z",
+            "recorded_at": "2026-12-04T06:44:12.714460Z"
           },
           {
             "schema_version": 2,
-            "event_id": "d987945922634e01a5129e0bd8632e1d",
+            "event_id": "ae50fe3ae981429bb9434f08bc801a6b",
             "idempotency_key": "lin-evening-1:3::user_correction:",
             "user_key": "lin",
             "session_id": "lin-evening-1",
@@ -1030,12 +1030,12 @@
                 "quote": "Just listen. No study tips. Call me Lin, not Maya."
               }
             ],
-            "occurred_at": "2026-12-04T04:45:06.203419Z",
-            "recorded_at": "2026-12-04T04:45:06.203419Z"
+            "occurred_at": "2026-12-04T06:44:12.714460Z",
+            "recorded_at": "2026-12-04T06:44:12.714460Z"
           },
           {
             "schema_version": 2,
-            "event_id": "ad304b57d6e249d0a652ff63f4245715",
+            "event_id": "ccbce88453cb46b69b85162409e0eff6",
             "idempotency_key": "lin-evening-1:3::support_refused:",
             "user_key": "lin",
             "session_id": "lin-evening-1",
@@ -1063,17 +1063,17 @@
                 "quote": "Just listen. No study tips. Call me Lin, not Maya."
               }
             ],
-            "occurred_at": "2026-12-04T04:45:06.204423Z",
-            "recorded_at": "2026-12-04T04:45:06.204423Z"
+            "occurred_at": "2026-12-04T06:44:12.714460Z",
+            "recorded_at": "2026-12-04T06:44:12.714460Z"
           },
           {
             "schema_version": 2,
-            "event_id": "40e128128f564ced9299fd9e9e19f9ce",
-            "idempotency_key": "lin-evening-1:3:51600a46e98747449f65977dcd143166:playback_started:",
+            "event_id": "930be305fb2547aa8c41c275b6a2f141",
+            "idempotency_key": "lin-evening-1:3:2349078227ed47ffb8ba92fb1a44ec8a:playback_started:",
             "user_key": "lin",
             "session_id": "lin-evening-1",
             "turn_id": 3,
-            "output_id": "51600a46e98747449f65977dcd143166",
+            "output_id": "2349078227ed47ffb8ba92fb1a44ec8a",
             "offer_id": null,
             "support_plan_id": null,
             "event_type": "playback_started",
@@ -1089,17 +1089,17 @@
               "support": null
             },
             "evidence": [],
-            "occurred_at": "2026-12-04T04:45:06.225432Z",
-            "recorded_at": "2026-12-04T04:45:06.225432Z"
+            "occurred_at": "2026-12-04T06:44:12.744731Z",
+            "recorded_at": "2026-12-04T06:44:12.744731Z"
           },
           {
             "schema_version": 2,
-            "event_id": "b5f150348f764e5ba68a6d7022dfdbcd",
-            "idempotency_key": "lin-evening-1:3:51600a46e98747449f65977dcd143166:playback_completed:",
+            "event_id": "bb4e8eb57028480aae0605d55dd002cc",
+            "idempotency_key": "lin-evening-1:3:2349078227ed47ffb8ba92fb1a44ec8a:playback_completed:",
             "user_key": "lin",
             "session_id": "lin-evening-1",
             "turn_id": 3,
-            "output_id": "51600a46e98747449f65977dcd143166",
+            "output_id": "2349078227ed47ffb8ba92fb1a44ec8a",
             "offer_id": null,
             "support_plan_id": null,
             "event_type": "playback_completed",
@@ -1115,8 +1115,8 @@
               "support": null
             },
             "evidence": [],
-            "occurred_at": "2026-12-04T04:45:06.232963Z",
-            "recorded_at": "2026-12-04T04:45:06.232963Z"
+            "occurred_at": "2026-12-04T06:44:12.744731Z",
+            "recorded_at": "2026-12-04T06:44:12.744731Z"
           }
         ]
       },
@@ -1128,13 +1128,13 @@
         "signals": {
           "emotion": null,
           "events": [],
-          "received_at": "2026-12-04T04:45:06.234967Z"
+          "received_at": "2026-12-04T06:44:12.759971Z"
         },
         "stage": "quiet",
         "mode": "normal",
         "card": null,
         "risk_level": "none",
-        "created_at": "2026-12-04T04:45:06.234967+00:00",
+        "created_at": "2026-12-04T06:44:12.761321+00:00",
         "emotions": [
           {
             "emotion": "exhaustion",
@@ -1172,7 +1172,7 @@
             "event_time": null,
             "scope": "session",
             "scope_ref": "lin-evening-1",
-            "valid_from": "2026-12-04T04:45:06.234967Z",
+            "valid_from": "2026-12-04T06:44:12.761321Z",
             "expires_at": null,
             "supersedes_id": null,
             "expected_version": null,
@@ -1200,7 +1200,7 @@
             "event_time": null,
             "scope": "persistent",
             "scope_ref": null,
-            "valid_from": "2026-12-04T04:45:06.203419Z",
+            "valid_from": "2026-12-04T06:44:12.714460Z",
             "expires_at": null,
             "supersedes_id": null,
             "expected_version": null,
@@ -1237,7 +1237,7 @@
               "event_time": null,
               "scope": "session",
               "scope_ref": "lin-evening-1",
-              "valid_from": "2026-12-04T04:45:06.234967Z",
+              "valid_from": "2026-12-04T06:44:12.761321Z",
               "expires_at": null,
               "supersedes_id": null,
               "expected_version": null,
@@ -1265,7 +1265,7 @@
               "event_time": null,
               "scope": "persistent",
               "scope_ref": null,
-              "valid_from": "2026-12-04T04:45:06.203419Z",
+              "valid_from": "2026-12-04T06:44:12.714460Z",
               "expires_at": null,
               "supersedes_id": null,
               "expected_version": null,
@@ -1297,7 +1297,7 @@
                 "event_time": null,
                 "scope": "persistent",
                 "scope_ref": null,
-                "valid_from": "2026-12-04T04:45:06.203419Z",
+                "valid_from": "2026-12-04T06:44:12.714460Z",
                 "expires_at": null,
                 "supersedes_id": null,
                 "expected_version": null,
@@ -1309,9 +1309,9 @@
                 "support": null,
                 "feedback_valence": "unknown",
                 "schema_version": 2,
-                "memory_id": "82da36199d3e4d118a544ad5b12dd2af",
+                "memory_id": "7e84682edaab4b69bd83cd7d017f9739",
                 "user_key": "lin",
-                "recorded_at": "2026-12-04T04:45:06.203419Z",
+                "recorded_at": "2026-12-04T06:44:12.714460Z",
                 "status": "active",
                 "version": 1,
                 "source_cursor": 3
@@ -1332,7 +1332,7 @@
                 "event_time": null,
                 "scope": "session",
                 "scope_ref": "lin-evening-1",
-                "valid_from": "2026-12-04T04:45:06.234967Z",
+                "valid_from": "2026-12-04T06:44:12.761321Z",
                 "expires_at": null,
                 "supersedes_id": null,
                 "expected_version": null,
@@ -1344,9 +1344,9 @@
                 "support": null,
                 "feedback_valence": "unknown",
                 "schema_version": 2,
-                "memory_id": "c66f0fbeb08c461e858a321704a58527",
+                "memory_id": "462440c7b4a042c99e85139f7aad1280",
                 "user_key": "lin",
-                "recorded_at": "2026-12-04T04:45:06.235968Z",
+                "recorded_at": "2026-12-04T06:44:12.763320Z",
                 "status": "active",
                 "version": 1,
                 "source_cursor": 4
@@ -1369,9 +1369,9 @@
                 "event_time": null,
                 "scope": "persistent",
                 "scope_ref": null,
-                "valid_from": "2026-12-04T04:45:06.204423Z",
+                "valid_from": "2026-12-04T06:44:12.714460Z",
                 "expires_at": null,
-                "supersedes_id": "480568e8058f4b0d9075e4596fb8711d",
+                "supersedes_id": "908c540b64914771bfb8344a4527b304",
                 "expected_version": null,
                 "sensitivity": "ordinary",
                 "mention_policy": "allowed",
@@ -1381,9 +1381,9 @@
                 "support": null,
                 "feedback_valence": "unknown",
                 "schema_version": 2,
-                "memory_id": "8bf47916b34041f5bf4b59eae76777d3",
+                "memory_id": "8610bafe93014d84bf71711a50e02591",
                 "user_key": "lin",
-                "recorded_at": "2026-12-04T04:45:06.204423Z",
+                "recorded_at": "2026-12-04T06:44:12.714460Z",
                 "status": "active",
                 "version": 2,
                 "source_cursor": 3
@@ -1421,7 +1421,7 @@
         "deliberation": {
           "jobs": [
             {
-              "job_id": "5c9affba034844b9871b129ca02a2634",
+              "job_id": "6b6658977cc045049320634719f9ec1e",
               "kind": "deliberation",
               "status": "completed",
               "source_turn_id": 4,
@@ -1429,9 +1429,9 @@
                 "preference",
                 "boundary"
               ],
-              "queued_at": "2026-12-04T04:45:06.248968+00:00",
-              "started_at": "2026-12-04T04:45:06.299580+00:00",
-              "finished_at": "2026-12-04T04:45:06.366008+00:00",
+              "queued_at": "2026-12-04T06:44:12.775363+00:00",
+              "started_at": "2026-12-04T06:44:12.848116+00:00",
+              "finished_at": "2026-12-04T06:44:13.013916+00:00",
               "result": {
                 "plan": "accepted",
                 "memory": [],
@@ -1447,16 +1447,16 @@
               "error": null
             },
             {
-              "job_id": "30d27ea2af444390a9b812bdc2d76efb",
+              "job_id": "241b8f729c2845cabfd2d8f0e329160f",
               "kind": "memory",
               "status": "rejected",
               "source_turn_id": 4,
               "triggers": [
                 "interaction_memory"
               ],
-              "queued_at": "2026-12-04T04:45:06.254155+00:00",
-              "started_at": "2026-12-04T04:45:06.367008+00:00",
-              "finished_at": "2026-12-04T04:45:06.378009+00:00",
+              "queued_at": "2026-12-04T06:44:12.782447+00:00",
+              "started_at": "2026-12-04T06:44:13.017013+00:00",
+              "finished_at": "2026-12-04T06:44:13.030990+00:00",
               "result": {
                 "plan": "not_produced",
                 "memory": [],
@@ -1475,16 +1475,16 @@
               "error": null
             },
             {
-              "job_id": "eb8a6a6acef74f1da3b055968b7a1caf",
+              "job_id": "23467cff4d00440c9826ea4abaf54ae4",
               "kind": "end_consolidation",
               "status": "completed",
               "source_turn_id": 4,
               "triggers": [
                 "user_exit"
               ],
-              "queued_at": "2026-12-04T04:45:06.380008+00:00",
-              "started_at": "2026-12-04T04:45:06.381010+00:00",
-              "finished_at": "2026-12-04T04:45:06.390009+00:00",
+              "queued_at": "2026-12-04T06:44:13.035456+00:00",
+              "started_at": "2026-12-04T06:44:13.035988+00:00",
+              "finished_at": "2026-12-04T06:44:13.052865+00:00",
               "result": {
                 "plan": "not_produced",
                 "memory": [],
@@ -1530,7 +1530,7 @@
                 "anti_annoyance_guard": "不说教、不贴标签、不强推任务"
               },
               "schema_version": 2,
-              "plan_id": "8ebf0eaca3794fa9a8a8a9cfd472a4a9",
+              "plan_id": "c3539e7eaf7d4f9da9b3cd169789e61d",
               "version": 1,
               "candidate_version": 1,
               "user_key": "lin",
@@ -1543,8 +1543,8 @@
               "base_plan_version": 0,
               "boundary_revision": 2,
               "memory_dependency_versions": [],
-              "created_at": "2026-12-04T04:45:06.248968Z",
-              "valid_until": "2026-12-04T04:47:06.248968Z",
+              "created_at": "2026-12-04T06:44:12.775363Z",
+              "valid_until": "2026-12-04T06:46:12.775363Z",
               "max_user_turn_delta": 4,
               "review_status": "fast_path_non_action",
               "review_run_id": null,
@@ -1808,7 +1808,7 @@
         },
         "outputs": [
           {
-            "output_id": "905823ac14a2472b9ce205748b775109",
+            "output_id": "3cdc951b8ef94f71a3eeb163e1d23484",
             "session_id": "lin-evening-1",
             "turn_id": 4,
             "generation": 4,
@@ -1822,14 +1822,14 @@
             "template_version": null,
             "support": null,
             "status": "completed",
-            "created_at": "2026-12-04T04:45:06.256153+00:00",
-            "updated_at": "2026-12-04T04:45:06.263062+00:00"
+            "created_at": "2026-12-04T06:44:12.784143+00:00",
+            "updated_at": "2026-12-04T06:44:12.792688+00:00"
           }
         ],
         "events": [
           {
             "schema_version": 2,
-            "event_id": "7b19f7a647ef421a89d6ea5ab496dfd4",
+            "event_id": "ce71f64875544f7f9ad659c54bae0c7b",
             "idempotency_key": "lin-evening-1:4::boundary_requested:preferences",
             "user_key": "lin",
             "session_id": "lin-evening-1",
@@ -1857,12 +1857,12 @@
                 "quote": "Default to listen-only mode. Stop asking. I'm tired."
               }
             ],
-            "occurred_at": "2026-12-04T04:45:06.234967Z",
-            "recorded_at": "2026-12-04T04:45:06.234967Z"
+            "occurred_at": "2026-12-04T06:44:12.762319Z",
+            "recorded_at": "2026-12-04T06:44:12.762319Z"
           },
           {
             "schema_version": 2,
-            "event_id": "456252a490034eb4a6543c6b1c016b0e",
+            "event_id": "330c627a86794c53a52b0ba66ea333e8",
             "idempotency_key": "lin-evening-1:4::boundary_requested:",
             "user_key": "lin",
             "session_id": "lin-evening-1",
@@ -1890,17 +1890,17 @@
                 "quote": "Default to listen-only mode. Stop asking. I'm tired."
               }
             ],
-            "occurred_at": "2026-12-04T04:45:06.235968Z",
-            "recorded_at": "2026-12-04T04:45:06.235968Z"
+            "occurred_at": "2026-12-04T06:44:12.763320Z",
+            "recorded_at": "2026-12-04T06:44:12.763320Z"
           },
           {
             "schema_version": 2,
-            "event_id": "909b1e75de2e4ae391a89fee3c8039d1",
-            "idempotency_key": "lin-evening-1:4:905823ac14a2472b9ce205748b775109:playback_started:",
+            "event_id": "4a664554704e4bef9b7fc48a3f9feb50",
+            "idempotency_key": "lin-evening-1:4:3cdc951b8ef94f71a3eeb163e1d23484:playback_started:",
             "user_key": "lin",
             "session_id": "lin-evening-1",
             "turn_id": 4,
-            "output_id": "905823ac14a2472b9ce205748b775109",
+            "output_id": "3cdc951b8ef94f71a3eeb163e1d23484",
             "offer_id": null,
             "support_plan_id": null,
             "event_type": "playback_started",
@@ -1916,17 +1916,17 @@
               "support": null
             },
             "evidence": [],
-            "occurred_at": "2026-12-04T04:45:06.261459Z",
-            "recorded_at": "2026-12-04T04:45:06.261459Z"
+            "occurred_at": "2026-12-04T06:44:12.790921Z",
+            "recorded_at": "2026-12-04T06:44:12.790921Z"
           },
           {
             "schema_version": 2,
-            "event_id": "153f945190464432ae25d83ab74e30d4",
-            "idempotency_key": "lin-evening-1:4:905823ac14a2472b9ce205748b775109:playback_completed:",
+            "event_id": "db6437ac56b84850b92322515d5eafc4",
+            "idempotency_key": "lin-evening-1:4:3cdc951b8ef94f71a3eeb163e1d23484:playback_completed:",
             "user_key": "lin",
             "session_id": "lin-evening-1",
             "turn_id": 4,
-            "output_id": "905823ac14a2472b9ce205748b775109",
+            "output_id": "3cdc951b8ef94f71a3eeb163e1d23484",
             "offer_id": null,
             "support_plan_id": null,
             "event_type": "playback_completed",
@@ -1942,12 +1942,12 @@
               "support": null
             },
             "evidence": [],
-            "occurred_at": "2026-12-04T04:45:06.262460Z",
-            "recorded_at": "2026-12-04T04:45:06.262460Z"
+            "occurred_at": "2026-12-04T06:44:12.792688Z",
+            "recorded_at": "2026-12-04T06:44:12.792688Z"
           },
           {
             "schema_version": 2,
-            "event_id": "236427631ffc466685f0fc28cb1ed126",
+            "event_id": "c94125a00fb341af88c561fe8b59065d",
             "idempotency_key": "lin-evening-1:4::session_ended:",
             "user_key": "lin",
             "session_id": "lin-evening-1",
@@ -1968,8 +1968,8 @@
               "support": null
             },
             "evidence": [],
-            "occurred_at": "2026-12-04T04:45:06.380008Z",
-            "recorded_at": "2026-12-04T04:45:06.380008Z"
+            "occurred_at": "2026-12-04T06:44:13.034405Z",
+            "recorded_at": "2026-12-04T06:44:13.034405Z"
           }
         ]
       }
@@ -1986,14 +1986,14 @@
       "topic_revision": 0,
       "policy_revision": 2,
       "support_plan_version": 2,
-      "active_support_plan_id": "cd1972d0f4d44df289c49b4d9652d036",
+      "active_support_plan_id": "3246597be80544df9b06b7d2f2bfa9b3",
       "generation": 5,
       "latest_turn_id": 9,
       "user_turns": 4,
       "last_reasoner_user_index": 3,
       "applied_snapshot_version": 0,
       "pending_offer": null,
-      "action_id": "5d4eaff549bb492d86f9026b318ac5ed",
+      "action_id": "19b8c60cff5b434bbde8b351ab1cb2f1",
       "card_in_use": "concrete_step",
       "action_turns": 1,
       "cards_used": {
@@ -2008,8 +2008,8 @@
       "resume_index": 0,
       "crisis_turns": 0,
       "closing_turns": 0,
-      "started_at": "2026-12-04T04:45:06.392016Z",
-      "started_mono": 313835.796,
+      "started_at": "2026-12-04T06:44:13.056669Z",
+      "started_mono": 320982.453,
       "affect_trajectory": "initial"
     },
     "preferences": {
@@ -2025,13 +2025,13 @@
         "signals": {
           "emotion": null,
           "events": [],
-          "received_at": "2026-12-04T04:45:06.393011Z"
+          "received_at": "2026-12-04T06:44:13.058277Z"
         },
         "stage": "opening",
         "mode": "normal",
         "card": null,
         "risk_level": "none",
-        "created_at": "2026-12-04T04:45:06.393011+00:00",
+        "created_at": "2026-12-04T06:44:13.058277+00:00",
         "emotions": [],
         "subtext_cues": [],
         "affect_trajectory": "initial",
@@ -2052,7 +2052,7 @@
             "event_time": null,
             "scope": "persistent",
             "scope_ref": null,
-            "valid_from": "2026-12-04T04:45:06.203419Z",
+            "valid_from": "2026-12-04T06:44:12.714460Z",
             "expires_at": null,
             "supersedes_id": null,
             "expected_version": null,
@@ -2089,7 +2089,7 @@
               "event_time": null,
               "scope": "persistent",
               "scope_ref": null,
-              "valid_from": "2026-12-04T04:45:06.203419Z",
+              "valid_from": "2026-12-04T06:44:12.714460Z",
               "expires_at": null,
               "supersedes_id": null,
               "expected_version": null,
@@ -2121,7 +2121,7 @@
                 "event_time": null,
                 "scope": "persistent",
                 "scope_ref": null,
-                "valid_from": "2026-12-04T04:45:06.203419Z",
+                "valid_from": "2026-12-04T06:44:12.714460Z",
                 "expires_at": null,
                 "supersedes_id": null,
                 "expected_version": null,
@@ -2133,9 +2133,9 @@
                 "support": null,
                 "feedback_valence": "unknown",
                 "schema_version": 2,
-                "memory_id": "82da36199d3e4d118a544ad5b12dd2af",
+                "memory_id": "7e84682edaab4b69bd83cd7d017f9739",
                 "user_key": "lin",
-                "recorded_at": "2026-12-04T04:45:06.203419Z",
+                "recorded_at": "2026-12-04T06:44:12.714460Z",
                 "status": "active",
                 "version": 1,
                 "source_cursor": 3
@@ -2158,9 +2158,9 @@
                 "event_time": null,
                 "scope": "persistent",
                 "scope_ref": null,
-                "valid_from": "2026-12-04T04:45:06.204423Z",
+                "valid_from": "2026-12-04T06:44:12.714460Z",
                 "expires_at": null,
-                "supersedes_id": "480568e8058f4b0d9075e4596fb8711d",
+                "supersedes_id": "908c540b64914771bfb8344a4527b304",
                 "expected_version": null,
                 "sensitivity": "ordinary",
                 "mention_policy": "allowed",
@@ -2170,9 +2170,9 @@
                 "support": null,
                 "feedback_valence": "unknown",
                 "schema_version": 2,
-                "memory_id": "8bf47916b34041f5bf4b59eae76777d3",
+                "memory_id": "8610bafe93014d84bf71711a50e02591",
                 "user_key": "lin",
-                "recorded_at": "2026-12-04T04:45:06.204423Z",
+                "recorded_at": "2026-12-04T06:44:12.714460Z",
                 "status": "active",
                 "version": 2,
                 "source_cursor": 3
@@ -2201,7 +2201,7 @@
         },
         "outputs": [
           {
-            "output_id": "ecc4dde77e8444e28930a752ceee6fe6",
+            "output_id": "3a695a14a33445c69158e168d53e7e79",
             "session_id": "lin-evening-2",
             "turn_id": 5,
             "generation": 1,
@@ -2215,19 +2215,19 @@
             "template_version": null,
             "support": null,
             "status": "completed",
-            "created_at": "2026-12-04T04:45:06.396012+00:00",
-            "updated_at": "2026-12-04T04:45:06.398011+00:00"
+            "created_at": "2026-12-04T06:44:13.064194+00:00",
+            "updated_at": "2026-12-04T06:44:13.066411+00:00"
           }
         ],
         "events": [
           {
             "schema_version": 2,
-            "event_id": "cf9a16f89ec3478093edc7074aec813a",
-            "idempotency_key": "lin-evening-2:5:ecc4dde77e8444e28930a752ceee6fe6:playback_started:",
+            "event_id": "d87dfec1ca864e9c847af6e14a346320",
+            "idempotency_key": "lin-evening-2:5:3a695a14a33445c69158e168d53e7e79:playback_started:",
             "user_key": "lin",
             "session_id": "lin-evening-2",
             "turn_id": 5,
-            "output_id": "ecc4dde77e8444e28930a752ceee6fe6",
+            "output_id": "3a695a14a33445c69158e168d53e7e79",
             "offer_id": null,
             "support_plan_id": null,
             "event_type": "playback_started",
@@ -2243,17 +2243,17 @@
               "support": null
             },
             "evidence": [],
-            "occurred_at": "2026-12-04T04:45:06.397011Z",
-            "recorded_at": "2026-12-04T04:45:06.397011Z"
+            "occurred_at": "2026-12-04T06:44:13.064792Z",
+            "recorded_at": "2026-12-04T06:44:13.064792Z"
           },
           {
             "schema_version": 2,
-            "event_id": "c12febf653df49ec827f3bcf656f7479",
-            "idempotency_key": "lin-evening-2:5:ecc4dde77e8444e28930a752ceee6fe6:playback_completed:",
+            "event_id": "088994a353b9416cbd72df157e2e18bd",
+            "idempotency_key": "lin-evening-2:5:3a695a14a33445c69158e168d53e7e79:playback_completed:",
             "user_key": "lin",
             "session_id": "lin-evening-2",
             "turn_id": 5,
-            "output_id": "ecc4dde77e8444e28930a752ceee6fe6",
+            "output_id": "3a695a14a33445c69158e168d53e7e79",
             "offer_id": null,
             "support_plan_id": null,
             "event_type": "playback_completed",
@@ -2269,8 +2269,8 @@
               "support": null
             },
             "evidence": [],
-            "occurred_at": "2026-12-04T04:45:06.397011Z",
-            "recorded_at": "2026-12-04T04:45:06.397011Z"
+            "occurred_at": "2026-12-04T06:44:13.066411Z",
+            "recorded_at": "2026-12-04T06:44:13.066411Z"
           }
         ]
       },
@@ -2282,13 +2282,13 @@
         "signals": {
           "emotion": null,
           "events": [],
-          "received_at": "2026-12-04T04:45:06.398011Z"
+          "received_at": "2026-12-04T06:44:13.066949Z"
         },
         "stage": "explore",
         "mode": "normal",
         "card": null,
         "risk_level": "none",
-        "created_at": "2026-12-04T04:45:06.398011+00:00",
+        "created_at": "2026-12-04T06:44:13.067491+00:00",
         "emotions": [
           {
             "emotion": "worry",
@@ -2326,7 +2326,7 @@
             "event_time": null,
             "scope": "persistent",
             "scope_ref": null,
-            "valid_from": "2026-12-04T04:45:06.203419Z",
+            "valid_from": "2026-12-04T06:44:12.714460Z",
             "expires_at": null,
             "supersedes_id": null,
             "expected_version": null,
@@ -2363,7 +2363,7 @@
               "event_time": null,
               "scope": "persistent",
               "scope_ref": null,
-              "valid_from": "2026-12-04T04:45:06.203419Z",
+              "valid_from": "2026-12-04T06:44:12.714460Z",
               "expires_at": null,
               "supersedes_id": null,
               "expected_version": null,
@@ -2395,7 +2395,7 @@
                 "event_time": null,
                 "scope": "persistent",
                 "scope_ref": null,
-                "valid_from": "2026-12-04T04:45:06.203419Z",
+                "valid_from": "2026-12-04T06:44:12.714460Z",
                 "expires_at": null,
                 "supersedes_id": null,
                 "expected_version": null,
@@ -2407,9 +2407,9 @@
                 "support": null,
                 "feedback_valence": "unknown",
                 "schema_version": 2,
-                "memory_id": "82da36199d3e4d118a544ad5b12dd2af",
+                "memory_id": "7e84682edaab4b69bd83cd7d017f9739",
                 "user_key": "lin",
-                "recorded_at": "2026-12-04T04:45:06.203419Z",
+                "recorded_at": "2026-12-04T06:44:12.714460Z",
                 "status": "active",
                 "version": 1,
                 "source_cursor": 3
@@ -2432,9 +2432,9 @@
                 "event_time": null,
                 "scope": "persistent",
                 "scope_ref": null,
-                "valid_from": "2026-12-04T04:45:06.204423Z",
+                "valid_from": "2026-12-04T06:44:12.714460Z",
                 "expires_at": null,
-                "supersedes_id": "480568e8058f4b0d9075e4596fb8711d",
+                "supersedes_id": "908c540b64914771bfb8344a4527b304",
                 "expected_version": null,
                 "sensitivity": "ordinary",
                 "mention_policy": "allowed",
@@ -2444,9 +2444,9 @@
                 "support": null,
                 "feedback_valence": "unknown",
                 "schema_version": 2,
-                "memory_id": "8bf47916b34041f5bf4b59eae76777d3",
+                "memory_id": "8610bafe93014d84bf71711a50e02591",
                 "user_key": "lin",
-                "recorded_at": "2026-12-04T04:45:06.204423Z",
+                "recorded_at": "2026-12-04T06:44:12.714460Z",
                 "status": "active",
                 "version": 2,
                 "source_cursor": 3
@@ -2492,7 +2492,7 @@
         },
         "outputs": [
           {
-            "output_id": "a0d490057c2d4b38ba12d9b83639b2fa",
+            "output_id": "9baea05ee288453eadbc2cba594c0b03",
             "session_id": "lin-evening-2",
             "turn_id": 6,
             "generation": 2,
@@ -2506,11 +2506,11 @@
             "template_version": null,
             "support": null,
             "status": "completed",
-            "created_at": "2026-12-04T04:45:06.402009+00:00",
-            "updated_at": "2026-12-04T04:45:06.404009+00:00"
+            "created_at": "2026-12-04T06:44:13.075041+00:00",
+            "updated_at": "2026-12-04T06:44:13.078259+00:00"
           },
           {
-            "output_id": "d59e974fda984436b391688a11c15e2d",
+            "output_id": "cd0ef8f04ab8456d8bd157d907975ffb",
             "session_id": "lin-evening-2",
             "turn_id": 6,
             "generation": 2,
@@ -2524,11 +2524,11 @@
             "template_version": null,
             "support": null,
             "status": "completed",
-            "created_at": "2026-12-04T04:45:06.404009+00:00",
-            "updated_at": "2026-12-04T04:45:06.406009+00:00"
+            "created_at": "2026-12-04T06:44:13.078795+00:00",
+            "updated_at": "2026-12-04T06:44:13.081672+00:00"
           },
           {
-            "output_id": "ad2b606e0e364fd6bbb7a6291cf4d424",
+            "output_id": "f78b2723e1bf4c6e9dc1f066997d7a1c",
             "session_id": "lin-evening-2",
             "turn_id": 6,
             "generation": 2,
@@ -2542,19 +2542,19 @@
             "template_version": null,
             "support": null,
             "status": "completed",
-            "created_at": "2026-12-04T04:45:06.406009+00:00",
-            "updated_at": "2026-12-04T04:45:06.407773+00:00"
+            "created_at": "2026-12-04T06:44:13.082728+00:00",
+            "updated_at": "2026-12-04T06:44:13.085371+00:00"
           }
         ],
         "events": [
           {
             "schema_version": 2,
-            "event_id": "5f0d5de4a21144389134d9a3e02947ce",
-            "idempotency_key": "lin-evening-2:6:a0d490057c2d4b38ba12d9b83639b2fa:playback_started:",
+            "event_id": "b255572df98b4f98b530efe9dac022e6",
+            "idempotency_key": "lin-evening-2:6:9baea05ee288453eadbc2cba594c0b03:playback_started:",
             "user_key": "lin",
             "session_id": "lin-evening-2",
             "turn_id": 6,
-            "output_id": "a0d490057c2d4b38ba12d9b83639b2fa",
+            "output_id": "9baea05ee288453eadbc2cba594c0b03",
             "offer_id": null,
             "support_plan_id": null,
             "event_type": "playback_started",
@@ -2570,17 +2570,17 @@
               "support": null
             },
             "evidence": [],
-            "occurred_at": "2026-12-04T04:45:06.403009Z",
-            "recorded_at": "2026-12-04T04:45:06.403009Z"
+            "occurred_at": "2026-12-04T06:44:13.076659Z",
+            "recorded_at": "2026-12-04T06:44:13.076659Z"
           },
           {
             "schema_version": 2,
-            "event_id": "bf7f030a1c1340f69627f57875ab0f7f",
-            "idempotency_key": "lin-evening-2:6:a0d490057c2d4b38ba12d9b83639b2fa:playback_completed:",
+            "event_id": "e385dc70085144e3bd2c03b6f64a7123",
+            "idempotency_key": "lin-evening-2:6:9baea05ee288453eadbc2cba594c0b03:playback_completed:",
             "user_key": "lin",
             "session_id": "lin-evening-2",
             "turn_id": 6,
-            "output_id": "a0d490057c2d4b38ba12d9b83639b2fa",
+            "output_id": "9baea05ee288453eadbc2cba594c0b03",
             "offer_id": null,
             "support_plan_id": null,
             "event_type": "playback_completed",
@@ -2596,17 +2596,17 @@
               "support": null
             },
             "evidence": [],
-            "occurred_at": "2026-12-04T04:45:06.404009Z",
-            "recorded_at": "2026-12-04T04:45:06.404009Z"
+            "occurred_at": "2026-12-04T06:44:13.077725Z",
+            "recorded_at": "2026-12-04T06:44:13.077725Z"
           },
           {
             "schema_version": 2,
-            "event_id": "dd7a07101ee64608b3f0ff64b6f425cb",
-            "idempotency_key": "lin-evening-2:6:d59e974fda984436b391688a11c15e2d:playback_started:",
+            "event_id": "ec1c5fc195ad49c98486bd4c3563424f",
+            "idempotency_key": "lin-evening-2:6:cd0ef8f04ab8456d8bd157d907975ffb:playback_started:",
             "user_key": "lin",
             "session_id": "lin-evening-2",
             "turn_id": 6,
-            "output_id": "d59e974fda984436b391688a11c15e2d",
+            "output_id": "cd0ef8f04ab8456d8bd157d907975ffb",
             "offer_id": null,
             "support_plan_id": null,
             "event_type": "playback_started",
@@ -2622,17 +2622,17 @@
               "support": null
             },
             "evidence": [],
-            "occurred_at": "2026-12-04T04:45:06.405010Z",
-            "recorded_at": "2026-12-04T04:45:06.405010Z"
+            "occurred_at": "2026-12-04T06:44:13.079955Z",
+            "recorded_at": "2026-12-04T06:44:13.079955Z"
           },
           {
             "schema_version": 2,
-            "event_id": "7398d5567f4b4ddfb81d68972734fe6c",
-            "idempotency_key": "lin-evening-2:6:d59e974fda984436b391688a11c15e2d:playback_completed:",
+            "event_id": "2f22308ffa784a8386e68a8a0f1bab95",
+            "idempotency_key": "lin-evening-2:6:cd0ef8f04ab8456d8bd157d907975ffb:playback_completed:",
             "user_key": "lin",
             "session_id": "lin-evening-2",
             "turn_id": 6,
-            "output_id": "d59e974fda984436b391688a11c15e2d",
+            "output_id": "cd0ef8f04ab8456d8bd157d907975ffb",
             "offer_id": null,
             "support_plan_id": null,
             "event_type": "playback_completed",
@@ -2648,17 +2648,17 @@
               "support": null
             },
             "evidence": [],
-            "occurred_at": "2026-12-04T04:45:06.406009Z",
-            "recorded_at": "2026-12-04T04:45:06.406009Z"
+            "occurred_at": "2026-12-04T06:44:13.081082Z",
+            "recorded_at": "2026-12-04T06:44:13.081082Z"
           },
           {
             "schema_version": 2,
-            "event_id": "c0b5939c5be24706885e72a8c34378eb",
-            "idempotency_key": "lin-evening-2:6:ad2b606e0e364fd6bbb7a6291cf4d424:playback_started:",
+            "event_id": "fcbd3aaa92b343868930feda1e6b6e17",
+            "idempotency_key": "lin-evening-2:6:f78b2723e1bf4c6e9dc1f066997d7a1c:playback_started:",
             "user_key": "lin",
             "session_id": "lin-evening-2",
             "turn_id": 6,
-            "output_id": "ad2b606e0e364fd6bbb7a6291cf4d424",
+            "output_id": "f78b2723e1bf4c6e9dc1f066997d7a1c",
             "offer_id": null,
             "support_plan_id": null,
             "event_type": "playback_started",
@@ -2674,17 +2674,17 @@
               "support": null
             },
             "evidence": [],
-            "occurred_at": "2026-12-04T04:45:06.407010Z",
-            "recorded_at": "2026-12-04T04:45:06.407010Z"
+            "occurred_at": "2026-12-04T06:44:13.083791Z",
+            "recorded_at": "2026-12-04T06:44:13.083791Z"
           },
           {
             "schema_version": 2,
-            "event_id": "52a25c6485a440c086dc857b3d05d335",
-            "idempotency_key": "lin-evening-2:6:ad2b606e0e364fd6bbb7a6291cf4d424:playback_completed:",
+            "event_id": "416cae50412a42df9b51df9a3b0c672b",
+            "idempotency_key": "lin-evening-2:6:f78b2723e1bf4c6e9dc1f066997d7a1c:playback_completed:",
             "user_key": "lin",
             "session_id": "lin-evening-2",
             "turn_id": 6,
-            "output_id": "ad2b606e0e364fd6bbb7a6291cf4d424",
+            "output_id": "f78b2723e1bf4c6e9dc1f066997d7a1c",
             "offer_id": null,
             "support_plan_id": null,
             "event_type": "playback_completed",
@@ -2700,8 +2700,8 @@
               "support": null
             },
             "evidence": [],
-            "occurred_at": "2026-12-04T04:45:06.407773Z",
-            "recorded_at": "2026-12-04T04:45:06.407773Z"
+            "occurred_at": "2026-12-04T06:44:13.084848Z",
+            "recorded_at": "2026-12-04T06:44:13.084848Z"
           }
         ]
       },
@@ -2713,13 +2713,13 @@
         "signals": {
           "emotion": null,
           "events": [],
-          "received_at": "2026-12-04T04:45:06.408780Z"
+          "received_at": "2026-12-04T06:44:13.087076Z"
         },
         "stage": "explore",
         "mode": "normal",
         "card": null,
         "risk_level": "none",
-        "created_at": "2026-12-04T04:45:06.409781+00:00",
+        "created_at": "2026-12-04T06:44:13.087076+00:00",
         "emotions": [],
         "subtext_cues": [],
         "affect_trajectory": "initial",
@@ -2740,7 +2740,7 @@
             "event_time": null,
             "scope": "persistent",
             "scope_ref": null,
-            "valid_from": "2026-12-04T04:45:06.203419Z",
+            "valid_from": "2026-12-04T06:44:12.714460Z",
             "expires_at": null,
             "supersedes_id": null,
             "expected_version": null,
@@ -2777,7 +2777,7 @@
               "event_time": null,
               "scope": "persistent",
               "scope_ref": null,
-              "valid_from": "2026-12-04T04:45:06.203419Z",
+              "valid_from": "2026-12-04T06:44:12.714460Z",
               "expires_at": null,
               "supersedes_id": null,
               "expected_version": null,
@@ -2809,7 +2809,7 @@
                 "event_time": null,
                 "scope": "persistent",
                 "scope_ref": null,
-                "valid_from": "2026-12-04T04:45:06.203419Z",
+                "valid_from": "2026-12-04T06:44:12.714460Z",
                 "expires_at": null,
                 "supersedes_id": null,
                 "expected_version": null,
@@ -2821,9 +2821,9 @@
                 "support": null,
                 "feedback_valence": "unknown",
                 "schema_version": 2,
-                "memory_id": "82da36199d3e4d118a544ad5b12dd2af",
+                "memory_id": "7e84682edaab4b69bd83cd7d017f9739",
                 "user_key": "lin",
-                "recorded_at": "2026-12-04T04:45:06.203419Z",
+                "recorded_at": "2026-12-04T06:44:12.714460Z",
                 "status": "active",
                 "version": 1,
                 "source_cursor": 3
@@ -2846,9 +2846,9 @@
                 "event_time": null,
                 "scope": "persistent",
                 "scope_ref": null,
-                "valid_from": "2026-12-04T04:45:06.204423Z",
+                "valid_from": "2026-12-04T06:44:12.714460Z",
                 "expires_at": null,
-                "supersedes_id": "480568e8058f4b0d9075e4596fb8711d",
+                "supersedes_id": "908c540b64914771bfb8344a4527b304",
                 "expected_version": null,
                 "sensitivity": "ordinary",
                 "mention_policy": "allowed",
@@ -2858,9 +2858,9 @@
                 "support": null,
                 "feedback_valence": "unknown",
                 "schema_version": 2,
-                "memory_id": "8bf47916b34041f5bf4b59eae76777d3",
+                "memory_id": "8610bafe93014d84bf71711a50e02591",
                 "user_key": "lin",
-                "recorded_at": "2026-12-04T04:45:06.204423Z",
+                "recorded_at": "2026-12-04T06:44:12.714460Z",
                 "status": "active",
                 "version": 2,
                 "source_cursor": 3
@@ -2881,16 +2881,16 @@
         "deliberation": {
           "jobs": [
             {
-              "job_id": "87be87cf7acc49bbadb7595d41d1dccd",
+              "job_id": "a8251ba8bba84ff09513b646fb467781",
               "kind": "deliberation",
               "status": "completed",
               "source_turn_id": 7,
               "triggers": [
                 "ask_for_help"
               ],
-              "queued_at": "2026-12-04T04:45:06.412780+00:00",
-              "started_at": "2026-12-04T04:45:06.413779+00:00",
-              "finished_at": "2026-12-04T04:45:06.493785+00:00",
+              "queued_at": "2026-12-04T06:44:13.094166+00:00",
+              "started_at": "2026-12-04T06:44:13.098705+00:00",
+              "finished_at": "2026-12-04T06:44:13.240456+00:00",
               "result": {
                 "plan": "accepted",
                 "memory": [],
@@ -2933,7 +2933,7 @@
                 "anti_annoyance_guard": "不说教、不贴标签、不强推任务"
               },
               "schema_version": 2,
-              "plan_id": "54935c503de84e3dbde3212f54f46a61",
+              "plan_id": "32c9cd2f2683433dacf36f9a577ad425",
               "version": 1,
               "candidate_version": 1,
               "user_key": "lin",
@@ -2946,8 +2946,8 @@
               "base_plan_version": 0,
               "boundary_revision": 2,
               "memory_dependency_versions": [],
-              "created_at": "2026-12-04T04:45:06.412780Z",
-              "valid_until": "2026-12-04T04:47:06.412780Z",
+              "created_at": "2026-12-04T06:44:13.094166Z",
+              "valid_until": "2026-12-04T06:46:13.094166Z",
               "max_user_turn_delta": 4,
               "review_status": "fast_path_non_action",
               "review_run_id": null,
@@ -3207,7 +3207,7 @@
         },
         "outputs": [
           {
-            "output_id": "6c30feb354124f558059ee03e156676b",
+            "output_id": "d9593ee3b2a94f6799139f44c9906121",
             "session_id": "lin-evening-2",
             "turn_id": 7,
             "generation": 3,
@@ -3221,19 +3221,19 @@
             "template_version": null,
             "support": null,
             "status": "completed",
-            "created_at": "2026-12-04T04:45:06.413779+00:00",
-            "updated_at": "2026-12-04T04:45:06.424781+00:00"
+            "created_at": "2026-12-04T06:44:13.097287+00:00",
+            "updated_at": "2026-12-04T06:44:13.123312+00:00"
           }
         ],
         "events": [
           {
             "schema_version": 2,
-            "event_id": "e0d178b03b9843e0ba6f15cf74689f93",
-            "idempotency_key": "lin-evening-2:7:6c30feb354124f558059ee03e156676b:playback_started:",
+            "event_id": "cd1b9b0f255940fdabc3c43aad8b5483",
+            "idempotency_key": "lin-evening-2:7:d9593ee3b2a94f6799139f44c9906121:playback_started:",
             "user_key": "lin",
             "session_id": "lin-evening-2",
             "turn_id": 7,
-            "output_id": "6c30feb354124f558059ee03e156676b",
+            "output_id": "d9593ee3b2a94f6799139f44c9906121",
             "offer_id": null,
             "support_plan_id": null,
             "event_type": "playback_started",
@@ -3249,17 +3249,17 @@
               "support": null
             },
             "evidence": [],
-            "occurred_at": "2026-12-04T04:45:06.414779Z",
-            "recorded_at": "2026-12-04T04:45:06.414779Z"
+            "occurred_at": "2026-12-04T06:44:13.099790Z",
+            "recorded_at": "2026-12-04T06:44:13.099790Z"
           },
           {
             "schema_version": 2,
-            "event_id": "a24fea4ffedb49b699572efb51428535",
-            "idempotency_key": "lin-evening-2:7:6c30feb354124f558059ee03e156676b:playback_completed:",
+            "event_id": "12a9a92c24a744c785ecc22d3df7350c",
+            "idempotency_key": "lin-evening-2:7:d9593ee3b2a94f6799139f44c9906121:playback_completed:",
             "user_key": "lin",
             "session_id": "lin-evening-2",
             "turn_id": 7,
-            "output_id": "6c30feb354124f558059ee03e156676b",
+            "output_id": "d9593ee3b2a94f6799139f44c9906121",
             "offer_id": null,
             "support_plan_id": null,
             "event_type": "playback_completed",
@@ -3275,8 +3275,8 @@
               "support": null
             },
             "evidence": [],
-            "occurred_at": "2026-12-04T04:45:06.424781Z",
-            "recorded_at": "2026-12-04T04:45:06.424781Z"
+            "occurred_at": "2026-12-04T06:44:13.122314Z",
+            "recorded_at": "2026-12-04T06:44:13.122314Z"
           }
         ]
       },
@@ -3288,13 +3288,13 @@
         "signals": {
           "emotion": null,
           "events": [],
-          "received_at": "2026-12-04T04:45:06.494779Z"
+          "received_at": "2026-12-04T06:44:13.241461Z"
         },
         "stage": "permission",
         "mode": "normal",
         "card": null,
         "risk_level": "none",
-        "created_at": "2026-12-04T04:45:06.494779+00:00",
+        "created_at": "2026-12-04T06:44:13.242462+00:00",
         "emotions": [],
         "subtext_cues": [],
         "affect_trajectory": "initial",
@@ -3326,7 +3326,7 @@
                 "event_time": null,
                 "scope": "session",
                 "scope_ref": "lin-evening-2",
-                "valid_from": "2026-12-04T04:45:06.494779Z",
+                "valid_from": "2026-12-04T06:44:13.242462Z",
                 "expires_at": null,
                 "supersedes_id": null,
                 "expected_version": null,
@@ -3338,9 +3338,9 @@
                 "support": null,
                 "feedback_valence": "unknown",
                 "schema_version": 2,
-                "memory_id": "8f6507600ad14c49b785dd6354817182",
+                "memory_id": "b3d8602a05bb431e94a72537a7c64aff",
                 "user_key": "lin",
-                "recorded_at": "2026-12-04T04:45:06.494779Z",
+                "recorded_at": "2026-12-04T06:44:13.243461Z",
                 "status": "active",
                 "version": 1,
                 "source_cursor": 8
@@ -3361,7 +3361,7 @@
                 "event_time": null,
                 "scope": "persistent",
                 "scope_ref": null,
-                "valid_from": "2026-12-04T04:45:06.203419Z",
+                "valid_from": "2026-12-04T06:44:12.714460Z",
                 "expires_at": null,
                 "supersedes_id": null,
                 "expected_version": null,
@@ -3373,9 +3373,9 @@
                 "support": null,
                 "feedback_valence": "unknown",
                 "schema_version": 2,
-                "memory_id": "82da36199d3e4d118a544ad5b12dd2af",
+                "memory_id": "7e84682edaab4b69bd83cd7d017f9739",
                 "user_key": "lin",
-                "recorded_at": "2026-12-04T04:45:06.203419Z",
+                "recorded_at": "2026-12-04T06:44:12.714460Z",
                 "status": "active",
                 "version": 1,
                 "source_cursor": 3
@@ -3398,9 +3398,9 @@
                 "event_time": null,
                 "scope": "persistent",
                 "scope_ref": null,
-                "valid_from": "2026-12-04T04:45:06.204423Z",
+                "valid_from": "2026-12-04T06:44:12.714460Z",
                 "expires_at": null,
-                "supersedes_id": "480568e8058f4b0d9075e4596fb8711d",
+                "supersedes_id": "908c540b64914771bfb8344a4527b304",
                 "expected_version": null,
                 "sensitivity": "ordinary",
                 "mention_policy": "allowed",
@@ -3410,9 +3410,9 @@
                 "support": null,
                 "feedback_valence": "unknown",
                 "schema_version": 2,
-                "memory_id": "8bf47916b34041f5bf4b59eae76777d3",
+                "memory_id": "8610bafe93014d84bf71711a50e02591",
                 "user_key": "lin",
-                "recorded_at": "2026-12-04T04:45:06.204423Z",
+                "recorded_at": "2026-12-04T06:44:12.714460Z",
                 "status": "active",
                 "version": 2,
                 "source_cursor": 3
@@ -3433,7 +3433,7 @@
         "deliberation": {
           "jobs": [
             {
-              "job_id": "4dfc0620bb0942e1814d92e9547d7d88",
+              "job_id": "e9932eb19f5f4e5cafa27ad74dfdcb05",
               "kind": "deliberation",
               "status": "completed",
               "source_turn_id": 8,
@@ -3441,9 +3441,9 @@
                 "boundary",
                 "ask_for_help"
               ],
-              "queued_at": "2026-12-04T04:45:06.498785+00:00",
-              "started_at": "2026-12-04T04:45:06.499780+00:00",
-              "finished_at": "2026-12-04T04:45:06.613625+00:00",
+              "queued_at": "2026-12-04T06:44:13.250173+00:00",
+              "started_at": "2026-12-04T06:44:13.251172+00:00",
+              "finished_at": "2026-12-04T06:44:13.420431+00:00",
               "result": {
                 "plan": "accepted",
                 "memory": [],
@@ -3459,16 +3459,16 @@
               "error": null
             },
             {
-              "job_id": "e1632608fcd241dc977529f2ac1e5d13",
+              "job_id": "3a5b7665545c49dea87c2f268525825e",
               "kind": "memory",
               "status": "rejected",
               "source_turn_id": 8,
               "triggers": [
                 "interaction_memory"
               ],
-              "queued_at": "2026-12-04T04:45:06.499780+00:00",
-              "started_at": "2026-12-04T04:45:06.615624+00:00",
-              "finished_at": "2026-12-04T04:45:06.621628+00:00",
+              "queued_at": "2026-12-04T06:44:13.251172+00:00",
+              "started_at": "2026-12-04T06:44:13.425584+00:00",
+              "finished_at": "2026-12-04T06:44:13.437389+00:00",
               "result": {
                 "plan": "not_produced",
                 "memory": [],
@@ -3530,7 +3530,7 @@
                 "anti_annoyance_guard": "不说教、不贴标签、不强推任务"
               },
               "schema_version": 2,
-              "plan_id": "cd1972d0f4d44df289c49b4d9652d036",
+              "plan_id": "3246597be80544df9b06b7d2f2bfa9b3",
               "version": 2,
               "candidate_version": 1,
               "user_key": "lin",
@@ -3543,11 +3543,11 @@
               "base_plan_version": 1,
               "boundary_revision": 3,
               "memory_dependency_versions": [],
-              "created_at": "2026-12-04T04:45:06.498785Z",
-              "valid_until": "2026-12-04T04:47:06.498785Z",
+              "created_at": "2026-12-04T06:44:13.250173Z",
+              "valid_until": "2026-12-04T06:46:13.250173Z",
               "max_user_turn_delta": 4,
               "review_status": "approved",
-              "review_run_id": "142f5ebe1a6a4091a612708c23378573",
+              "review_run_id": "e1ea7d3ffc914f21a8cf965049e030f8",
               "status": "active",
               "strategy_selection": {
                 "catalog_version": "course-2.0",
@@ -3737,17 +3737,17 @@
           },
           "critic_reviews": [
             {
-              "run_id": "142f5ebe1a6a4091a612708c23378573",
-              "job_id": "4dfc0620bb0942e1814d92e9547d7d88",
+              "run_id": "e1ea7d3ffc914f21a8cf965049e030f8",
+              "job_id": "e9932eb19f5f4e5cafa27ad74dfdcb05",
               "attempt": 1,
               "model": "qwen-flash",
-              "prompt_version": "v2:019a2c8e9304abe6",
+              "prompt_version": "v2:06a668093a28c70d",
               "candidate_version": 1,
-              "started_at": "2026-12-04T04:45:06.607422+00:00",
+              "started_at": "2026-12-04T06:44:13.406525+00:00",
               "duration_ms": 0.0,
               "status": "completed",
               "result": {
-                "candidate_id": "cd1972d0f4d44df289c49b4d9652d036",
+                "candidate_id": "3246597be80544df9b06b7d2f2bfa9b3",
                 "candidate_version": 1,
                 "verdict": "approve",
                 "issues": [],
@@ -3826,7 +3826,7 @@
         },
         "outputs": [
           {
-            "output_id": "9e061430846c4cb999a8c3995596bf79",
+            "output_id": "a569bc4161ff4da6ac4e7ce99ec02aa4",
             "session_id": "lin-evening-2",
             "turn_id": 8,
             "generation": 4,
@@ -3835,26 +3835,26 @@
             "emoji": "🤔",
             "plan": null,
             "purpose": "action_offer",
-            "offer_id": "dbd0a37653ca45c5af5f9aa25d19b805",
+            "offer_id": "216ad863eca049b0bb6f95b2bf5461c5",
             "followup_id": null,
             "template_version": null,
             "support": null,
             "status": "completed",
-            "created_at": "2026-12-04T04:45:06.502780+00:00",
-            "updated_at": "2026-12-04T04:45:06.514539+00:00"
+            "created_at": "2026-12-04T06:44:13.270865+00:00",
+            "updated_at": "2026-12-04T06:44:13.282562+00:00"
           }
         ],
         "events": [
           {
             "schema_version": 2,
-            "event_id": "dbad8f4879e04503bfbd0b1755fa3e15",
+            "event_id": "90ab9d5722ce40aeb699269fec6cae3a",
             "idempotency_key": "lin-evening-2:8::boundary_requested:",
             "user_key": "lin",
             "session_id": "lin-evening-2",
             "turn_id": 8,
             "output_id": null,
             "offer_id": null,
-            "support_plan_id": "54935c503de84e3dbde3212f54f46a61",
+            "support_plan_id": "32c9cd2f2683433dacf36f9a577ad425",
             "event_type": "boundary_requested",
             "origin": "user_explicit",
             "payload": {
@@ -3875,18 +3875,18 @@
                 "quote": "You can give advice about study now. What should I do?"
               }
             ],
-            "occurred_at": "2026-12-04T04:45:06.494779Z",
-            "recorded_at": "2026-12-04T04:45:06.494779Z"
+            "occurred_at": "2026-12-04T06:44:13.243461Z",
+            "recorded_at": "2026-12-04T06:44:13.243461Z"
           },
           {
             "schema_version": 2,
-            "event_id": "4d79c548b2114cfb8255f27c9c186e3c",
-            "idempotency_key": "lin-evening-2:8:9e061430846c4cb999a8c3995596bf79:playback_started:",
+            "event_id": "52a5b18702ec4731b576db669396c004",
+            "idempotency_key": "lin-evening-2:8:a569bc4161ff4da6ac4e7ce99ec02aa4:playback_started:",
             "user_key": "lin",
             "session_id": "lin-evening-2",
             "turn_id": 8,
-            "output_id": "9e061430846c4cb999a8c3995596bf79",
-            "offer_id": "dbd0a37653ca45c5af5f9aa25d19b805",
+            "output_id": "a569bc4161ff4da6ac4e7ce99ec02aa4",
+            "offer_id": "216ad863eca049b0bb6f95b2bf5461c5",
             "support_plan_id": null,
             "event_type": "playback_started",
             "origin": "server_playback",
@@ -3901,18 +3901,18 @@
               "support": null
             },
             "evidence": [],
-            "occurred_at": "2026-12-04T04:45:06.513791Z",
-            "recorded_at": "2026-12-04T04:45:06.513791Z"
+            "occurred_at": "2026-12-04T06:44:13.279563Z",
+            "recorded_at": "2026-12-04T06:44:13.279563Z"
           },
           {
             "schema_version": 2,
-            "event_id": "1ee0ea5399784db3b4bf953e26385b9a",
-            "idempotency_key": "lin-evening-2:8:9e061430846c4cb999a8c3995596bf79:playback_completed:",
+            "event_id": "61e89b08516f4a9f972e969735ba4e81",
+            "idempotency_key": "lin-evening-2:8:a569bc4161ff4da6ac4e7ce99ec02aa4:playback_completed:",
             "user_key": "lin",
             "session_id": "lin-evening-2",
             "turn_id": 8,
-            "output_id": "9e061430846c4cb999a8c3995596bf79",
-            "offer_id": "dbd0a37653ca45c5af5f9aa25d19b805",
+            "output_id": "a569bc4161ff4da6ac4e7ce99ec02aa4",
+            "offer_id": "216ad863eca049b0bb6f95b2bf5461c5",
             "support_plan_id": null,
             "event_type": "playback_completed",
             "origin": "server_playback",
@@ -3927,8 +3927,8 @@
               "support": null
             },
             "evidence": [],
-            "occurred_at": "2026-12-04T04:45:06.514539Z",
-            "recorded_at": "2026-12-04T04:45:06.514539Z"
+            "occurred_at": "2026-12-04T06:44:13.281564Z",
+            "recorded_at": "2026-12-04T06:44:13.281564Z"
           }
         ]
       },
@@ -3940,19 +3940,19 @@
         "signals": {
           "emotion": null,
           "events": [],
-          "received_at": "2026-12-04T04:45:06.622626Z"
+          "received_at": "2026-12-04T06:44:13.437389Z"
         },
         "stage": "action",
         "mode": "normal",
         "card": "concrete_step",
         "risk_level": "none",
-        "created_at": "2026-12-04T04:45:06.623625+00:00",
+        "created_at": "2026-12-04T06:44:13.437389+00:00",
         "emotions": [],
         "subtext_cues": [],
         "affect_trajectory": "initial",
         "active_boundaries": [],
         "policy_frame": {
-          "effective_support_plan_id": "cd1972d0f4d44df289c49b4d9652d036",
+          "effective_support_plan_id": "3246597be80544df9b06b7d2f2bfa9b3",
           "effective_support_plan_version": 2,
           "objective": "listen",
           "response_guidance": [
@@ -3982,7 +3982,7 @@
                 "event_time": null,
                 "scope": "session",
                 "scope_ref": "lin-evening-2",
-                "valid_from": "2026-12-04T04:45:06.494779Z",
+                "valid_from": "2026-12-04T06:44:13.242462Z",
                 "expires_at": null,
                 "supersedes_id": null,
                 "expected_version": null,
@@ -3994,9 +3994,9 @@
                 "support": null,
                 "feedback_valence": "unknown",
                 "schema_version": 2,
-                "memory_id": "8f6507600ad14c49b785dd6354817182",
+                "memory_id": "b3d8602a05bb431e94a72537a7c64aff",
                 "user_key": "lin",
-                "recorded_at": "2026-12-04T04:45:06.494779Z",
+                "recorded_at": "2026-12-04T06:44:13.243461Z",
                 "status": "active",
                 "version": 1,
                 "source_cursor": 8
@@ -4017,7 +4017,7 @@
                 "event_time": null,
                 "scope": "persistent",
                 "scope_ref": null,
-                "valid_from": "2026-12-04T04:45:06.203419Z",
+                "valid_from": "2026-12-04T06:44:12.714460Z",
                 "expires_at": null,
                 "supersedes_id": null,
                 "expected_version": null,
@@ -4029,9 +4029,9 @@
                 "support": null,
                 "feedback_valence": "unknown",
                 "schema_version": 2,
-                "memory_id": "82da36199d3e4d118a544ad5b12dd2af",
+                "memory_id": "7e84682edaab4b69bd83cd7d017f9739",
                 "user_key": "lin",
-                "recorded_at": "2026-12-04T04:45:06.203419Z",
+                "recorded_at": "2026-12-04T06:44:12.714460Z",
                 "status": "active",
                 "version": 1,
                 "source_cursor": 3
@@ -4054,9 +4054,9 @@
                 "event_time": null,
                 "scope": "persistent",
                 "scope_ref": null,
-                "valid_from": "2026-12-04T04:45:06.204423Z",
+                "valid_from": "2026-12-04T06:44:12.714460Z",
                 "expires_at": null,
-                "supersedes_id": "480568e8058f4b0d9075e4596fb8711d",
+                "supersedes_id": "908c540b64914771bfb8344a4527b304",
                 "expected_version": null,
                 "sensitivity": "ordinary",
                 "mention_policy": "allowed",
@@ -4066,9 +4066,9 @@
                 "support": null,
                 "feedback_valence": "unknown",
                 "schema_version": 2,
-                "memory_id": "8bf47916b34041f5bf4b59eae76777d3",
+                "memory_id": "8610bafe93014d84bf71711a50e02591",
                 "user_key": "lin",
-                "recorded_at": "2026-12-04T04:45:06.204423Z",
+                "recorded_at": "2026-12-04T06:44:12.714460Z",
                 "status": "active",
                 "version": 2,
                 "source_cursor": 3
@@ -4102,7 +4102,7 @@
         },
         "outputs": [
           {
-            "output_id": "ac8be347abd24ce4b9f65336eba8d132",
+            "output_id": "de8e441d4218444b8a9fb2680422ce18",
             "session_id": "lin-evening-2",
             "turn_id": 9,
             "generation": 5,
@@ -4121,21 +4121,21 @@
               "step": 1
             },
             "status": "completed",
-            "created_at": "2026-12-04T04:45:06.632849+00:00",
-            "updated_at": "2026-12-04T04:45:06.635852+00:00"
+            "created_at": "2026-12-04T06:44:13.455007+00:00",
+            "updated_at": "2026-12-04T06:44:13.461036+00:00"
           }
         ],
         "events": [
           {
             "schema_version": 2,
-            "event_id": "645ba267341148debbd728a99b8d2869",
+            "event_id": "57abf348bd70493396057ce0d2faba66",
             "idempotency_key": "lin-evening-2:9::offer_accepted:",
             "user_key": "lin",
             "session_id": "lin-evening-2",
             "turn_id": 9,
             "output_id": null,
             "offer_id": null,
-            "support_plan_id": "cd1972d0f4d44df289c49b4d9652d036",
+            "support_plan_id": "3246597be80544df9b06b7d2f2bfa9b3",
             "event_type": "offer_accepted",
             "origin": "user_explicit",
             "payload": {
@@ -4149,19 +4149,19 @@
               "support": null
             },
             "evidence": [],
-            "occurred_at": "2026-12-04T04:45:06.629623Z",
-            "recorded_at": "2026-12-04T04:45:06.629623Z"
+            "occurred_at": "2026-12-04T06:44:13.450394Z",
+            "recorded_at": "2026-12-04T06:44:13.450394Z"
           },
           {
             "schema_version": 2,
-            "event_id": "876e2f3cb86740428ea527ff8d609e2b",
-            "idempotency_key": "lin-evening-2:9:ac8be347abd24ce4b9f65336eba8d132:playback_started:",
+            "event_id": "9908bd75eccf4d88bf64b845f4e99182",
+            "idempotency_key": "lin-evening-2:9:de8e441d4218444b8a9fb2680422ce18:playback_started:",
             "user_key": "lin",
             "session_id": "lin-evening-2",
             "turn_id": 9,
-            "output_id": "ac8be347abd24ce4b9f65336eba8d132",
+            "output_id": "de8e441d4218444b8a9fb2680422ce18",
             "offer_id": null,
-            "support_plan_id": "cd1972d0f4d44df289c49b4d9652d036",
+            "support_plan_id": "3246597be80544df9b06b7d2f2bfa9b3",
             "event_type": "playback_started",
             "origin": "server_playback",
             "payload": {
@@ -4180,19 +4180,19 @@
               }
             },
             "evidence": [],
-            "occurred_at": "2026-12-04T04:45:06.634852Z",
-            "recorded_at": "2026-12-04T04:45:06.634852Z"
+            "occurred_at": "2026-12-04T06:44:13.455007Z",
+            "recorded_at": "2026-12-04T06:44:13.455007Z"
           },
           {
             "schema_version": 2,
-            "event_id": "48ad11f8b1214e65b97a6ab56632f5af",
-            "idempotency_key": "lin-evening-2:9:ac8be347abd24ce4b9f65336eba8d132:playback_completed:",
+            "event_id": "8e2bbb27daa74c19b526fae013e27874",
+            "idempotency_key": "lin-evening-2:9:de8e441d4218444b8a9fb2680422ce18:playback_completed:",
             "user_key": "lin",
             "session_id": "lin-evening-2",
             "turn_id": 9,
-            "output_id": "ac8be347abd24ce4b9f65336eba8d132",
+            "output_id": "de8e441d4218444b8a9fb2680422ce18",
             "offer_id": null,
-            "support_plan_id": "cd1972d0f4d44df289c49b4d9652d036",
+            "support_plan_id": "3246597be80544df9b06b7d2f2bfa9b3",
             "event_type": "playback_completed",
             "origin": "server_playback",
             "payload": {
@@ -4211,8 +4211,8 @@
               }
             },
             "evidence": [],
-            "occurred_at": "2026-12-04T04:45:06.635852Z",
-            "recorded_at": "2026-12-04T04:45:06.635852Z"
+            "occurred_at": "2026-12-04T06:44:13.461036Z",
+            "recorded_at": "2026-12-04T06:44:13.461036Z"
           }
         ]
       }
