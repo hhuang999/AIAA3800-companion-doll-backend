@@ -6,7 +6,7 @@ from typing import Literal
 from pydantic import Field
 
 from companion.content.models import StrategySelection, SupportReference
-from companion.core.emotion import EmotionRecord
+from companion.core.emotion import AffectTrajectory, EmotionRecord, SubtextCue
 from companion.memory.models import MemoryBundle, MemoryCandidate
 
 from .base import Contract, EvidenceRef, utcnow
@@ -61,7 +61,7 @@ class SituationAssessment(Contract):
     hypotheses: tuple[Hypothesis, ...] = Field(default=(), max_length=3)
     expressed_need: Literal["listen", "clarify", "comfort", "solve", "quiet", "unknown"] = "unknown"
     open_questions: tuple[OpenQuestion, ...] = Field(default=(), max_length=2)
-    topic_summary: str = Field(default="", max_length=240)
+    topic_summary: str = Field(default="", max_length=300)
     topic_change_proposal: bool = False
     boundary_candidates: tuple[MemoryCandidate, ...] = Field(default=(), max_length=3)
     memory_candidates: tuple[MemoryCandidate, ...] = Field(default=(), max_length=5)
@@ -87,6 +87,9 @@ class SituationAssessment(Contract):
         Literal["judgment", "privacy", "burden", "unsafe_contact", "unknown_options"], ...
     ] = ()
     emotion_records: tuple[EmotionRecord, ...] = Field(default=(), max_length=4)
+    subtext: str = Field(default="", max_length=300)
+    subtext_cues: tuple[SubtextCue, ...] = ()
+    emotion_trajectory: AffectTrajectory = "initial"
 
 
 class CandidateAction(Contract):
@@ -104,6 +107,14 @@ class Avoid(Contract):
     scope: Literal["turn", "topic", "session"] = "topic"
 
 
+class ConversationalMicroBrief(Contract):
+    grounding_anchor: str = Field(default="", max_length=160)
+    empathy_angle: str = Field(default="", max_length=180)
+    tailored_step: str = Field(default="", max_length=180)
+    pacing_cue: str = Field(default="", max_length=120)
+    anti_annoyance_guard: str = Field(default="", max_length=160)
+
+
 class PlanCandidate(Contract):
     objective: Objective
     understanding: str = Field(max_length=240)
@@ -113,6 +124,7 @@ class PlanCandidate(Contract):
     candidate_actions: tuple[CandidateAction, ...] = Field(default=(), max_length=2)
     avoid: tuple[Avoid, ...] = Field(default=(), max_length=6)
     observation_targets: tuple[str, ...] = Field(default=(), max_length=3)
+    micro_brief: ConversationalMicroBrief | None = None
 
 
 class SupportPlan(PlanCandidate):
@@ -144,6 +156,8 @@ class SupportPlan(PlanCandidate):
 class ReviewBrief(Contract):
     concerns: tuple[Fact, ...] = Field(default=(), max_length=3)
     counter_evidence: tuple[EvidenceRef, ...] = Field(default=(), max_length=3)
+    unspoken_need: str = Field(default="", max_length=240)
+    anti_annoyance_cues: tuple[str, ...] = Field(default=(), max_length=3)
 
 
 class ReviewIssue(Contract):
@@ -160,7 +174,16 @@ class ReviewIssue(Contract):
     ]
     severity: Literal["warning", "blocking"]
     evidence_refs: tuple[EvidenceRef, ...] = ()
-    explanation: str = Field(max_length=240)
+    explanation: str = Field(max_length=400)
+
+
+class SurgicalPatch(Contract):
+    objective: Objective | None = None
+    open_question: str | None = Field(default=None, max_length=160)
+    clear_open_question: bool = False
+    drop_candidate_actions: bool = False
+    response_guidance: tuple[str, ...] | None = Field(default=None, max_length=3)
+    pacing_cue: str | None = Field(default=None, max_length=120)
 
 
 class ReviewResult(Contract):
@@ -170,6 +193,7 @@ class ReviewResult(Contract):
     issues: tuple[ReviewIssue, ...] = Field(default=(), max_length=6)
     required_changes: tuple[str, ...] = Field(default=(), max_length=3)
     unresolved_questions: tuple[str, ...] = Field(default=(), max_length=2)
+    surgical_patch: SurgicalPatch | None = None
 
 
 class DeltaResult(Contract):
@@ -269,6 +293,9 @@ class TurnPolicyFrame(Contract):
     checked_through_user_index: int = 0
     support: SupportReference | None = None
     emotions: tuple[EmotionRecord, ...] = ()
+    subtext_cues: tuple[SubtextCue, ...] = ()
+    affect_trajectory: AffectTrajectory = "initial"
+    micro_brief: ConversationalMicroBrief | None = None
 
 
 class CognitiveJob(Contract):

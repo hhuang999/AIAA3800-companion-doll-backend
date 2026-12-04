@@ -9,6 +9,7 @@ from jinja2 import Environment, FileSystemLoader, StrictUndefined
 from openai import APITimeoutError
 from pydantic import ValidationError
 
+from companion.core.nlu import detect_language
 from companion.memory.service import estimate_tokens
 
 from .base import utcnow
@@ -84,21 +85,40 @@ class Agents:
                     ]
                 )
             )
+        history_rows = payload.get("history") or []
+        new_turn_rows = payload.get("new_turns") or []
+        latest_text = ""
+        if new_turn_rows:
+            latest_text = str(new_turn_rows[-1].get("text", ""))
+        else:
+            for row in reversed(history_rows):
+                if row.get("role") == "user":
+                    latest_text = str(row.get("text", ""))
+                    break
+        lang = detect_language(
+            latest_text,
+            history=history_rows,
+            fallback=self.config.settings.runtime.language,
+        )
         prompt = self.templates.get_template(f"{role}.j2").render(
             phase=payload.get("phase", "extract"),
             schema=terse_schema(role_schema),
+            lang=lang,
         )
+        if lang == "en":
+            preamble = (
+                "Return only a valid JSON object matching the schema; omit optional fields unless needed.\n"
+                "Every EvidenceRef must include kind, id (from the input), and a concise claim; keep scalar enums as single strings, array fields as JSON arrays, and any timestamps in timezone-aware ISO format."
+            )
+        else:
+            preamble = (
+                "只输出严格符合 schema 的紧凑 JSON 对象，无必要不填可选字段。\n"
+                "每条 EvidenceRef 须填写输入中存在的 kind、id 与简短 claim；标量枚举保持单个字符串，数组字段保持 JSON 数组，时间须为带时区 ISO 格式。"
+            )
         messages = [
             {
                 "role": "system",
-                "content": "Return only a JSON object matching this schema. Omit optional fields unless needed.\n"
-                "每条引用必须同时填写kind、id、claim；claim是简短的依据说明，不能省略。"
-                "evidence、source_refs、concerns、facts字段必须是JSON数组，即使只有一项。"
-                "事实结构为{statement:文本,evidence:[{kind:来源类型,id:真实来源ID,claim:依据说明}]}。"
-                "Only hypotheses objects may include conflicting_evidence. "
-                "标量枚举字段（expressed_need、emotion_intensity、readiness、objective）必须是单个字符串，绝不能写成数组。"
-                "interaction_event引用只用feedback中的event_id，不能用output_id或support_plan_id。"
-                "时间未知则省略；提供时间必须是带时区的ISO格式。\n" + prompt,
+                "content": f"{preamble}\n{prompt}",
             },
             {"role": "user", "content": json.dumps(payload, ensure_ascii=False)},
         ]

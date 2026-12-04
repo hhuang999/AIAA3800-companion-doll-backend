@@ -241,7 +241,7 @@ sources:
   checked_on: '2026-11-21'
 reviews:
 - item: cards/comparison_reframe.yaml
-  sha256: 13c80bc34dd1170e07649cdad16f626529919991ca63a858c85f20d53924d3ca
+  sha256: 6fbfdc8f3b1b4ec8062ac71c8a51d7c2280f4d9c205503b36a4c0baddaffc50e
   evidence_ids:
   - E03
   - E18
@@ -251,7 +251,7 @@ reviews:
   reviewed_on: '2026-11-21'
   rationale: course-2.0 内容策略核查通过：从榜单横向比回到自己的基线（适用/排除、单步许可、退出边界与证据绑定一致）。
 - item: cards/concrete_step.yaml
-  sha256: f341d8efb8e598be31a5fa44251b0368bad9869ad9adb000429864ea4e326e2d
+  sha256: 04c7b8d845288b03c9ef93d10d1054dd67d86cfc4a82e5b665adf75ce45964fd
   evidence_ids:
   - E06
   - E08
@@ -261,7 +261,7 @@ reviews:
   reviewed_on: '2026-11-21'
   rationale: course-2.0 内容策略核查通过：从反复想转向具体的一步（适用/排除、单步许可、退出边界与证据绑定一致）。
 - item: cards/exam_steadying.yaml
-  sha256: d53cb99989f5f0b2e5a59b759946d549c28b0e70e9f80637309dee08ecdbf6df
+  sha256: 4d9302d4ec3fc7f9a82ab5e868a1b3e9adfb70d0377bb388aba4cfa137ca6603
   evidence_ids:
   - E17
   - E03
@@ -271,7 +271,7 @@ reviews:
   reviewed_on: '2026-11-21'
   rationale: course-2.0 内容策略核查通过：考前紧绷稳住身体信号（适用/排除、单步许可、退出边界与证据绑定一致）。
 - item: cards/expectation_boundary.yaml
-  sha256: e071077fa66b29eb00bfd466b45cb65e13c793698bb1053f81880226a693b28c
+  sha256: 020ad12b2955563846812a1815ce777a0f146e125699498bca42131a5cb2a90d
   evidence_ids:
   - E19
   - E03
@@ -281,7 +281,7 @@ reviews:
   reviewed_on: '2026-11-21'
   rationale: course-2.0 内容策略核查通过：把父母的焦虑和自己节奏分开（适用/排除、单步许可、退出边界与证据绑定一致）。
 - item: cards/kind_self_talk.yaml
-  sha256: c3f87dcc4bdcb3e0cfea4620c1e06d6f54cc0440c401c834ced2962e43630e94
+  sha256: 029627d46a98b58e315fa35a88af9ee103e3e2927f2e19b836cef9b0b8e79fdc
   evidence_ids:
   - E07
   - E09
@@ -291,7 +291,7 @@ reviews:
   reviewed_on: '2026-11-21'
   rationale: course-2.0 内容策略核查通过：把全盘苛责换回平实的说法（适用/排除、单步许可、退出边界与证据绑定一致）。
 - item: cards/safe_communication.yaml
-  sha256: c468d141af8dda378d89b3d61c5152fb5f74cd18e418518d34904f056978e39d
+  sha256: 988a7469af3dd8f663d9d3e2cd5b789fac54f3c6446777478984d9a4ee44e56e
   evidence_ids:
   - E10
   - E05
@@ -301,7 +301,7 @@ reviews:
   reviewed_on: '2026-11-21'
   rationale: course-2.0 内容策略核查通过：顺一句低压力的沟通说法（适用/排除、单步许可、退出边界与证据绑定一致）。
 - item: cards/safe_support.yaml
-  sha256: ed4c187287a47263b8255c84647a6bc5c8f21033a7e23d275607fd003d2a172c
+  sha256: 40058450c835b4e38debebd6d57fe85b79c063b14ffbb3d985e44bf74d74d695
   evidence_ids:
   - E04
   - E05
@@ -312,7 +312,7 @@ reviews:
   reviewed_on: '2026-11-21'
   rationale: course-2.0 内容策略核查通过：挑一个让你放心的现实支持入口（适用/排除、单步许可、退出边界与证据绑定一致）。
 - item: cards/values_exploration.yaml
-  sha256: b851cd10e3553bb0dd5157bc8a76ec5f66164191e01f65fdcafab09b01cd51d1
+  sha256: 908b548abb2cd7cd2b6603d41a3e46e1c6b32f8374ba801d2b9bc6fc4a89209d
   evidence_ids:
   - E11
   - E01
@@ -322,7 +322,7 @@ reviews:
   reviewed_on: '2026-11-21'
   rationale: course-2.0 内容策略核查通过：挑一个目前好奇的方向小问题（适用/排除、单步许可、退出边界与证据绑定一致）。
 - item: cards/worry_parking.yaml
-  sha256: 758183db9075196691e24972bbe760ae040c2383015d61e121acf4331558de35
+  sha256: 428fc9fdd6ce5de46b4a4d4ddbe31fee10c8779148cc47cf147cc9006d5be11d
   evidence_ids:
   - E12
   - E02
@@ -369,7 +369,7 @@ reviews:
   reviewed_on: '2026-11-04'
   rationale: 安全兜底固定路径保留既有核查摘要，不虚构未核实热线或联系人。
 acceptance:
-  package_digest: ff5ff4205060847bd9ec7cbfeb24361cc45ff48837eff8b4d0f04f8bbbfafbe1
+  package_digest: d756d65e1f4b3733ebab559b9c07a3d3c3d56659e627379b66113c0ff7d1069a
   check_version: course-2.0-final
   deterministic: passed
   live_replay: passed

@@ -2,7 +2,12 @@
 
 import json
 
-from companion.core.emotion import emotion_prompt_projection
+from companion.core.emotion import (
+    AffectTrajectory,
+    SubtextCue,
+    emotion_prompt_projection,
+)
+from companion.core.nlu import detect_language
 from companion.memory.concepts import action_domain_text, concept_clusters, targets_overlap
 from companion.memory.models import MemoryCandidate
 from companion.memory.service import estimate_tokens
@@ -120,6 +125,38 @@ def _resolve_action_obj(config, action_id: str, kind: str | None = None):
     return config.cards.get(resolved_id)
 
 
+def _filter_actions_by_no_advice(
+    actions: tuple[str, ...],
+    objective: str,
+    targets: list[str | None],
+    current_text: str,
+    recent_text: str,
+    config,
+) -> tuple[tuple[str, ...], str]:
+    if not targets:
+        return actions, objective
+    filtered = tuple(
+        identifier
+        for identifier in actions
+        if not any(
+            no_advice_blocks_action(
+                target,
+                _resolve_action_obj(config, identifier),
+                current_text,
+                recent_text,
+            )
+            for target in targets
+        )
+    )
+    if (
+        not filtered
+        and objective not in NON_ACTION
+        and any(no_advice_blocks_text(target, current_text, recent_text) for target in targets)
+    ):
+        objective = "listen"
+    return filtered, objective
+
+
 def advice_blocked_for_turn(
     policy: TurnPolicyFrame,
     current_text: str,
@@ -131,17 +168,12 @@ def advice_blocked_for_turn(
 ) -> bool:
     """Scoped check for whether active boundaries or plan.avoid block advice/offers this turn."""
     action_obj = _resolve_action_obj(config, action_id, action_kind) if action_id else None
-    for boundary in policy.active_boundaries:
-        if boundary.boundary_rule == "no_advice" and no_advice_blocks_action(
-            boundary.target, action_obj, current_text, recent_text
-        ):
-            return True
-    for item in policy.avoid:
-        if item.kind == "no_advice" and no_advice_blocks_action(
-            item.target, action_obj, current_text, recent_text
-        ):
-            return True
-    return False
+    targets = [b.target for b in policy.active_boundaries if b.boundary_rule == "no_advice"] + [
+        item.target for item in policy.avoid if item.kind == "no_advice"
+    ]
+    return any(
+        no_advice_blocks_action(target, action_obj, current_text, recent_text) for target in targets
+    )
 
 
 def build_turn_policy(
@@ -154,6 +186,8 @@ def build_turn_policy(
     recent_text: str = "",
     config=None,
     now=None,
+    subtext_cues: tuple[SubtextCue, ...] = (),
+    affect_trajectory: AffectTrajectory | None = None,
 ):
     boundaries = effective_boundaries(bundle)
     reason = plan_invalid_reason(plan, state, bundle.model_dump(), all_items, now)
@@ -162,42 +196,35 @@ def build_turn_policy(
     actions = ()
     avoid = ()
     question = None
+    micro_brief = None
     if not reason:
         checked = plan.checked_through_user_index >= state.user_turns
         objective = plan.objective if checked else "listen"
-        guidance = (
-            plan.response_guidance
-            if checked
+        default_lang = getattr(
+            getattr(getattr(config, "settings", None), "runtime", None), "language", "en"
+        )
+        lang = detect_language(current_text, fallback=default_lang)
+        unchecked_guidance = (
+            (
+                "Stay with the user's current words and feelings; do not introduce old topics or new suggestions.",
+            )
+            if lang == "en"
             else ("承接当前原话，先理解感受，不引入旧话题或新建议。",)
         )
+        guidance = plan.response_guidance if checked else unchecked_guidance
         reason = "verified" if checked else "unchecked_delta_non_action"
         actions = tuple(a.action_id for a in plan.candidate_actions) if checked else ()
         if checked:
+            micro_brief = plan.micro_brief
             avoid, question = plan.avoid, plan.open_question
-            no_advice_targets = [a.target for a in avoid if a.kind == "no_advice"]
-            if no_advice_targets:
-                actions = tuple(
-                    identifier
-                    for identifier in actions
-                    if not any(
-                        no_advice_blocks_action(
-                            t,
-                            _resolve_action_obj(config, identifier),
-                            current_text,
-                            recent_text,
-                        )
-                        for t in no_advice_targets
-                    )
-                )
-                if (
-                    not actions
-                    and objective not in NON_ACTION
-                    and any(
-                        no_advice_blocks_text(t, current_text, recent_text)
-                        for t in no_advice_targets
-                    )
-                ):
-                    objective = "listen"
+            actions, objective = _filter_actions_by_no_advice(
+                actions,
+                objective,
+                [a.target for a in avoid if a.kind == "no_advice"],
+                current_text,
+                recent_text,
+                config,
+            )
             actions = tuple(
                 identifier
                 for identifier in actions
@@ -205,30 +232,14 @@ def build_turn_policy(
                     a.kind == "no_repeat_offer" and a.target in (None, identifier) for a in avoid
                 )
             )
-    no_advice_boundaries = [b for b in boundaries if b.boundary_rule == "no_advice"]
-    if no_advice_boundaries:
-        actions = tuple(
-            identifier
-            for identifier in actions
-            if not any(
-                no_advice_blocks_action(
-                    b.target,
-                    _resolve_action_obj(config, identifier),
-                    current_text,
-                    recent_text,
-                )
-                for b in no_advice_boundaries
-            )
-        )
-        if (
-            not actions
-            and objective not in NON_ACTION
-            and any(
-                no_advice_blocks_text(b.target, current_text, recent_text)
-                for b in no_advice_boundaries
-            )
-        ):
-            objective = "listen"
+    actions, objective = _filter_actions_by_no_advice(
+        actions,
+        objective,
+        [b.target for b in boundaries if b.boundary_rule == "no_advice"],
+        current_text,
+        recent_text,
+        config,
+    )
     if question and any(boundary_blocks_probe(b, question, current_text) for b in boundaries):
         question = None
     return TurnPolicyFrame(
@@ -250,6 +261,13 @@ def build_turn_policy(
         memory_projection=bundle,
         selection_reason=reason or "safe_default",
         checked_through_user_index=plan.checked_through_user_index if plan else 0,
+        subtext_cues=subtext_cues,
+        affect_trajectory=(
+            affect_trajectory
+            if affect_trajectory is not None
+            else getattr(state, "affect_trajectory", "initial")
+        ),
+        micro_brief=micro_brief,
     )
 
 
@@ -311,12 +329,26 @@ def prompt_projection(frame, budget=1200):
     }
     if frame.emotions:
         value["emotions"] = emotion_prompt_projection(frame.emotions)
+    if frame.subtext_cues:
+        value["subtext_cues"] = list(frame.subtext_cues)
+    if frame.affect_trajectory:
+        value["affect_trajectory"] = frame.affect_trajectory
+    if frame.micro_brief is not None:
+        brief_data = {k: v for k, v in frame.micro_brief.model_dump().items() if v}
+        if brief_data:
+            value["micro_brief"] = brief_data
     while value["memory"] and estimate_tokens(value) > budget:
         value["memory"].pop()
     while value["guidance"] and estimate_tokens(value) > budget:
         value["guidance"] = value["guidance"][:-1]
+    if value.get("micro_brief") and estimate_tokens(value) > budget:
+        value.pop("micro_brief", None)
     if value.get("emotions") and estimate_tokens(value) > budget:
         value.pop("emotions", None)
+    if value.get("subtext_cues") and estimate_tokens(value) > budget:
+        value.pop("subtext_cues", None)
+    if value.get("affect_trajectory") and estimate_tokens(value) > budget:
+        value.pop("affect_trajectory", None)
     # Boundaries are mandatory. If extremely many exist, retain a conservative typed union.
     if estimate_tokens(value) > budget:
         value["boundaries"] = [

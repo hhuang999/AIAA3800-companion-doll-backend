@@ -40,7 +40,7 @@ cognition:
   memory_model: gpt-4.1-mini
   end_model: gpt-4.1-mini
   routine: {max_calls: 4, output_tokens: 2400, total_tokens: 16000}
-  deliberation: {max_calls: 8, output_tokens: 6000, total_tokens: 32000}
+  deliberation: {max_calls: 8, output_tokens: 6000, total_tokens: 48000}
   memory: {max_calls: 2, output_tokens: 1800, total_tokens: 16000}
   end_consolidation: {max_calls: 2, output_tokens: 2400, total_tokens: 16000}
 storage: {db_path: data/companion.db, busy_timeout_ms: 5000}
