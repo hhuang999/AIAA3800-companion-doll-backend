@@ -5,7 +5,12 @@
 读者：负责后端、模型调用、小智适配、测试和维护的开发者。  
 核对基线：Git `43253fe9719b1f96e41d40948b6a805211dc8adc`。实施时以实际工作区为准，保留后来发生的有效改动。
 
-本规格对应的升级已完成。当前接手入口为根 [AGENTS.md](../../AGENTS.md) 与 [工程 review](ENGINEERING_REVIEW.md)；课程内容增量见 [CONTENT](CONTENT.md)。
+本规格对应的升级已完成，并已在后续维护中完成模块化拆解与四角色制衡升级（`core/` + `cognition/`）。当前接手入口为根 [AGENTS.md](../../AGENTS.md)、[ENGINEERING.md](../../ENGINEERING.md) 与 [工程 review](ENGINEERING_REVIEW.md)；课程内容增量见 [CONTENT](CONTENT.md)，历史基线验收映射归档于 [history/V2_IMPLEMENTATION_STATUS.md](history/V2_IMPLEMENTATION_STATUS.md)。
+
+> **当前代码结构与实现对齐摘要（以仓库源码为准）**：
+> - **`core/` 模块化拆解**：`CompanionCore`（`core/api.py`）作为公开门面协调 `TurnPipeline`（`core/turn_pipeline.py`）、`RiskCoordinator`（`core/risk_coordinator.py`）、`SovereigntyService`（`core/sovereignty.py`）、`export_session_trace`（`core/trace.py`）与 `SessionRuntime`（`core/runtime.py`）；双语识别、过渡规则（含单步自然口语同意与双重否定拒绝拦截）、偏好及显式边界解析统一收口于 `core/nlu.py`；`core/emotion.py` 在 5 维 `EmotionRecord` 基础上新增 `SubtextCue` 与 `AffectTrajectory`。
+> - **`cognition/` 流程拆解与四角色制衡**：`orchestrator.py`（`Cognition`）、`workflows.py`（`CognitionDeps`、`DeliberationOutcome`、`apply_surgical_patch`、流程与 Delta 核对）与 `publisher.py`（原生 `validate_plan_actions` / `validate_end_followups` 与四重 CAS 发布，复用 `content/catalog.py` 资格校验，已移除 `core/validator.py` 与 `prompts/reasoner.j2`）。四个协同角色为：**Affect & Subtext Analyst**（`analysis.j2` → `SituationAssessment`）、**Blind User-Advocate**（`brief.j2` → `ReviewBrief` 含 `unspoken_need` 与 `anti_annoyance_cues`）、**Adaptive Strategy Planner**（`planner.j2` → `PlanCandidate` 含 `ConversationalMicroBrief` 与 Tier-1 共情姿态）与 **Pragmatic & Boundary Critic**（`critic.j2` → `ReviewResult` 含 `SurgicalPatch` 局部微调）；`agents.py` 通过 `detect_language` 原生渲染 `zh`/`en` 双语提示词。
+> - **实时表达与交互精简**：`StateMachine` 已移除 `clarify_offer` 二次追问实现单步自然口语同意；`TurnPipeline` 与 `Talker` 支持情境化邀约（`action_offer`/`exercise_offer`/`offer_expired`）；`compute_question_budget` 已移除跨轮 `?` 锁，每轮默认允许 1 个自然问题（静默/低能量/倦怠/边界时锁 0）；`OutputRail` 精简误杀共情的泛化模式，保留 4 条严重立即回退红线 `SEVERE_RAILS = {"rail_medical", "rail_appearance", "rail_intimate", "rail_guarantee"}`。
 
 ## 1. 目标、范围与文档优先级
 
@@ -50,18 +55,14 @@
 
 ## 2. 当前实现与具体升级点
 
-| 当前入口 | 已有能力 | v2 工作 |
+| 阶段 | 当前实现位置 | 说明 |
 | --- | --- | --- |
-| `companion/companion/core/api.py` | 输入、状态、风险、输出、单个 `_run_reasoner` | 保留 Core 权威，提取后台编排，接入事件、策略与记忆服务 |
-| `core/reasoner.py` | 每用户串行、待运行任务合并、结束任务优先 | 按任务类型和优先级调度，增加预算、取消及持久化状态 |
-| `core/models.py` | Snapshot、ReasonerOutput、TurnContext、PlaybackPlan | 增加 v2 契约；区分支持策略和播放计划 |
-| `core/state_machine.py` | 许可、行动、练习、退出和阶段转移 | 将合格 SupportPlan 建议映射到已有规则，保留代码最终裁定 |
-| `core/validator.py` | V1–V8、来源、卡片、状态检查 | 保留有效规则，增加策略、评审、记忆范围和版本检查 |
-| `core/talker.py`、`config/prompts/talker.j2` | 流式分句、最多三句和一个问题 | 接收每轮冻结的策略与结构化记忆投影 |
-| `store/db.py`、`store/schema.sql` | v1 的 12 张表、事务、结束恢复 | 正式迁移、新表、统一查询和清除 |
-| `llm/client.py`、`llm/fake.py` | 流式及 JSON 接口、SDK 无自动重试 | 调用预算、用量元数据、角色路由、结构化失败模拟 |
-| `adapters/xiaozhi/output.py` | WAV→Opus、缓存、独立取消 | 有界预取/流水处理、过期丢弃、准确的播放证据 |
-| `dashboard/app.py` | 会话、风险、分析和统计 | 协作过程、有效性、记忆来源与反馈可视化 |
+| Core 门面与流水线 | `core/api.py`、`core/turn_pipeline.py`、`core/risk_coordinator.py`、`core/sovereignty.py`、`core/trace.py`、`core/runtime.py` | `CompanionCore` 门面编排，各领域独立模块 |
+| NLU 与 5D 情绪/潜台词 | `core/nlu.py`、`core/emotion.py` | 统一双语 NLU、5D `EmotionRecord`、`SubtextCue`、`AffectTrajectory` |
+| 状态机与实时护栏 | `core/state_machine.py`、`core/talker.py`、`core/output_rail.py` | 单步自然同意（无 `clarify_offer`）、情境邀约、无跨轮 `?` 锁、4 条严重红线 `SEVERE_RAILS` |
+| 后台四角色协作与发布 | `cognition/{orchestrator,workflows,publisher,agents,policy,models,scheduler,interaction}.py` | 原 `core/validator.py` 与 `reasoner.j2` 已移除，由 `publisher.py` 原生校验并 CAS 发布 |
+| 存储与持久化 | `store/db.py`、`store/migrate.py`、`store/lease.py` | SQLite v2 迁移、WAL、`WriterLease`、一致备份 |
+| 模型、语音与接口 | `llm/client.py`、`llm/fake.py`、`adapters/{http_api,cli,scenarios,xiaozhi}.py`、`dashboard/app.py` | 含 `/api/v1/*` HTTP Control API 与小智 60 ms Opus |
 
 两项已确认的实现约束：
 
@@ -124,13 +125,13 @@ flowchart TB
 
 | 名称 | 定义 |
 | --- | --- |
-| `SituationAssessment` | 带依据的情境理解，区分事实、假设、未知和用户表达的需要 |
-| `SupportPlan` | 跨若干轮可使用的支持策略；不等于某句回复，也不等于 PlaybackPlan |
-| `TurnPolicyFrame` | 本轮实际冻结的策略、交互边界、行动权限与记忆投影 |
+| `SituationAssessment` | Affect & Subtext Analyst 输出，含事实、假设、需要、`subtext`、`subtext_cues` 与 `emotion_trajectory` |
+| `SupportPlan` | 跨若干轮可使用的支持策略（含 `ConversationalMicroBrief`）；不等于某句回复，也不等于 PlaybackPlan |
+| `TurnPolicyFrame` | 本轮实际冻结的策略、交互边界、行动权限、`subtext_cues`、`affect_trajectory`、`micro_brief` 与记忆投影 |
 | `InteractionEvent` | 用户控制、反馈或系统执行结果；由 Core 验证后持久化 |
 | `CognitiveJob` | 一次有界后台任务，包括所处理的证据范围与预算 |
-| `ReviewBrief` | 评审者未见候选策略前形成的独立检查提纲 |
-| `ReviewResult` | 针对确定候选版本的结构化评审结果 |
+| `ReviewBrief` | Blind User-Advocate 未见候选策略前形成的独立代言提纲，含 `unspoken_need` 与 `anti_annoyance_cues` |
+| `ReviewResult` | Pragmatic & Boundary Critic 针对确定候选版本的结构化评审结果（可附带 `SurgicalPatch`） |
 | `MemoryItem` | 有来源、时间、范围、状态和更新关系的长期记录 |
 | `policy_revision` | 影响策略适用性的控制/边界修订号；不随每次普通输入递增 |
 | `memory_revision` | 用户记忆提交版本；用于并发校验和检索失效 |
@@ -257,36 +258,37 @@ Snapshot 可作为有效 SupportPlan 与 MemoryBundle 的兼容投影，供现�
 
 这是候选内容投影，不是包含全部服务端字段的数据库对象。测试中 turn 42 必须由测试创建，不能假定任意环境都有该来源。
 
-## 6. 多 Agent 协作协议
+## 6. 多 Agent 协作协议（四角色制衡）
 
-### 6.1 三个角色与受限输入
+### 6.1 四个角色与受限输入（原生 `zh`/`en` 提示词选择）
 
-| 角色 | 输入 | 输出 | 不拥有的权力 |
+| 角色（代码/模板） | 输入 | 输出 | 不拥有的权力 |
 | --- | --- | --- | --- |
-| 情境分析 | 有限对话、有效记忆、当前状态和边界 | SituationAssessment | 批准行动、解除风险、写库 |
-| 支持策略 | 已校验情境、可用卡片摘要、边界、最近有效策略和反馈 | SupportPlan 候选 | 创造正式卡片、授予许可、发声 |
-| 独立评审 | 原始证据、独立 Brief、情境、确切候选版本、规则 | ReviewResult | 修改用户事实、直接发布、投票否决风险 |
+| Affect & Subtext Analyst（`analysis.j2`） | 有限对话、有效记忆、当前状态、边界与 `emotions`/`prior_emotions` | `SituationAssessment`（含 `subtext`、`subtext_cues`、`emotion_trajectory`） | 批准行动、解除风险、写库 |
+| Blind User-Advocate（`brief.j2`） | 仅原始用户原话、规则、生效边界与反馈（对分析与候选完全盲审） | `ReviewBrief`（含 `unspoken_need`、`anti_annoyance_cues`、`concerns`） | 提出方案、猜测未说出事实、写库 |
+| Adaptive Strategy Planner（`planner.j2`） | 已校验情境、User-Advocate 提纲、Catalog 合格卡片/练习、边界与反馈 | `PlanCandidate`（含 `ConversationalMicroBrief`、L1 共情姿态、至多 1 条候选） | 创造正式卡片、授予许可、发声 |
+| Pragmatic & Boundary Critic（`critic.j2`） | 原始证据、User-Advocate 提纲、情境、确切候选版本、合格目录 | `ReviewResult`（含 `SurgicalPatch` 局部微调或 `revise`/`reject`） | 修改用户事实、直接发布、投票否决风险 |
 
-同一模型可以承担不同角色，但调用上下文必须隔离；“不同提示词”不证明错误独立。默认使用当前已验证模型，不因角色数量自动引入新供应商。
+另设只读增量校验角色 **Plan-Delta Compatibility Checker**（`delta.j2` → `DeltaResult`），在任务完成期间出现新增用户轮次时验证兼容性。`agents.py` 通过 `core/nlu.py` 的 `detect_language` 自动为所有 7 个后台角色及 `talker.j2` 选择原生中文或英文提示词。同一模型可以承担不同角色，但调用上下文严格隔离；默认使用当前配置模型，不因角色数量自动引入新供应商。
 
 ### 6.2 两类策略任务
 
-**常规任务 `routine`：** Analysis → 本地情境校验 → Planner → 策略校验 → 发布非行动策略。最多两次业务调用；不能在常规路径偷偷附加行动权限。
+**常规任务 `routine`：** Analysis → 本地情境校验 → Planner → 策略校验 → 发布非行动策略（允许 `attuned_listen` / `tentative_reflect` / `low_energy_companionship` / `quiet_presence` 等非行动姿态）。最多两次业务调用；不能在常规路径偷偷附加行动权限。
 
 **完整任务 `deliberation`：**
 
-1. 冻结同一份输入证据。Analysis 与评审者的 ReviewBrief 可以并行。
-2. Brief 仅看用户原始证据、状态、边界与既往反馈，不看分析 Agent 的结论或候选策略；最多 3 条关注点和反证。
-3. Planner 基于已校验 Analysis 生成候选 V1。
-4. Critic 读取 Brief、原始证据和候选 V1，输出结构化评审。
-5. 若 `revise`，允许 Planner 修订一次为 V2，Critic 对 V2 复核一次；不得重复循环。
-6. `approve` 后进入代码校验与发布。若 `reject/insufficient_information`、预算耗尽或修订仍不通过，记录结果并保留仍有效旧策略；否则使用倾听/澄清默认。
+1. 冻结同一份输入证据。Affect & Subtext Analyst 与 Blind User-Advocate（`brief` 线程池）并行执行。
+2. Blind User-Advocate 仅看用户原始证据、状态、边界与既往反馈，输出 `unspoken_need` 与至多 3 条 `anti_annoyance_cues`；不看分析结论或候选策略。
+3. Adaptive Strategy Planner 综合 `analysis` 与 `user_advocate` 生成含 `ConversationalMicroBrief` 的候选 V1（纯倾听共情且无活跃邀约保护时走 `fast_path_non_action` 直接进入发布校验）。
+4. Pragmatic & Boundary Critic 读取 `brief`、原始证据和候选 V1，输出结构化评审。
+5. 若 `revise` 且附带 `SurgicalPatch`，`workflows.apply_surgical_patch` 优先在本地应用局部微调（如 `clear_open_question`、`drop_candidate_actions`、调整 `objective`/`response_guidance`/`pacing_cue`）并重新校验动作与局部约束，通过即视为 `approved`，避免整轮重规划；仅当局部补丁仍不满足约束或未给补丁时，允许 Planner 修订一次为 V2 并由 Critic 复核一次。
+6. `approve` 后进入 `publisher.py` 原生校验（`validate_plan_actions`）与四重 CAS 发布。若 `reject/insufficient_information`、预算耗尽或修订仍不通过，记录结果并保留仍有效旧策略；否则使用倾听默认。
 
-完整无修订任务为 4 次业务调用，有修订为 6 次。Brief 与 Analysis 是并行机会，不是新 Agent 数量。不得因 Brief 失败而把未经独立评议的结果标为 approved。
+完整无修订任务为 4 次业务调用，使用 `SurgicalPatch` 仍为 4 次，完整重规划修订为 6 次。不得因 Brief 失败而把未经独立评议的结果标为 approved。
 
-### 6.3 ReviewResult
+### 6.3 ReviewResult 与 SurgicalPatch
 
-字段：`candidate_id/version`、`verdict: approve|revise|reject|insufficient_information`、`issues[]`、`required_changes[]`、`unresolved_questions[]`。每条 issue 包含 `code`、`severity`、`evidence_refs`、简短说明。
+字段：`candidate_id/version`、`verdict: approve|revise|reject|insufficient_information`、`issues[]`、`required_changes[]`、`unresolved_questions[]`、可选 `surgical_patch`（`SurgicalPatch`：`objective`、`open_question`、`clear_open_question`、`drop_candidate_actions`、`response_guidance`、`pacing_cue`）。每条 issue 包含 `code`、`severity`、`evidence_refs`、简短说明。
 
 最少覆盖：事实不支持、用户意图偏离、拒绝未尊重、许可不足、记忆冲突、建议过早、重复建议、人格/关系边界、卡片不适用。无依据的同意不能替代代码校验。
 
@@ -574,26 +576,43 @@ FakeLLM 支持按角色和任务脚本化返回、超时、schema 失败、评�
 - 多 Agent 调用阻塞时出现 high：立即取消普通输出并走固定风险接管。
 - 会话结束时崩溃→重启→恢复整理：不重复记忆和跟进。
 
-## 14. 推荐代码组织与接口
+## 14. 代码组织与接口（当前实际布局）
 
-以减少 `api.py` 职责为目标，避免把全部新逻辑塞进 Core。推荐目录：
+`api.py` 仅作 `CompanionCore` 公开门面，业务流水线与协同职责按模块分离：
 
 ```text
 companion/companion/
-  core/                  # 原有状态、风险、输出；只做业务协调
+  core/
+    api.py               # CompanionCore 公开门面
+    turn_pipeline.py     # 回合摄取、策略投影、情境邀约、流式输出与分发
+    risk_coordinator.py  # L1/L2 风险协调、危机接管、输出闸门与 webhook
+    sovereignty.py       # 用户主权控制（记忆 CRUD/屏蔽/清除与偏好设置）
+    trace.py             # /api/v1/sessions/{id}/trace 全链路导出
+    runtime.py           # SessionRuntime 与 OutputPort 协议
+    emotion.py           # 5 维 EmotionRecord、SubtextCue 与 AffectTrajectory
+    nlu.py               # 统一双语 NLU（语言检测、自然口语同意、偏好与边界解析）
+    state_machine.py     # 确定性单步许可状态机（无 clarify_offer）
+    talker.py            # 实时流式表达、question_budget、4 条严重红线 SEVERE_RAILS
+    output_rail.py       # 精简输出护栏
+    risk.py              # L1 词表 + L2 异步风险检测
   cognition/
-    models.py            # Assessment、Plan、Review、Job 等契约
-    scheduler.py         # 队列、合并、预算与取消
-    orchestrator.py      # routine / deliberation 流程
-    agents.py            # 明确的角色调用
-    policy.py            # 触发、有效性、每轮策略投影
+    models.py            # SituationAssessment、ReviewBrief、PlanCandidate、SurgicalPatch 等契约
+    scheduler.py         # 队列、合并、优先级与取消
+    orchestrator.py      # Cognition 门面与任务捕获/运行
+    workflows.py         # routine/deliberation 流程、SurgicalPatch 与 Delta 检查
+    publisher.py         # 原生 validate_plan_actions/validate_end_followups 与四重 CAS 发布
+    agents.py            # 四角色及 delta/memory/end 原生 zh/en 提示词调度
+    policy.py            # 触发、有效性、边界投影与 prompt_projection
+    interaction.py       # 显式交互控制与可归因反馈
   memory/
     models.py
+    concepts.py          # 8 组双语概念簇
     service.py           # 候选、冲突、更正、范围与检索
   store/
     db.py
-    migrations/          # 按项目采用的迁移组织
-  config/prompts/        # analysis、review_brief、planner、critic、delta_guard、memory/end
+    lease.py             # WriterLease 独占写锁
+    migrate.py           # v1 -> v2 一致备份与事务迁移
+  config/prompts/        # analysis、brief、planner、critic、delta、memory、end、talker、risk（均支持 zh/en）
 ```
 
 允许在规模较小时合并文件，职责和测试边界必须清楚。交互事件类型可放 cognition/models 或公共 core/models，不为每个 DTO 新建模块。
@@ -681,7 +700,7 @@ commit_memory(candidates, source_cursor, expected_versions) -> MemoryCommitResul
 实施者应：
 
 1. 更新根 README、companion README、DECISIONS、VALIDATION、内容状态与运行方式。
-2. 新建或更新 `companion/docs/V2_IMPLEMENTATION_STATUS.md`，映射本规格章节、V2-01～V2-24、实际模块、检查命令、结果与证据路径。
+2. 历史验收矩阵归档于 `companion/docs/history/V2_IMPLEMENTATION_STATUS.md`，映射本规格章节、V2-01～V2-24、模块与证据路径。
 3. 更新现有架构图资料，使之反映最终实现，标明实现提交；不能把本设计图直接当作已运行证据。
 4. 在独立 `codex/` 任务分支组织范围清楚的本地 commit，保留无关工作区内容。没有新授权时不推送、合并或部署公共站点。
 5. 最终给出启动命令、升级/备份/恢复方式、已完成能力、测试结果、性能实测、未达项与外部条件。

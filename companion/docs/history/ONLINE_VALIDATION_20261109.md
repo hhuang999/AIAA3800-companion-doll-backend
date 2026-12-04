@@ -71,6 +71,6 @@ vendor/xiaozhi-venv/Scripts/python.exe scripts/bench_v2_voice.py --count 10 --ou
 
 原始结果保存在忽略目录 `artifacts/online-regression-20261109/`：在线测试 XML / 日志、独立对话数据库、风险报告、TTS 报告、协议探针、动态语音与服务日志。可提交汇总保存模型配置、配置摘要与检查结果，排除凭据、原始数据库和音频。
 
-版本化结果见 [本轮合成验证汇总](evidence/online-regression-20261109.json)。源码、提示词、预算和风险阈值均保持被测版本；本轮只补充验证记录。
+版本化结果见 [本轮合成验证汇总](../evidence/online-regression-20261109.json)。源码、提示词、预算和风险阈值均保持被测版本；本轮只补充验证记录。
 
 本轮检查真实 API 与本机语音协议链路；ESP32 扬声器首响、实际停声和硬件输入仍需设备测量。10 次动态语音用于功能回归，性能数值作为该批描述，不与 2026-11-04 的 30 次样本合并。

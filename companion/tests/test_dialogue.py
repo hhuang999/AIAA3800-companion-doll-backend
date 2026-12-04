@@ -148,8 +148,18 @@ def test_cross_turn_question_budget(config):
             context, history, threading.Event(), {}, violations
         )
     )
-    assert [sentence for sentence, _ in result] == ["听起来很累。"]
-    assert "rail_questions" in violations
+    assert [sentence for sentence, _ in result] == ["听起来很累。", "能再讲讲吗？"]
+    assert "rail_questions" not in violations
+
+    # Zero-question constraint (e.g. max_questions_per_turn=0) still strips questions.
+    violations_zero = []
+    result_zero = list(
+        Talker(config, FakeLLM(streams=["听起来很累。能再讲讲吗？"])).run(
+            context, history, threading.Event(), {}, violations_zero, max_questions_per_turn=0
+        )
+    )
+    assert [sentence for sentence, _ in result_zero] == ["听起来很累。"]
+    assert "rail_questions" in violations_zero
 
 
 def test_reported_choice_does_not_revoke_action(config):
@@ -207,6 +217,7 @@ def test_replay_advice_and_unfounded_effort_are_blocked(config):
     from companion.core.output_rail import OutputRail
 
     rail = OutputRail(config)
-    assert "rail_advice" in rail.check("从一个让你心跳快的小问题开始试试？", Stage.explore)
-    assert not rail.check("先从这个小问题试试。", Stage.action)
-    assert "rail_cliche" in rail.check("你已经很努力在面对这些了。", Stage.explore)
+    assert "rail_advice" in rail.check("我建议你先从一个小问题开始试试。", Stage.explore)
+    assert not rail.check("我建议你先从这个小问题试试。", Stage.action)
+    assert "rail_cliche" in rail.check("一切都会好的。", Stage.explore)
+    assert not rail.check("你已经很努力在面对这些了。", Stage.explore)

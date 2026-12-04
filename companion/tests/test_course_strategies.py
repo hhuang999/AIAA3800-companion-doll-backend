@@ -179,35 +179,50 @@ def test_each_strategy_runs_roles_permission_step_feedback_and_exit(
 
 
 def test_legacy_s16_resolves_to_concrete_step(config):
-    from datetime import date
-
-    from companion.core.models import (
-        Assessment,
-        CardEvidence,
-        CardSelection,
-        ReasonerOutput,
-        SeekerState,
+    from companion.cognition.base import EvidenceRef, utcnow
+    from companion.cognition.models import (
+        CandidateAction,
+        SituationAssessment,
+        SupportPlan,
     )
-    from companion.core.validator import Validator
+    from companion.cognition.publisher import validate_plan_actions
 
     assert config.resolve_card_id("S16") == "concrete_step"
-    output = ReasonerOutput(
-        assessment=Assessment(
-            pathway_signals=("rumination",), seeker_state=SeekerState(readiness="medium")
-        ),
-        cards=CardSelection(
-            allowed=("S16",),
-            preferred="S16",
-            evidence=(
-                CardEvidence(
-                    card_id="S16", when_met=True, exclusions_present=False, source_turn_ids=(1,)
-                ),
+    analysis = SituationAssessment(
+        pathway_signals=("rumination",),
+        readiness="medium",
+    )
+    plan = SupportPlan(
+        plan_id="p1",
+        version=1,
+        candidate_version=1,
+        user_key="u",
+        session_id="s",
+        topic_revision=0,
+        source_turn_id=1,
+        source_user_index=1,
+        checked_through_user_index=1,
+        policy_revision=0,
+        base_plan_version=0,
+        boundary_revision=0,
+        valid_until=utcnow(),
+        review_status="approved",
+        objective="invite_action",
+        understanding="user rumination",
+        evidence=(EvidenceRef(kind="user_turn", id="1", claim="user rumination"),),
+        candidate_actions=(
+            CandidateAction(
+                kind="card",
+                action_id="S16",
+                when_met=True,
+                exclusions_present=False,
+                evidence=(EvidenceRef(kind="user_turn", id="1", claim="user rumination"),),
             ),
         ),
     )
-    validated, rejected = Validator(config).validate(
-        output, SessionState(session_id="s", user_key="u"), {1}, date.today()
+    allowed_cards, preferred_card, _, rejected = validate_plan_actions(
+        plan, analysis, SessionState(session_id="s", user_key="u"), config, {1}
     )
     assert not rejected
-    assert validated.cards.allowed == ("concrete_step",)
-    assert validated.cards.preferred == "concrete_step"
+    assert allowed_cards == ("concrete_step",)
+    assert preferred_card == "concrete_step"

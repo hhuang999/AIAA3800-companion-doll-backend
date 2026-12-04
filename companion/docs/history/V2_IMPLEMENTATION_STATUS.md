@@ -1,8 +1,8 @@
 # v2 实施与验收状态（历史基线与当前增量）
 
-2026-11-09说明：本文件保留历史规格验收矩阵；当前维护、修复与验证见 [ENGINEERING_REVIEW](ENGINEERING_REVIEW.md)。研究驱动升级见 [持续状态](autonomous-upgrade/IMPLEMENTATION_STATUS.md)；本文件M0～M6与V2-01～V2-24保留为已实现基线，其自动检查随当时152项离线套件通过。下文旧实测数据为2026-11-03历史。课程内容规则已由最新TASK替代。
+2026-11-09说明：本文件保留历史规格验收矩阵；当前维护、修复与验证见 [ENGINEERING_REVIEW](../ENGINEERING_REVIEW.md)。研究驱动升级见 [持续状态](autonomous-upgrade/IMPLEMENTATION_STATUS.md)；本文件M0～M6与V2-01～V2-24保留为已实现基线，其自动检查随当时152项离线套件通过。下文旧实测数据为2026-11-03历史。课程内容规则已由最新TASK替代。
 
-主规格：[ARCHITECTURE_V2](ARCHITECTURE_V2.md)。分支：`codex/backend-v2`。实际起点 `43253fe9719b1f96e41d40948b6a805211dc8adc`；未重置、未覆盖无关改动。后续按用户授权同步至 GitHub `main` 并发布 v2 Pages。
+主规格：[ARCHITECTURE_V2](../ARCHITECTURE_V2.md)。分支：`codex/backend-v2`。实际起点 `43253fe9719b1f96e41d40948b6a805211dc8adc`；未重置、未覆盖无关改动。后续按用户授权同步至 GitHub `main` 并发布 v2 Pages。
 
 **M0～M6 的可独立完成工程、集成、验收执行与文档工作已完成。工程行为检查通过；对话质量与性能有未达项，正式内容/ESP32 硬件条件待提供。** 不将实现完成表述为全部产品验收通过。
 
@@ -53,7 +53,7 @@
 
 ## 真实接口、质量与性能
 
-详见 [VALIDATION](VALIDATION.md) 和提交的 [合成汇总](evidence/v2-summary.json)。原始记录保存在忽略目录 `artifacts/v2/`：
+详见 [VALIDATION](../VALIDATION.md) 和提交的 [合成汇总](../evidence/v2-summary.json)。原始记录保存在忽略目录 `artifacts/v2/`：
 
 - `quality1/`、`quality2/`：预固定 Q01–Q12，各 36 轮；`quality3-targeted/`：Q03/Q05/Q06/Q12 定点修复；`quality4-persona/`：Q11。
 - `live-final/`：6 轮，33 次角色调用全部结构成功，8 completed / 2 rejected / 1 partial；两个结束任务 done。保留业务拒绝而非伪装成功。
@@ -67,4 +67,4 @@
 
 此处原内容依赖已由2026-11-04研究驱动任务解决：六类策略、三练习、固定危机课程内容已核查并建立逐项回执。development与demo准入分开，见CONTENT。ESP32真机测试交给硬件同学，服务端completed不冒充设备ACK。
 
-准确命令、升级/备份/恢复/清除说明见 [V2_OPERATIONS](V2_OPERATIONS.md)。[四张交互架构图](https://hhuang999.github.io/AIAA3800-companion-doll-backend/) 反映最终源码；v2 开发阶段只作本地提交，后续按用户授权发布到 GitHub 和 Pages，图中源码链接固定于实现提交。原有无关未跟踪文稿、CODEX_UPGRADE_V2_PROMPT 和历史 .archify 证据保留。
+准确命令、升级/备份/恢复/清除说明见 [V2_OPERATIONS](../V2_OPERATIONS.md)。[四张交互架构图](https://hhuang999.github.io/AIAA3800-companion-doll-backend/) 反映最终源码；v2 开发阶段只作本地提交，后续按用户授权发布到 GitHub 和 Pages，图中源码链接固定于实现提交。原有无关未跟踪文稿、CODEX_UPGRADE_V2_PROMPT 和历史 .archify 证据保留。

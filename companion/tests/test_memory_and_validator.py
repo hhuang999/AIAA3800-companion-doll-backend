@@ -2,149 +2,217 @@ import sqlite3
 from datetime import date
 
 import pytest
+from companion.cognition.base import EvidenceRef, utcnow
+from companion.cognition.models import (
+    CandidateAction,
+    FollowupCandidate,
+    MemoryCandidate,
+    SituationAssessment,
+    SupportPlan,
+)
+from companion.cognition.publisher import validate_end_followups, validate_plan_actions
 from companion.core.models import (
-    Assessment,
-    CardEvidence,
-    CardSelection,
     Followup,
-    MemoryUpdate,
-    ProfileUpdate,
-    ReasonerOutput,
-    ReasonerTask,
     SessionState,
     Snapshot,
     Stage,
-    StageProposal,
     TurnSignals,
-    TypedConfidence,
 )
-from companion.core.validator import Validator
+from companion.memory.service import MemoryService
 
 
-def task():
-    return ReasonerTask(
-        session_id="s",
+def _plan(*actions: CandidateAction) -> SupportPlan:
+    return SupportPlan(
+        plan_id="plan-1",
+        version=1,
+        candidate_version=1,
         user_key="u",
-        kind="normal",
-        trigger_reasons=("test",),
-        source_turn_id=1,
-        state_revision=1,
+        session_id="s",
         topic_revision=0,
-        base_snapshot_version=0,
-        user_index=1,
+        source_turn_id=1,
+        source_user_index=1,
+        checked_through_user_index=1,
+        policy_revision=0,
+        base_plan_version=0,
+        boundary_revision=0,
+        valid_until=utcnow(),
+        review_status="approved",
+        objective="invite_action",
+        understanding="user shared stress",
+        evidence=(EvidenceRef(kind="user_turn", id="1", claim="user shared stress"),),
+        candidate_actions=tuple(actions),
     )
 
 
-def test_validator_rejects_unsourced_memory_and_illegal_action(config):
+def test_publisher_rejects_unsourced_action_and_memory_service_rejects_unsourced_memory(
+    config, store
+):
     state = SessionState(session_id="s", user_key="u", stage=Stage.comfort)
-    output = ReasonerOutput(
-        stage_proposal=StageProposal(to="action", reason="test", source_turn_ids=(1,)),
-        memory=MemoryUpdate(
-            profile_updates=(ProfileUpdate(field="nickname", value="name", source_turn_ids=(999,)),)
-        ),
+    store.create_session(state)
+    turn_id = store.add_input(state, "1", "hello", "user", TurnSignals())
+
+    plan = _plan(
+        CandidateAction(
+            kind="card",
+            action_id="concrete_step",
+            when_met=True,
+            exclusions_present=False,
+            evidence=(EvidenceRef(kind="user_turn", id="999", claim="bad ref"),),
+        )
     )
-    validated, rejected = Validator(config).validate(output, state, {1}, date.today())
-    assert validated.stage_proposal is None
-    assert not validated.memory.profile_updates
-    assert {r.rule for r in rejected} >= {"V2", "V6"}
+    allowed_cards, preferred, _, rejected = validate_plan_actions(
+        plan, SituationAssessment(), state, config, {turn_id}
+    )
+    assert not allowed_cards
+    assert preferred is None
+    assert {r.rule for r in rejected} >= {"V6"}
+
+    memory = MemoryService(store)
+    unsourced = MemoryCandidate(
+        kind="fact_preference",
+        key="sleep_pref",
+        value="prefers quiet nights",
+        scope="persistent",
+        epistemic_status="stated",
+        source_refs=(EvidenceRef(kind="user_turn", id="999", claim="bad ref"),),
+    )
+    results = memory.commit([unsourced], state, turn_id, allowed={("user_turn", str(turn_id))})
+    assert results and results[0].startswith("rejected:")
 
 
 def test_empty_target_side_does_not_match_everything(config):
     # This rule is independent of concrete_step's expanded course target set.
     config.cards["concrete_step"].targets.pressure_types = []
-    output = ReasonerOutput(
-        assessment=Assessment(pressure_types=(TypedConfidence(type="academic", confidence=1),)),
-        cards=CardSelection(
-            allowed=("concrete_step",),
-            preferred="concrete_step",
-            evidence=(
-                CardEvidence(
-                    card_id="concrete_step",
-                    when_met=True,
-                    exclusions_present=False,
-                    source_turn_ids=(1,),
-                ),
-            ),
-        ),
+    analysis = SituationAssessment(pressure_types=("academic",))
+    plan = _plan(
+        CandidateAction(
+            kind="card",
+            action_id="concrete_step",
+            when_met=True,
+            exclusions_present=False,
+            evidence=(EvidenceRef(kind="user_turn", id="1", claim="stress"),),
+        )
     )
-    validated, rejected = Validator(config).validate(
-        output, SessionState(session_id="s", user_key="u"), {1}, date.today()
+    allowed_cards, _, _, rejected = validate_plan_actions(
+        plan, analysis, SessionState(session_id="s", user_key="u"), config, {1}
     )
-    assert not validated.cards.allowed
+    assert not allowed_cards
     assert "V3" in {r.rule for r in rejected}
 
 
-def test_crisis_rejects_strategy_but_keeps_sourced_memory(config):
+def test_crisis_rejects_strategy_but_keeps_sourced_memory(config, store):
     state = SessionState(session_id="s", user_key="u", mode="crisis", stage=Stage.explore)
-    output = ReasonerOutput(
-        stage_proposal=StageProposal(to="comfort", reason="test", source_turn_ids=(1,)),
-        offer_exercise=True,
-        memory=MemoryUpdate(
-            profile_updates=(ProfileUpdate(field="nickname", value="name", source_turn_ids=(1,)),)
-        ),
+    store.create_session(state)
+    turn_id = store.add_input(state, "1", "call me Alex", "user", TurnSignals())
+
+    plan = _plan(
+        CandidateAction(
+            kind="card",
+            action_id="concrete_step",
+            when_met=True,
+            exclusions_present=False,
+            evidence=(EvidenceRef(kind="user_turn", id=str(turn_id), claim="stress"),),
+        )
     )
-    validated, rejected = Validator(config).validate(output, state, {1}, date.today())
-    assert not validated.offer_exercise
-    assert validated.stage_proposal is None
-    assert validated.memory.profile_updates
+    allowed_cards, _, allowed_exercises, rejected = validate_plan_actions(
+        plan, SituationAssessment(), state, config, {turn_id}
+    )
+    assert not allowed_cards
+    assert not allowed_exercises
     assert "V8" in {r.rule for r in rejected}
 
+    memory = MemoryService(store)
+    sourced = MemoryCandidate(
+        kind="fact_preference",
+        key="nickname",
+        value="Alex",
+        scope="persistent",
+        epistemic_status="stated",
+        source_refs=(EvidenceRef(kind="user_turn", id=str(turn_id), claim="call me Alex"),),
+    )
+    results = memory.commit([sourced], state, turn_id, allowed={("user_turn", str(turn_id))})
+    assert results and results[0].startswith("accepted:")
 
-def test_invalid_dates_and_followup_count(config):
-    followups = [
-        Followup(
+
+def test_invalid_dates_and_followup_count():
+    candidates = [
+        FollowupCandidate(
             content=str(i),
             due_date=date.today().isoformat(),
             importance=i + 1,
-            source_turn_ids=(1,),
+            evidence=(EvidenceRef(kind="user_turn", id="1", claim="followup"),),
         )
         for i in range(3)
     ]
-    followups.append(Followup(content="bad", due_date="not-a-date", source_turn_ids=(1,)))
-    validated, rejected = Validator(config).validate(
-        ReasonerOutput(memory=MemoryUpdate(followups=tuple(followups))),
-        SessionState(session_id="s", user_key="u"),
-        {1},
-        date.today(),
+    candidates.append(
+        FollowupCandidate(
+            content="bad",
+            due_date="not-a-date",
+            evidence=(EvidenceRef(kind="user_turn", id="1", claim="bad date"),),
+        )
     )
-    assert [item.content for item in validated.memory.followups] == ["2", "1"]
+    valid, rejected = validate_end_followups(tuple(candidates), {1}, date.today())
+    assert [item.content for item in valid] == ["2", "1"]
     assert len([r for r in rejected if r.rule == "V7"]) == 2
 
 
 def test_snapshot_and_memory_publish_is_atomic(store):
     state = SessionState(session_id="s", user_key="u")
     store.create_session(state)
-    store.add_input(state, "1", "name", "user", TurnSignals())
+    turn_id = store.add_input(state, "1", "name", "user", TurnSignals())
     snapshot = Snapshot(session_id="s", user_key="u", version=1)
-    store.publish(task(), snapshot, MemoryUpdate(), None, {}, [], 1)
-    memory = MemoryUpdate(
-        profile_updates=(
-            ProfileUpdate(field="nickname", value="must-rollback", source_turn_ids=(1,)),
+    with store.transaction() as db:
+        db.execute(
+            "INSERT INTO snapshots VALUES (?,?,?,?,?,?,?)",
+            ("s", 1, "u", 0, snapshot.model_dump_json(), "test", "2026-11-04T00:00:00+00:00"),
         )
+    followups = (
+        Followup(
+            content="must-rollback",
+            due_date=date.today().isoformat(),
+            source_turn_ids=(turn_id,),
+        ),
     )
-    with pytest.raises(sqlite3.IntegrityError):
-        store.publish(task(), snapshot, memory, None, {}, [], 1)
-    assert not store.query("SELECT * FROM profile")
+    with pytest.raises(sqlite3.IntegrityError), store.transaction() as db:
+        store.write_followups(db, "u", followups)
+        db.execute(
+            "INSERT INTO snapshots VALUES (?,?,?,?,?,?,?)",
+            ("s", 1, "u", 0, snapshot.model_dump_json(), "test", "2026-11-04T00:00:00+00:00"),
+        )
+    assert not store.query("SELECT * FROM followups")
     assert len(store.query("SELECT * FROM snapshots")) == 1
 
 
-def test_followup_reservation_asked_once_and_old_profile_cannot_overwrite(store):
+def test_followup_reservation_asked_once_and_higher_importance_kept(store):
     state = SessionState(session_id="s", user_key="u")
     store.create_session(state)
     first = store.add_input(state, "1", "old", "user", TurnSignals())
     second = store.add_input(state, "2", "new", "user", TurnSignals())
     today = date.today().isoformat()
-    new = MemoryUpdate(
-        profile_updates=(ProfileUpdate(field="nickname", value="new", source_turn_ids=(second,)),),
-        followups=(Followup(content="exam", due_date=today, source_turn_ids=(second,)),),
+    valid_followups, rejected = validate_end_followups(
+        (
+            FollowupCandidate(
+                content="exam",
+                due_date=today,
+                importance=8,
+                evidence=(EvidenceRef(kind="user_turn", id=str(second), claim="exam"),),
+            ),
+            FollowupCandidate(
+                content="homework",
+                due_date=today,
+                importance=6,
+                evidence=(EvidenceRef(kind="user_turn", id=str(first), claim="homework"),),
+            ),
+        ),
+        {first, second},
+        date.today(),
     )
-    store.publish(task(), None, new, None, {}, [], 1)
-    old = MemoryUpdate(
-        profile_updates=(ProfileUpdate(field="nickname", value="old", source_turn_ids=(first,)),)
-    )
-    store.publish(task(), None, old, None, {}, [], 1)
-    assert store.query("SELECT value FROM profile")[0]["value"] == "new"
+    assert not rejected
+    with store.transaction() as db:
+        store.write_followups(db, "u", valid_followups)
     reserved = store.reserve_followup("u", "s", today)
-    assert reserved and not store.reserve_followup("u", "s", today)
+    assert reserved and reserved["content"] == "exam"
     store.mark_followup_asked(reserved["id"], "s")
+    reserved2 = store.reserve_followup("u", "s", today)
+    assert reserved2 and reserved2["content"] == "homework"
     assert not store.reserve_followup("u", "s", today)

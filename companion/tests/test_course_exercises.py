@@ -49,7 +49,11 @@ def test_exercise_filter_and_role_execution(config, store, identifier):
         plan = store.active_support_plan("s")
         assert plan and plan.candidate_actions[0].action_id == identifier
         say("好")
-        assert port.events[-1].text == config.exercises[identifier].protocol.invitation
+        assert port.events[-1].purpose == "exercise_offer" and port.events[-1].offer_id
+        assert core.sessions["s"].state.stage.value == "permission"
+        assert core.sessions["s"].state.pending_offer is not None
+        assert core.sessions["s"].state.pending_offer.kind == "exercise"
+        assert core.sessions["s"].state.pending_offer.target_id == identifier
         assert core.sessions["s"].state.mode == "normal"
         say("好")
         output = port.events[-1]

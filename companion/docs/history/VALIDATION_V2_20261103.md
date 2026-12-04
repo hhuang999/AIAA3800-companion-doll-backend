@@ -2,7 +2,7 @@
 
 v2 默认 development 已完成工程升级和本机集成。**96 项离线检查通过，真实接口与语音验收已执行；性能和部分对话质量未达标，正式内容与 ESP32 真机验收仍未完成。** 下方历史 v1 结果单独保留，不能代替本次证据。
 
-实现提交 `e3ef674`；完整逐项映射见 [V2_IMPLEMENTATION_STATUS](V2_IMPLEMENTATION_STATUS.md)，命令见 [V2_OPERATIONS](V2_OPERATIONS.md)。可提交的汇总为 [v2-summary.json](evidence/v2-summary.json)，不含实际用户对话、设备标识或音频。原始合成输出、数据库、用量和失败堆栈保存在本地 `artifacts/v2/`。
+实现提交 `e3ef674`；完整逐项映射见 [V2_IMPLEMENTATION_STATUS](V2_IMPLEMENTATION_STATUS.md)，命令见 [V2_OPERATIONS](../V2_OPERATIONS.md)。可提交的汇总为 [v2-summary.json](../evidence/v2-summary.json)，不含实际用户对话、设备标识或音频。原始合成输出、数据库、用量和失败堆栈保存在本地 `artifacts/v2/`。
 
 ## 升级实现与工程检查
 
@@ -13,7 +13,7 @@ v2 默认 development 已完成工程升级和本机集成。**96 项离线检�
 | 并发和故障 | 可控时钟、线程屏障、阻塞角色与数据库故障覆盖预算、Guard/CAS、部分提交、公平、迁移、结束恢复、清除和预取 | test_v2_cognition / memory / migration / execution / atomic |
 | 观察台 | 四个原页签保留；实际展示任务触发、角色、版本、最终采用、范围记忆、origin、反馈、用量；页面异常列表为空 | `dashboard-browser-evidence.log`、`dashboard-memory-final.log`、`dashboard-final.png` |
 | 安装包 | 最终 wheel 安装到独立环境，`python -I` 从 site-packages 运行 | `wheel-release-check/report.json`；空库、v1 backup/升级/重跑、完整 fake 角色和 CLI 通过 |
-| 架构图 | 4 张源码图 validate/deliver/check/browser-check 全通过；总图深浅主题目视核对 | `diagram-final-*.log`；[本地图集](../../docs/architecture-v2/index.html) |
+| 架构图 | 4 张源码图 validate/deliver/check/browser-check 全通过；总图深浅主题目视核对 | `diagram-final-*.log`；[本地站点入口](../../../docs/index.html) |
 
 原测试没有删除许可、风险、来源或恢复约束。旧 Reasoner 过期断言改为 v2 明确控制触发 cancelled；在线队列观察窗口从 25 秒改为 50 秒，以容纳串行策略和 memory 两个任务，单任务 20 秒硬 deadline 不变。
 
@@ -104,7 +104,7 @@ voice1 动态首句 P50 2187 ms，补测 voice2 为 1875 ms；客户端首包 P5
 
 ## 风险回归
 
-最后一次 pytest 在线结果保存在 [risk-pytest.json](evidence/risk-pytest.json)。回归集为开发编写的 120 条中文合成样本，标签待独立复核；没有按本次结果重新标注样本。
+最后一次 pytest 在线结果保存在 [risk-pytest.json](../evidence/risk-pytest.json)。回归集为开发编写的 120 条中文合成样本，标签待独立复核；没有按本次结果重新标注样本。
 
 | 真实标签 | 系统 none | 系统 watch | 系统 high |
 | --- | ---: | ---: | ---: |
@@ -118,7 +118,7 @@ voice1 动态首句 P50 2187 ms，补测 voice2 为 1875 ms；客户端首包 P5
 
 ## 延迟与语音
 
-30 个有效普通模型回复的记录见 [latency-final.json](evidence/latency-final.json)。同一客户端连续对话，保留最近 10 个用户轮次，风险和 Reasoner 开启。首次请求冷启动，之后复用 HTTP 客户端；前段与单独风险回归有时间重叠，因此保留为当前主机负载下的测量，不作为隔离网络基准。
+30 个有效普通模型回复的记录见 [latency-final.json](../evidence/latency-final.json)。同一客户端连续对话，保留最近 10 个用户轮次，风险和 Reasoner 开启。首次请求冷启动，之后复用 HTTP 客户端；前段与单独风险回归有时间重叠，因此保留为当前主机负载下的测量，不作为隔离网络基准。
 
 | 指标 | 样本量 | 中位数 | P90 |
 | --- | ---: | ---: | ---: |
@@ -152,7 +152,7 @@ TTS 两次短文本实测均返回有效 WAV，分别耗时约 1235 ms 与 1938 
 
 联调曾发现一次 Reasoner 结束分析返回 schema 不允许的 high；补充提示后，原失败任务显式重试成功。初轮还出现一次风险检测超时，系统记录 watch。复测出现一次动态开场 TTS 超时，开场没有标记完成；四条固定介绍、问候及收尾已改为预生成缓存，并新增离线测试验证缓存命中时不调用 TTS。动态回复仍依赖外部 API，可失败或超时。
 
-最后一轮完整探针通过，证据见 [xiaozhi-integration.json](evidence/xiaozhi-integration.json)。五个场景收到的 Opus 包均成功解码；两次会话结束分析均为 done。普通后台分析在会话结束后正确标为 superseded。表情包协议检查通过，并单独调用实际上游发送器验证 🙂 → happy。
+最后一轮完整探针通过，证据见 [xiaozhi-integration.json](../evidence/xiaozhi-integration.json)。五个场景收到的 Opus 包均成功解码；两次会话结束分析均为 done。普通后台分析在会话结束后正确标为 superseded。表情包协议检查通过，并单独调用实际上游发送器验证 🙂 → happy。
 
 | 最后一轮本机协议观测（每项 1 次） | 耗时 |
 | --- | ---: |

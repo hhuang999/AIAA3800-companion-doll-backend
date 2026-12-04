@@ -247,7 +247,7 @@ def test_talker_severe_rail_orphan_guard_early_clause_and_dynamic_emoji(config):
     talker = Talker(config, llm)
     v1 = []
     out1 = list(talker.run(context, [], threading.Event(), {}, v1))
-    assert out1 == [(config.stages["comfort"]["fallback"], "😔")]
+    assert out1 == [(config.zh_stages["comfort"]["fallback"], "😔")]
     assert "rail_medical" in v1
 
     v2 = []
@@ -262,7 +262,7 @@ def test_talker_severe_rail_orphan_guard_early_clause_and_dynamic_emoji(config):
     talker_orphan = Talker(config, llm_orphan)
     v3 = []
     out3 = list(talker_orphan.run(context, [], threading.Event(), {}, v3))
-    assert out3 == [(config.stages["comfort"]["fallback"], "😔")]
+    assert out3 == [(config.zh_stages["comfort"]["fallback"], "😔")]
     assert "rail_cliche" in v3 and "rail_orphan_fragment" in v3
 
     listen_ctx = context.model_copy(

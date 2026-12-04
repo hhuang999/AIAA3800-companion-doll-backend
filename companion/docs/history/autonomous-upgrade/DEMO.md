@@ -40,6 +40,6 @@
 
 ## 小智和性能
 
-按 [XIAOZHI_HANDOFF](../XIAOZHI_HANDOFF.md) 分发独立设备凭据、连接LAN服务。演示前先跑`probe_xiaozhi.py`验证Opus/ASR/固定接管，再按真实板卡记录首响、实际停声、麦克风和按键。
+按 [XIAOZHI_HANDOFF](../../XIAOZHI_HANDOFF.md) 分发独立设备凭据、连接LAN服务。演示前先跑`probe_xiaozhi.py`验证Opus/ASR/固定接管，再按真实板卡记录首响、实际停声、麦克风和按键。
 
 900ms文本首句和1.8s真机首响仍是参考目标。展示实际后台耗时、超时/拒绝与最终采用；不要把服务端completed显示成设备ACK或用户获益。

@@ -1,6 +1,6 @@
 # 记忆事实与摘要的来源处理
 
-本次修改解决“早上9点至下午5点”被解释为用户工作时间的问题，并替换旧的长期关键词门槛。方案依据见 [成熟方案调研](research/GROUNDED_MEMORY_APPROACHES.md)，原始问题和反例见 [在线验证审计](ONLINE_VALIDATION_20261109.md)。
+本次修改解决“早上9点至下午5点”被解释为用户工作时间的问题，并替换旧的长期关键词门槛。方案依据见 [成熟方案调研](research/GROUNDED_MEMORY_APPROACHES.md)，原始问题和反例见 [在线验证审计](history/ONLINE_VALIDATION_20261109.md)。
 
 ## 当前流程
 

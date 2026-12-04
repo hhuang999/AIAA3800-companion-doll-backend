@@ -1,7 +1,7 @@
 {
   "evaluation_version": "hci-closed-loop-v1",
   "content_version": "course-2.0",
-  "package_digest": "aa03c6a94a1647ef44f4c8103e89f8384a85b8382de4950122f90828f611d162",
+  "package_digest": "d756d65e1f4b3733ebab559b9c07a3d3c3d56659e627379b66113c0ff7d1069a",
   "sqlite_user_version": 2,
   "mode": "deterministic_offline_fake_llm",
   "overall_passed": true,
@@ -361,8 +361,8 @@
     },
     "tap_to_stop": {
       "all_passed": true,
-      "yield_latency_ms": 3.103,
-      "events_recorded": 9
+      "yield_latency_ms": 2.59,
+      "events_recorded": 15
     },
     "cross_session_adaptation": {
       "all_passed": true,
@@ -394,7 +394,17 @@
         "evening2_blocks_unsolicited_offer": true,
         "evening2_honors_persistent_no_study_tips_until_lifted": true,
         "evening2_honors_explicit_ask": true,
-        "evening2_accepts_consent_into_action": true
+        "evening2_accepts_consent_into_action": true,
+        "evening2_trace_exposes_v3_deliberation_insights": true
+      }
+    },
+    "v3_subtext_consent_and_multiagent": {
+      "all_passed": true,
+      "checks": {
+        "subtext_cues_bilingual": true,
+        "affect_trajectory_transitions": true,
+        "spoken_consent_one_step_without_clarify": true,
+        "multiagent_trace_advocate_micro_brief_surgical_patch": true
       }
     }
   }

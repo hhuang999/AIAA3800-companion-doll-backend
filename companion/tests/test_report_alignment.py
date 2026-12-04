@@ -47,7 +47,7 @@ def _make_context(stage: Stage = Stage.explore, text: str = "I feel stressed.") 
 
 def test_package_digest_remains_locked(config):
     assert (
-        package_digest(config) == "aa03c6a94a1647ef44f4c8103e89f8384a85b8382de4950122f90828f611d162"
+        package_digest(config) == "d756d65e1f4b3733ebab559b9c07a3d3c3d56659e627379b66113c0ff7d1069a"
     )
 
 

@@ -198,7 +198,7 @@ def test_blocked_invitation_cannot_become_unconsented_talker_advice(engine):
     fake.streams.append("从一个小问题开始试试。")
     input_turn(core, "有什么办法能从一个小问题开始吗？")
     assert core.sessions["s"].state.pending_offer is None
-    assert port.events[-1].text == core.config.stages["templates"]["boundary_hold"]
+    assert port.events[-1].text == core.config.zh_stages["templates"]["boundary_hold"]
     assert "试试" not in port.events[-1].text
 
 

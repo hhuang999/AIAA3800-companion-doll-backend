@@ -501,7 +501,7 @@ def test_default_english_output_and_zh_opt_in(store):
     assert en_cfg.settings.runtime.language == "en"
     assert en_cfg.persona["onboarding"].startswith("I'm Kindren")
     assert en_cfg.persona["greeting"] == "I'm here. What's on your mind today?"
-    assert en_cfg.stages["explore"]["fallback"] == "I'm listening—take your time."
+    assert en_cfg.stages["explore"]["fallback"] == "I'm right here—take your time."
     assert "pain" in en_cfg.crisis["opening"].lower()
     assert "bye" in en_cfg.persona["exit_commands"]
     assert "exit" in en_cfg.persona["exit_commands"]
@@ -539,7 +539,9 @@ def test_english_named_wake_and_talker_directive(config, store):
 
         talker = Talker(config, PromptCaptureLLM())
         list(talker.run(ctx1, [], threading.Event(), {}, []))
-        assert captured_prompts and "LANGUAGE OVERRIDE:" in captured_prompts[0]
+        assert captured_prompts
+        assert "Speak in brief, natural spoken English" in captured_prompts[0]
+        assert "Turn control:" in captured_prompts[0]
     finally:
         core.close()
 

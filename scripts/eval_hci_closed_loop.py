@@ -32,8 +32,10 @@ from companion.core.api import CompanionCore
 from companion.core.config import Config
 from companion.core.emotion import (
     active_self_emotions,
+    compute_affect_trajectory,
     denied_emotions,
     parse_contextual_emotions,
+    parse_subtext_cues,
 )
 from companion.core.models import SessionState, Stage, StageProposal, TurnSignals
 from companion.core.talker import Talker
@@ -934,6 +936,12 @@ def _eval_two_evenings_with_lin(config: Config, tmp_dir: Path) -> tuple[dict, di
         "evening2_honors_explicit_ask": t6_trace["stage"] == "permission",
         "evening2_accepts_consent_into_action": t7_trace["stage"] == "action"
         and t7_trace["card"] is not None,
+        "evening2_trace_exposes_v3_deliberation_insights": (
+            t1_trace["affect_trajectory"] == "initial"
+            and t6_trace["deliberation"]["analyst_assessment"] is not None
+            and t6_trace["deliberation"]["user_advocate"] is not None
+            and t6_trace["deliberation"]["micro_brief"] is not None
+        ),
     }
     sample_trace = {
         "scenario": "two_evenings_with_lin",
@@ -942,6 +950,116 @@ def _eval_two_evenings_with_lin(config: Config, tmp_dir: Path) -> tuple[dict, di
         "evening_2": evening_2_trace,
     }
     return {"all_passed": all(checks.values()), "checks": checks}, sample_trace
+
+
+def _eval_v3_subtext_consent_and_multiagent(config: Config, tmp_dir: Path) -> dict:
+    # 1. Subtext cues & affect trajectory
+    r_ironic = parse_contextual_emotions("没事，我考砸了早就麻了", TurnSignals(), 1)
+    ironic_ok = "ironic_minimization" in parse_subtext_cues("没事，我考砸了早就麻了", r_ironic)
+    r_rest = parse_contextual_emotions(
+        "I feel angry yet guilty for taking a break.", TurnSignals(), 2
+    )
+    cues_rest = parse_subtext_cues("I feel angry yet guilty for taking a break.", r_rest)
+    rest_mixed_ok = "rest_guilt" in cues_rest and "mixed_affect" in cues_rest
+    burden_ok = "burden_withdrawal" in parse_subtext_cues("不想麻烦你，说了也没用", ())
+
+    e1 = parse_contextual_emotions("I am nervous about tomorrow.", TurnSignals(), 1)
+    e2 = parse_contextual_emotions("I feel hopeless and lonely.", TurnSignals(), 2)
+    e3 = parse_contextual_emotions("Now I feel relieved.", TurnSignals(), 3)
+    trajectory_ok = (
+        compute_affect_trajectory([], e1, ()) == "initial"
+        and compute_affect_trajectory([e1], e1, ()) == "stuck"
+        and compute_affect_trajectory(
+            [e1], e2, ("burden_withdrawal",), TurnSignals(events=("Cry",))
+        )
+        == "escalating"
+        and compute_affect_trajectory([e1, e2], e3, ()) == "relieving"
+    )
+
+    # 2. Spoken consent in 1 step + 4-role multi-agent trace + 1-call SurgicalPatch
+    db_path = tmp_dir / "v3_multiagent.db"
+    store = Store(db_path)
+
+    def brief_role(payload):
+        return {
+            "concerns": [],
+            "counter_evidence": [],
+            "unspoken_need": "needs unhurried space before picking a small step",
+            "anti_annoyance_cues": ["avoid stacked questions"],
+        }
+
+    def critic_patch(payload):
+        return {
+            "candidate_id": payload["candidate_id"],
+            "candidate_version": payload["candidate_version"],
+            "verdict": "revise",
+            "required_changes": ["Trim open question"],
+            "surgical_patch": {
+                "clear_open_question": True,
+                "pacing_cue": "calm single-step pacing",
+            },
+        }
+
+    fake = FakeLLM(
+        roles={
+            "brief": deque([brief_role]),
+            "critic": deque([critic_patch]),
+        }
+    )
+    core = CompanionCore(config, store, fake)
+    core.bind_output("s-v3", "u-v3", RecordingOutputPort(core.on_playback_event))
+    try:
+        t1 = core.on_input(
+            "s-v3",
+            "1",
+            "I feel guilty for taking a break, what should I do?",
+            TurnSignals(),
+        )
+        for ev in core.respond("s-v3", t1):
+            core.dispatch(ev)
+        assert core.wait_idle()
+
+        t2 = core.on_input("s-v3", "2", "Yeah, tell me what to try", TurnSignals())
+        for ev in core.respond("s-v3", t2):
+            core.dispatch(ev)
+        assert core.wait_idle()
+
+        trace = core.export_session_trace("s-v3", "u-v3")
+    finally:
+        core.close()
+        store.close()
+
+    tr1 = next(t for t in trace["turns"] if t["turn_id"] == t1)
+    tr2 = next(t for t in trace["turns"] if t["turn_id"] == t2)
+    delib = tr1["deliberation"]
+    spoken_consent_ok = (
+        tr1["stage"] == "permission"
+        and tr2["stage"] == "action"
+        and tr2["card"] is not None
+        and all(o.get("purpose") != "clarify_offer" for o in tr2["outputs"])
+    )
+    multiagent_trace_ok = bool(
+        "rest_guilt" in tr1["subtext_cues"]
+        and tr1["affect_trajectory"] == "initial"
+        and delib["analyst_assessment"] is not None
+        and delib["user_advocate"] is not None
+        and delib["user_advocate"].get("unspoken_need")
+        == "needs unhurried space before picking a small step"
+        and delib["micro_brief"] is not None
+        and delib["micro_brief"].get("pacing_cue") == "calm single-step pacing"
+        and len(delib["critic_reviews"]) == 1
+        and delib["plans"]
+        and delib["plans"][-1]["candidate_version"] == 1
+        and delib["plans"][-1]["review_status"] == "approved"
+    )
+
+    checks = {
+        "subtext_cues_bilingual": ironic_ok and rest_mixed_ok and burden_ok,
+        "affect_trajectory_transitions": trajectory_ok,
+        "spoken_consent_one_step_without_clarify": spoken_consent_ok,
+        "multiagent_trace_advocate_micro_brief_surgical_patch": multiagent_trace_ok,
+    }
+    return {"all_passed": all(checks.values()), "checks": checks}
 
 
 def run_evaluation() -> tuple[dict, dict]:
@@ -955,10 +1073,11 @@ def run_evaluation() -> tuple[dict, dict]:
         adapt_res = _eval_cross_session_adaptation(config, tmp_dir)
         api_res = _eval_memory_and_http_api(config, tmp_dir)
         lin_res, sample_trace = _eval_two_evenings_with_lin(config, tmp_dir)
+        v3_res = _eval_v3_subtext_consent_and_multiagent(config, tmp_dir)
 
     overall_passed = all(
         section["all_passed"]
-        for section in (emotion_res, consent_res, tap_res, adapt_res, api_res, lin_res)
+        for section in (emotion_res, consent_res, tap_res, adapt_res, api_res, lin_res, v3_res)
     )
     report = {
         "evaluation_version": "hci-closed-loop-v1",
@@ -974,6 +1093,7 @@ def run_evaluation() -> tuple[dict, dict]:
             "cross_session_adaptation": adapt_res,
             "memory_sovereignty_and_http_api": api_res,
             "two_evenings_with_lin": lin_res,
+            "v3_subtext_consent_and_multiagent": v3_res,
         },
     }
     return report, sample_trace
@@ -987,6 +1107,7 @@ def render_markdown(report: dict) -> str:
     adapt = suites["cross_session_adaptation"]
     api = suites["memory_sovereignty_and_http_api"]
     lin = suites["two_evenings_with_lin"]
+    v3 = suites["v3_subtext_consent_and_multiagent"]
 
     lines = [
         "# Kindren HCI Closed-Loop Offline Evaluation Report",
@@ -1007,6 +1128,7 @@ def render_markdown(report: dict) -> str:
         f"| Cross-Session `support_experience` Adaptation | `{'PASS' if adapt['all_passed'] else 'FAIL'}` | `{sum(adapt['checks'].values())}/{len(adapt['checks'])}` checks passed (`prior_negative_feedback` exclusion, `+4` positive score boost) |",
         f"| Memory Sovereignty & HTTP API Isolation | `{'PASS' if api['all_passed'] else 'FAIL'}` | `{sum(api['checks'].values())}/{len(api['checks'])}` checks passed (401 auth, 404 cross-user isolation, edit/block/delete/purge, `/preferences`, `/trace`) |",
         f"| Two Evenings with Lin Walkthrough | `{'PASS' if lin['all_passed'] else 'FAIL'}` | `{sum(lin['checks'].values())}/{len(lin['checks'])}` end-to-end transitions verified across 2 persisted sessions |",
+        f"| v3 Subtext, Spoken Consent & Multi-Agent Trace | `{'PASS' if v3['all_passed'] else 'FAIL'}` | `{sum(v3['checks'].values())}/{len(v3['checks'])}` checks passed (`subtext_cues`, `affect_trajectory`, 1-step spoken consent, `user_advocate`/`micro_brief`/`SurgicalPatch` trace) |",
         "",
         "## Reproduce",
         "",

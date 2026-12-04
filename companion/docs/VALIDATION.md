@@ -2,9 +2,9 @@
 
 2026-11-09 的维护修复与最新离线检查见 [工程 review](ENGINEERING_REVIEW.md)。本报告保留原有在线质量和性能测量的日期、配置与结论。
 
-维护后的新增在线检查见 [2026-11-09 真实模型与语音回归](ONLINE_VALIDATION_20261109.md)：3 项在线测试通过，另完成真实 ASR / 危机中止 / 重连探针及 10 次动态语音，不合并到下文的历史批次。
+维护后的新增在线检查见 [2026-11-09 真实模型与语音回归](history/ONLINE_VALIDATION_20261109.md)：3 项在线测试通过，另完成真实 ASR / 危机中止 / 重连探针及 10 次动态语音，不合并到下文的历史批次。
 
-本报告对应研究驱动升级。v2原始验收保留在 [2026-11-03历史报告](VALIDATION_V2_20261103.md)，历史96项测试、40次语音及旧模型配置不作为本轮结果。实际范围为合成案例/成年成员课程演示；硬件测量交由小智同学完成。
+本报告对应研究驱动升级。v2原始验收保留在 [2026-11-03历史报告](history/VALIDATION_V2_20261103.md)，历史96项测试、40次语音及旧模型配置不作为本轮结果。实际范围为合成案例/成年成员课程演示；硬件测量交由小智同学完成。
 
 ## 代码审查修复复核（2026-11-04）
 
@@ -36,7 +36,7 @@
 
 最终使用 Aihubmix：Talker/Risk/Brief/Critic/Delta=qwen-flash，Analysis/Planner=qwen-plus，Memory/End=gpt-4.1-mini；TTS=gpt-4o-mini-tts/coral。关闭thinking与SDK自动重试。选择基于具体schema/时延探针：qwen-plus用于情境和规划，轻量模型用于独立短评，gpt用于较快的记忆整理；all-gpt调试未稳定选中目标，未采用。JSON schema接口不保证语义或来源正确，仍保留本地校验与一次共享修复预算。
 
-预先固定17段：九段目标目录覆盖与八段自然选择。两次完整执行各记录73个输入样本（新会话/播放完成等控制步骤另算，N08最后idle_end驱动捕获曾失败），随后8+1+2+1段定点补测。具体逐段审读、失败与修复见 [QUALITY_REVIEW](autonomous-upgrade/QUALITY_REVIEW.md)；全部分母、角色状态、摘要、Token与时延见 [VALIDATION_SUMMARY.json](autonomous-upgrade/VALIDATION_SUMMARY.json)。
+预先固定17段：九段目标目录覆盖与八段自然选择。两次完整执行各记录73个输入样本（新会话/播放完成等控制步骤另算，N08最后idle_end驱动捕获曾失败），随后8+1+2+1段定点补测。具体逐段审读、失败与修复见 [QUALITY_REVIEW](history/autonomous-upgrade/QUALITY_REVIEW.md)；全部分母、角色状态、摘要、Token与时延见 [VALIDATION_SUMMARY.json](history/autonomous-upgrade/VALIDATION_SUMMARY.json)。
 
 第二批9/9目标实际执行，包含单独练习许可；76个后台任务为61 completed、4 partial、8 rejected、2 timed_out、1 expired。205条角色记录中197 completed、6 schema_error、2 timed_out。41个动态文本成句样本P50 1281ms / P90 1406ms；75个开始执行的后台任务P50 10729.5ms / P90 15422.6ms。一次Talker回退保留，没有用固定模板冒充模型生成。
 
@@ -75,6 +75,6 @@ Token统计把provider与estimated分开标记。第二完整批次记录输入4
 
 ## 复现与范围
 
-新版[GitHub Pages](https://hhuang999.github.io/AIAA3800-companion-doll-backend/)已部署，[工作流41696251499](https://github.com/hhuang999/companion-doll-backend/actions/runs/41696251499)成功。浏览器逐张验证五个架构视图、首页真实汇总、策略筛选和390px窄屏；九项内部资源均HTTP 200。发布记录与本地证据索引见[实施状态](autonomous-upgrade/IMPLEMENTATION_STATUS.md#github-与-pages-发布验收)。
+新版[GitHub Pages](https://hhuang999.github.io/AIAA3800-companion-doll-backend/)已部署，[工作流41696251499](https://github.com/hhuang999/companion-doll-backend/actions/runs/41696251499)成功。浏览器逐张验证五个架构视图、首页真实汇总、策略筛选和390px窄屏；九项内部资源均HTTP 200。发布记录与本地证据索引见[实施状态](history/autonomous-upgrade/IMPLEMENTATION_STATUS.md#github-与-pages-发布验收)。
 
-命令见 [V2_OPERATIONS](V2_OPERATIONS.md)、[CONTENT](CONTENT.md) 和 [展示脚本](autonomous-upgrade/DEMO.md)。检查原始产物必须使用新输出目录；公开仓库不含API key、数据库、客户端令牌或私人音频。新TASK已授权由Codex完成课程内容核查与验收，固定S03–S19及人工签字不再是本课程发布前置条件。
+命令见 [V2_OPERATIONS](V2_OPERATIONS.md)、[CONTENT](CONTENT.md) 和 [展示脚本](history/autonomous-upgrade/DEMO.md)。检查原始产物必须使用新输出目录；公开仓库不含API key、数据库、客户端令牌或私人音频。新TASK已授权由Codex完成课程内容核查与验收，固定S03–S19及人工签字不再是本课程发布前置条件。

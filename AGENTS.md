@@ -6,12 +6,12 @@
 
 接手先读 [工程入口](ENGINEERING.md)、[本轮 review 与验证](companion/docs/ENGINEERING_REVIEW.md)、[双语系统规格与实测素材包](companion/docs/reference-pack/README.md)，按任务查阅 [架构规格](companion/docs/ARCHITECTURE_V2.md)、[运行手册](companion/docs/V2_OPERATIONS.md) 和 [小智交接](companion/docs/XIAOZHI_HANDOFF.md)。根 README 与公开网站聚焦产品背景、交互功能与多 Agent 架构；完整技术参数与实测基准归口于 `companion/docs/reference-pack/` 与 `companion/docs/evidence/`。
 
-`companion/docs/autonomous-upgrade/` 中的 TASK、START、CONTEXT 是已经完成的升级任务资料，不是待执行清单。当前状态见该目录的 IMPLEMENTATION_STATUS。`companion/docs/history/` 为旧设计参考。
+`companion/docs/history/` 归档了已完成的早期设计与过程稿（含 `history/autonomous-upgrade/` 下的 TASK、START、CONTEXT、IMPLEMENTATION_STATUS 及 `history/VALIDATION_V2_20261103.md`、`history/ONLINE_VALIDATION_20261109.md`、`history/V2_IMPLEMENTATION_STATUS.md`）；策略卡引用的原始研究材料保留在 `companion/docs/autonomous-upgrade/research/`。
 
 ## 目录与职责
 
-- `companion/companion/core/`：会话、确定性控制、许可、风险接管和输出。
-- `companion/companion/cognition/`：角色协议、调度、预算、评审和版本化计划发布。
+- `companion/companion/core/`：`CompanionCore` 门面（`api.py`）、回合流水线（`turn_pipeline.py`）、风险协调（`risk_coordinator.py`）、用户主权服务（`sovereignty.py`）、Trace 导出（`trace.py`）、双语 NLU（`nlu.py`）、5 维情绪与潜台词/轨迹（`emotion.py`）、状态机（`state_machine.py`）、实时表达与 4 条严重红线护栏（`talker.py` / `output_rail.py`）。
+- `companion/companion/cognition/`：任务编排与调度（`orchestrator.py`、`scheduler.py`、`workflows.py`）、4 角色有界协作与 `SurgicalPatch`（`agents.py`、`models.py`）、边界策略投影（`policy.py`）、原生方案校验与四重 CAS 发布（`publisher.py`）、显式交互控制（`interaction.py`）。
 - `companion/companion/content/`、`config/`：策略过滤、内容准入、固定音频和配置。
 - `companion/companion/memory/`、`store/`：有来源和范围的记忆、SQLite 事务及迁移。
 - `companion/companion/adapters/`：CLI、离线剧本及小智语音适配器。

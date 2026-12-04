@@ -1,6 +1,6 @@
 # 后端当前状态与交接
 
-更新时间：2026-11-09（Asia/Singapore）。研究驱动升级、工程集成和既有 GitHub Pages 发布均已完成；当前为维护阶段。新接手者从根 AGENTS.md、ENGINEERING.md 与 [工程 review](../ENGINEERING_REVIEW.md) 开始。
+更新时间：2026-11-09（Asia/Singapore）。研究驱动升级、工程集成和既有 GitHub Pages 发布均已完成；当前为维护阶段。新接手者从根 AGENTS.md、ENGINEERING.md 与 [工程 review](../../ENGINEERING_REVIEW.md) 开始。
 
 ## 当前实现
 
@@ -13,9 +13,9 @@
 
 ## 验证与使用
 
-本轮工程验证及修复见 [ENGINEERING_REVIEW](../ENGINEERING_REVIEW.md)。运行、迁移、重试、清除和 wheel 检查见 [V2_OPERATIONS](../V2_OPERATIONS.md)。内容准入见 [CONTENT](../CONTENT.md)，设备接入见 [XIAOZHI_HANDOFF](../XIAOZHI_HANDOFF.md)。
+本轮工程验证及修复见 [ENGINEERING_REVIEW](../../ENGINEERING_REVIEW.md)。运行、迁移、重试、清除和 wheel 检查见 [V2_OPERATIONS](../../V2_OPERATIONS.md)。内容准入见 [CONTENT](../../CONTENT.md)，设备接入见 [XIAOZHI_HANDOFF](../../XIAOZHI_HANDOFF.md)。
 
-2026-11-04 的真实模型合成回放和动态语音数据保留在 [VALIDATION](../VALIDATION.md)、[QUALITY_REVIEW](QUALITY_REVIEW.md) 与 [VALIDATION_SUMMARY](VALIDATION_SUMMARY.json)。本轮离线工程检查与这些既有测量分别报告。
+2026-11-04 的真实模型合成回放和动态语音数据保留在 [VALIDATION](../../VALIDATION.md)、[QUALITY_REVIEW](QUALITY_REVIEW.md) 与 [VALIDATION_SUMMARY](VALIDATION_SUMMARY.json)。本轮离线工程检查与这些既有测量分别报告。
 
 当前限制：文本首句与常规后台时延尚未稳定达到原参考目标，真实模型仍可能超时；ESP32 扬声器首响、实际停声、麦克风与物理交互需要设备实测。当前可用范围为合成案例或成年成员课程演示。
 

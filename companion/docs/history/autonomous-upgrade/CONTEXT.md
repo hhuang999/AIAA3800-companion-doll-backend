@@ -5,10 +5,10 @@
 ## 阅读顺序
 
 1. [TASK.md](TASK.md)：负责人最新目标、完整自主权限、验收和发布范围。
-2. [研究链 v3 原始副本](research/研究链-v3.md)：项目研究故事、证据链接、策略候选和早期设计。
+2. [研究链 v3 原始副本](../../autonomous-upgrade/research/研究链-v3.md)：项目研究故事、证据链接、策略候选和早期设计。
 3. 本文件：当前工程入口、已有成果、需调整的历史约束。
-4. [根 README](../../../README.md)、[包 README](../../README.md)、[v2 主规格](../ARCHITECTURE_V2.md)、[v2 状态](../V2_IMPLEMENTATION_STATUS.md)、[验证报告](../VALIDATION.md)、[决定](../DECISIONS.md)、[内容说明](../CONTENT.md)、[运行与迁移](../V2_OPERATIONS.md)。
-5. 针对工作读取代码、测试、配置、[小智接入包](../../../xiaozhi_patch/README.md)与 [Pages 资料](../../../docs/README.md)。
+4. [根 README](../../../../README.md)、[包 README](../../../README.md)、[v2 主规格](../../ARCHITECTURE_V2.md)、[v2 状态](../V2_IMPLEMENTATION_STATUS.md)、[验证报告](../../VALIDATION.md)、[决定](../../DECISIONS.md)、[内容说明](../../CONTENT.md)、[运行与迁移](../../V2_OPERATIONS.md)。
+5. 针对工作读取代码、测试、配置、[小智接入包](../../../../xiaozhi_patch/README.md)与 [Pages 资料](../../../../docs/README.md)。
 
 ## 研究附件来源
 

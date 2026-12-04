@@ -1,5 +1,20 @@
 # 后端工程 review 与交接
 
+## 当前架构同步与验证（2026-12-04）
+
+本轮完成后端模块化重构、四角色制衡协作增强与统一双语 NLU 升级，所有离线门禁与闭环评估均同步通过：
+
+- **Core 模块化拆解**：`core/api.py`（`CompanionCore`）收口为门面，内部拆分为 `core/turn_pipeline.py`（`TurnPipeline`）、`core/risk_coordinator.py`（`RiskCoordinator`）、`core/sovereignty.py`（`SovereigntyService`）、`core/trace.py`（`export_session_trace`）与 `core/runtime.py`（`SessionRuntime`）。
+- **Cognition 拆解与原生校验**：`cognition/` 拆分为 `orchestrator.py`、`workflows.py`（`CognitionDeps`、`DeliberationOutcome`、`apply_surgical_patch`）与 `publisher.py`（`validate_plan_actions` / `validate_end_followups` 复用 `content/catalog.py` 资格检查，并保留独立的 `V3`/`V4` 拒绝分类）。移除已废弃的 `core/validator.py` 与 `config/prompts/reasoner.j2`。
+- **四角色认知制衡与原生双语提示词**：`analysis.j2`（**Affect & Subtext Analyst**，输出 `subtext`、`subtext_cues`、`emotion_trajectory`）与 `brief.j2`（**Blind User-Advocate**，输出 `unspoken_need` 与 `anti_annoyance_cues`）在 `deliberation` 期间并行；`planner.j2`（**Adaptive Strategy Planner**）生成 `ConversationalMicroBrief` 与 L1/L2 姿态；`critic.j2`（**Pragmatic & Boundary Critic**）支持 `SurgicalPatch` 局部微调避免整轮重规划。`cognition/agents.py` 通过 `core/nlu.py` 的 `detect_language` 为后台 7 角色与 `talker.j2` 原生渲染 `zh`/`en` 提示词。
+- **自然互动与精简护栏**：统一双语 `core/nlu.py` 支持单步自然口语同意（移除 `clarify_offer`）与双重否定拒绝拦截；`TurnPipeline` 与 `Talker` 对 `action_offer` / `exercise_offer` / `offer_expired` 进行情境化流式表达；`compute_question_budget` 移除跨轮 `?` 锁（静默、`low_energy_companionship`、`max_questions_per_turn=0`、停问信号、`no_topic_probe` 或倦怠休息轮仍严格为 0）；`OutputRail` 精简误杀共情的泛化模式，保留 4 条严重红线 `SEVERE_RAILS`（`rail_medical`、`rail_appearance`、`rail_intimate`、`rail_guarantee`）。
+- **Trace 与离线闭环验证**：`/api/v1/sessions/{session_id}/trace` 新增暴露 `subtext_cues`、`affect_trajectory`、`deliberation.analyst_assessment`、`deliberation.user_advocate` 与 `deliberation.micro_brief`。全量离线门禁 `scripts/check.py`（Ruff + format + 280 passed / 1 skipped（缺少 `opuslib_next`）/ 3 online deselected）与 `scripts/eval_hci_closed_loop.py`（`{"overall_passed": true}`，证据见 [HCI_CLOSED_LOOP_EVAL.md](evidence/HCI_CLOSED_LOOP_EVAL.md)）均已通过。
+- **文档与过程归档**：早期基线与 `autonomous-upgrade` 迭代过程稿已归档至 [history/](history/README.md)（策略卡引用的 `autonomous-upgrade/research/` 保留原位）。既有在线基准继续以各自日期和文件归属为准（2026-11-21 [`course-2.0-bench.json`](evidence/course-2.0-bench.json)、2026-11-09 [`online-regression-20261109.json`](evidence/online-regression-20261109.json) 与 [`grounded-memory-20261109.json`](evidence/grounded-memory-20261109.json)）。
+
+---
+
+## 历史工程 review（2026-11-09）
+
 日期：2026-11-09，Asia/Singapore。基线：`d238742`，已包含先前的练习条件重评与网站提交固定修复。
 
 ## 范围与结论
@@ -41,7 +56,7 @@
 
 本地证据：`artifacts/backend-cleanup/offline-tests.xml`、`wheel-check/report.json`、`handoff-audit.json`；wheel 在该目录的 `wheel/` 下，隔离环境为 `wheel-env/`。统一入口为 `./scripts/run.ps1 test`，隔离 wheel 检查使用 `scripts/check_v2_wheel.py`。
 
-上述为离线工程 review。后续已完成 [2026-11-09 真实模型与语音回归](ONLINE_VALIDATION_20261109.md)：3 项在线测试、120 条风险样本、小智协议与 ASR 探针、10 次动态语音均通过。既有完整在线质量与时延记录见 [VALIDATION](VALIDATION.md)；ESP32 实际播放仍需设备测量。
+上述为 2026-11-09 离线工程 review。后续已完成 [2026-11-09 真实模型与语音回归](history/ONLINE_VALIDATION_20261109.md)：3 项在线测试、120 条风险样本、小智协议与 ASR 探针、10 次动态语音均通过。既有完整在线质量与时延记录见 [VALIDATION](VALIDATION.md)；ESP32 实际播放仍需设备测量。
 
 在线记录的进一步审计发现 End 将孤立时间片段推断成“工作时间”，候选长期记忆被拒绝，但相同推断进入了会话摘要。后续已用来源蕴含核对、记忆分类及用户原话摘要替换关键词门槛，具体设计与验证见 [记忆修复](GROUNDED_MEMORY.md)。原始原话、模型结果和离线对照仍保留在在线报告。
 

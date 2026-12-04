@@ -88,4 +88,4 @@ artifacts/v2/wheel-env-new/Scripts/python.exe -I scripts/check_v2_wheel.py artif
 
 每次验收使用新输出目录，避免把已有数据混入本次统计。`check_v2_wheel.py` 强制从 site-packages 加载，验证配置/七角色提示词/迁移资源、fake 发布与结束、CLI、v1 备份及幂等升级。
 
-正式内容与设备条件见 [CONTENT](CONTENT.md)；本次真实结果和未达项见 [VALIDATION](VALIDATION.md)，逐项证据索引见 [V2_IMPLEMENTATION_STATUS](V2_IMPLEMENTATION_STATUS.md)。
+正式内容与设备条件见 [CONTENT](CONTENT.md)；本次真实结果和未达项见 [VALIDATION](VALIDATION.md)，逐项证据索引见 [V2_IMPLEMENTATION_STATUS](history/V2_IMPLEMENTATION_STATUS.md)。

@@ -2,7 +2,7 @@
 
 ## 研究驱动课程升级（2026-11-04，已完成）
 
-最新授权与完成标准见 `autonomous-upgrade/TASK.md`，实施证据见该目录 `IMPLEMENTATION_STATUS.md`。以下 v1/v2 内容签字与固定卡片数量要求是历史决定，由本次课程范围准入替代；独立风险、许可、取消与来源规则继续适用。
+最新授权与完成标准见 `history/autonomous-upgrade/TASK.md`，实施证据见该目录 `IMPLEMENTATION_STATUS.md`。以下 v1/v2 内容签字与固定卡片数量要求是历史决定，由本次课程范围准入替代；独立风险、许可、取消与来源规则继续适用。
 
 策略目录先做目标、当前意愿、情绪/准备度、上下文排除、拒绝及使用次数过滤，再用可解释的中文关键词作有限排序。Planner 与 Critic 收到同一候选内容摘要，独立 Brief 仍不看候选。检索完整结果保存在 CognitiveJob 和已发布 SupportPlan 的 JSON 中，兼容旧记录缺省字段；不为附加 JSON 字段新增无用途 SQL 迁移。
 

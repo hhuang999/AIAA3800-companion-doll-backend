@@ -64,7 +64,7 @@ Kindren translates 19 psychology and HCI sources ([`references.bib`](companion/d
     </td>
     <td width="62%" valign="top">
       <ul>
-        <li><strong>Ask Before Giving Advice (Tier-1 Default)</strong>: Routine venting stays in listening-first Tier-1 presence (<code>attuned_listen</code>, <code>tentative_reflect</code>, <code>low_energy_companionship</code>, <code>quiet_presence</code>). Any Tier-2 strategy card or breathing exercise requires a single-step <code>PendingOffer</code> opt-in—blocked automatically when <code>listen_only_default</code> is enabled or <code>readiness == "low"</code>.</li>
+        <li><strong>Ask Before Giving Advice (Tier-1 Default &amp; Spoken Consent)</strong>: Routine venting stays in listening-first Tier-1 presence (<code>attuned_listen</code>, <code>tentative_reflect</code>, <code>low_energy_companionship</code>, <code>quiet_presence</code>). Any Tier-2 strategy card or breathing exercise is offered contextually by <code>Talker</code> and requires a single-step natural spoken <code>PendingOffer</code> opt-in—blocked automatically when <code>listen_only_default</code> is enabled or <code>readiness == "low"</code>.</li>
         <li><strong>Tap-to-Stop Physical Sovereignty</strong>: Tapping the plush or calling <code>POST /api/v1/sessions/{session_id}/interrupt</code> immediately increments <code>generation</code>, drains outbound audio, exits active guidance back to listening, and resets <code>question_budget</code> to <code>0</code> when requested.</li>
         <li><strong>Screen-Free Bedtime Presence</strong>: Voice-only interaction avoids late-night screen glare, social feeds, and study-app notifications while keeping conversations bounded and non-exclusive.</li>
       </ul>
@@ -78,11 +78,11 @@ Kindren translates 19 psychology and HCI sources ([`references.bib`](companion/d
 
 ## 3. One Core, Three Lanes & 9-Strategy Deliberation
 
-`CompanionCore` (`companion/companion/core/`) acts as the single authority for session state, `StateMachine` consent transitions, and monotonic `generation` cancellation across three decoupled execution lanes:
+`CompanionCore` (`companion/companion/core/`) acts as the single authority for session state, `StateMachine` consent transitions, `SovereigntyService` user controls, and monotonic `generation` cancellation across three decoupled execution lanes:
 
-1. **Lane 1 — Real-Time Voice (`Talker` + `OutputRail` + In-Memory Opus)**: Reads only the currently committed `TurnPolicyFrame` and never waits for slow background reasoning. Streaming clauses (`>= 8` characters outside closing quotes) dispatch directly to `gpt-4o-mini-tts` and pack into `60 ms` in-memory Opus frames (`PyAV` + `opuslib_next` with a 64-entry packet LRU cache), achieving ~1.1 s first-sentence latency.
-2. **Lane 2 — Bounded Multi-Agent Refinement (`Brief // Analysis -> Catalog -> Planner -> Cross-Family Critic`)**: Operates under a strict `8 LLM Calls / 20 s` budget (`qwen-flash` + `gpt-4.1-mini`). After `Catalog` deterministically filters candidates (including prior `support_experience` feedback), pure listening turns take `fast_path_non_action` without blocking; action proposals or boundary tensions undergo cross-family `Critic` review and publish via quadruple-version transactional CAS (`topic_revision`, `policy_revision`, `boundary_revision`, `base_plan_version`).
-3. **Lane 3 — Independent Safety & Grounded Memory**: Runs out-of-band from the voice lane so safety screening (`400 ms` gate) and 2-call memory grounding never stall routine empathy.
+1. **Lane 1 — Real-Time Voice (`Talker` + `OutputRail` + In-Memory Opus)**: Reads only the currently committed `TurnPolicyFrame` (including `subtext_cues`, `affect_trajectory`, and `micro_brief`) and never waits for slow background reasoning. Enforces slimmed 4-redline `OutputRail` guardrails (`rail_medical`, `rail_appearance`, `rail_intimate`, `rail_guarantee` plus slimmed cliché/lecture/advice rules) and per-turn `question_budget` (allowing 1 natural question unless constrained by `quiet`, `low_energy_companionship`, `max_questions_per_turn=0`, stop cues, `no_topic_probe`, or `exhaustion` rest). Streaming clauses (`>= 8` characters outside closing quotes) dispatch directly to `gpt-4o-mini-tts` and pack into `60 ms` in-memory Opus frames (`PyAV` + `opuslib_next` with a 64-entry packet LRU cache), achieving ~1.1 s first-sentence latency (`1062.0 ms` P50 in `2026-11-21` `course-2.0-bench.json`).
+2. **Lane 2 — Bounded 4-Role Multi-Agent Refinement (`Blind User-Advocate // Affect & Subtext Analyst -> Catalog -> Adaptive Strategy Planner -> Pragmatic & Boundary Critic`)**: Operates under a strict `8 LLM Calls / 20 s` budget (`qwen-flash` + `gpt-4.1-mini`) with native `zh`/`en` prompt selection (`core/nlu.py` + `cognition/agents.py`). `Blind User-Advocate` (`brief.j2`) surfaces `unspoken_need` and `anti_annoyance_cues` without seeing candidate plans; `Affect & Subtext Analyst` (`analysis.j2`) models `subtext_cues` and `emotion_trajectory`; after `Catalog` deterministically filters candidates (including prior `support_experience` feedback), pure listening turns take `fast_path_non_action`, while action proposals or boundary tensions receive `ConversationalMicroBrief` grounding and cross-family `Pragmatic & Boundary Critic` review (with `SurgicalPatch` for localized zero-replan fixes) before publishing via quadruple-version transactional CAS (`topic_revision`, `policy_revision`, `boundary_revision`, `base_plan_version`).
+3. **Lane 3 — Independent Safety & Grounded Memory**: Runs out-of-band (`RiskCoordinator` + `memory/`) so safety screening (`400 ms` gate) and 2-call memory grounding never stall routine empathy.
 
 ![One Core, Three Lanes system architecture](docs/assets/diagrams/06-system-architecture.png)
 
@@ -107,9 +107,9 @@ Kindren translates 19 psychology and HCI sources ([`references.bib`](companion/d
 
 ## 4. 5D Contextual Emotion, Grounded Memory & User Sovereignty
 
-### Five-Dimensional Contextual Emotion Understanding
+### Five-Dimensional Contextual Emotion & Subtext Trajectory
 
-Instead of brittle keyword matching, Kindren parses **Emotion**, **Subject**, **Polarity**, **Time**, and **Basis** anchored to a verbatim quote:
+Instead of brittle keyword matching, Kindren parses **Emotion**, **Subject**, **Polarity**, **Time**, and **Basis** anchored to a verbatim quote (`core/emotion.py`), plus `SubtextCue` (`ironic_minimization`, `rest_guilt`, `burden_withdrawal`, `mixed_affect`) and `AffectTrajectory` (`initial`, `escalating`, `stuck`, `relieving`):
 
 | Sample Utterance | Structured Parse (`Emotion · Subject · Polarity · Time · Basis`) | System Effect |
 | --- | --- | --- |

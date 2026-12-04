@@ -16,7 +16,7 @@ Authorization: Bearer <该设备私有凭据 token>
 - 认证失败返回 `401 Unauthorized`：`{"error": "AUTH_FAILED", "detail": "..."}`。
 - 请求体缺失、非法 JSON 或 Pydantic 校验失败返回 `400 Bad Request`：`{"error": "INVALID_REQUEST", "detail": "..."}`。
 - 服务端仅依据 `device-access.json` 解析出唯一 `user_key`，客户端无法通过 query 或 body 越权访问其他用户资源（资源不存在或跨用户访问统一返回 `404 Not Found`）。
-- 常见状态码语义：`200 OK`（查询/轮次/中断/偏好/记忆操作/结束）、`201 Created`（新建会话）、`400 Bad Request`（参数校验失败）、`401 Unauthorized`（设备凭据无效或缺失）、`404 Not Found`（会话/记忆/风险事件不存在或跨用户越权）、`409 Conflict`（指定 `session_id` 已存在或与历史会话冲突）。
+- 常见状态码语义：`200 OK`（查询/轮次/中断/偏好/记忆操作/结束）、`201 Created`（新建会话）、`400 Bad Request`（参数校验失败）、`401 Unauthorized`（设备凭据无效或缺失）、`404 Not Found`（会话/记忆/风险事件不存在或跨用户越权）、`409 Conflict`（指定 `session_id` 已存在或与历史会话冲突）、`503 Service Unavailable`（`persistence` 或 `closing` 相关 `RuntimeError`，返回 `{"error": "CONFLICT", "detail": "..."}`）。
 
 ## 2. 启动方式
 
@@ -58,8 +58,8 @@ $env:COMPANION_HTTP_CORS_ORIGIN = "http://localhost:5173"  # 可选，CORS 允�
   - 响应 `201`：
     ```json
     {
-      "session": {"session_id": "...", "user_key": "...", "lifecycle": "active", "stage": "opening", "generation": 0},
-      "latest_policy": {"turn_id": 1, "objective": "attuned_listen", "emotions": [], "active_boundaries": [], "allowed_action_ids": []},
+      "session": {"session_id": "...", "user_key": "...", "lifecycle": "active", "stage": "opening", "generation": 0, "affect_trajectory": "initial"},
+      "latest_policy": {"turn_id": 1, "objective": "attuned_listen", "emotions": [], "subtext_cues": [], "affect_trajectory": "initial", "active_boundaries": [], "allowed_action_ids": [], "micro_brief": null},
       "outputs": [{"output_id": "...", "turn_id": 1, "generation": 0, "purpose": "opening", "text": "..."}]
     }
     ```
@@ -70,14 +70,15 @@ $env:COMPANION_HTTP_CORS_ORIGIN = "http://localhost:5173"  # 可选，CORS 允�
     ```
     - `text`：必填非空字符串；`input_id` 可选（默认服务端生成 UUID）；`emotion` 为可选原始声学情绪标签（如 `"SAD"` / `"ANGRY"`）；`events` 为可选事件列表（如 `["Cry"]`）。
   - 行为：校验 `session_id` 在 `core.sessions` 中处于 `active` 且归属当前认证用户（否则返回 `404` `{"error": "SESSION_NOT_FOUND"}`），依次执行 `core.on_input`、`respond` 与 `dispatch`，收集本轮生成的全部 `OutputEvent`。
-  - 状态码：`200 OK` / `400`（`INVALID_REQUEST`） / `401`（`AUTH_FAILED`） / `404`（`SESSION_NOT_FOUND`）。
+    - **情境化策略/练习邀约与单步自然口语同意**：当状态机发出 `action_offer` / `exercise_offer`（或 `offer_expired`）指令时，`TurnPipeline` 通过 `Talker` 结合 `offer_intent` 流式生成贴合当前语境的轻声邀请（失败或触发回退时使用本地化静态邀请模板）。在 `permission` 阶段，统一双语 NLU（`core/nlu.py` `matches_transition("agree", ...)`）支持中英文自然口语同意（如 `"Yeah, tell me what to try"`、`"Okay let's do that"`、`"好啊那具体怎么做"`、`"可以，帮我拆一下"`）单步直达 `Stage.action` 或 `mode="exercise"`（无中间 `clarify_offer` 二次追问），同时拦截双重否定与委婉拒绝（如 `"not that I don't want to, I'm just tired"`、`"倒不是不想试，只是太累了"`）。
+  - 状态码：`200 OK` / `400`（`INVALID_REQUEST`） / `401`（`AUTH_FAILED`） / `404`（`SESSION_NOT_FOUND`） / `409`（`CONFLICT`） / `503`（`CONFLICT`，`persistence`/`closing` 相关 `RuntimeError`）。
   - 响应 `200`：
     ```json
     {
       "turn_id": 2,
       "outputs": [{"output_id": "...", "turn_id": 2, "generation": 0, "purpose": "reply", "text": "..."}],
-      "session": {"session_id": "...", "stage": "explore", "generation": 0},
-      "latest_policy": {"turn_id": 2, "objective": "attuned_listen", "emotions": [...], "active_boundaries": [...]}
+      "session": {"session_id": "...", "stage": "explore", "generation": 0, "affect_trajectory": "initial"},
+      "latest_policy": {"turn_id": 2, "objective": "attuned_listen", "emotions": [...], "subtext_cues": [...], "affect_trajectory": "initial", "active_boundaries": [...], "micro_brief": {...}}
     }
     ```
 - `POST /api/v1/sessions/{session_id}/end`
@@ -87,17 +88,21 @@ $env:COMPANION_HTTP_CORS_ORIGIN = "http://localhost:5173"  # 可选，CORS 允�
     ```
     - `reason` 允许值：`"user_exit"` | `"disconnect"` | `"idle_timeout"`（默认 `"user_exit"`）。
   - 行为：校验 `session_id` 归属于当前认证用户（内存活跃会话或数据库 `sessions` 表，否则返回 `404` `{"error": "SESSION_NOT_FOUND"}`），调用 `core.on_session_end(session_id, reason)` 触发收尾与异步记忆归并。
-  - 状态码：`200 OK` / `400`（`INVALID_REQUEST`） / `401`（`AUTH_FAILED`） / `404`（`SESSION_NOT_FOUND`）。
+  - 状态码：`200 OK` / `400`（`INVALID_REQUEST`） / `401`（`AUTH_FAILED`） / `404`（`SESSION_NOT_FOUND`） / `409`（`CONFLICT`） / `503`（`CONFLICT`，`persistence`/`closing` 相关 `RuntimeError`）。
   - 响应 `200`：`{"ended": true, "session_id": "..."}`。
 - `GET /api/v1/sessions/current`
-  - 返回当前已认证用户的活跃会话与最近一轮 `TurnPolicyFrame`（含 `emotions` 5 维结构化情绪解析、`active_boundaries`、`allowed_action_ids`）；若无活跃会话则返回 `{"session": null, "latest_policy": null}`。
+  - 返回当前已认证用户的活跃会话与最近一轮 `TurnPolicyFrame`（含 `emotions` 5 维结构化情绪解析、`subtext_cues`、`affect_trajectory`、`active_boundaries`、`allowed_action_ids`、`micro_brief`）；若无活跃会话则返回 `{"session": null, "latest_policy": null}`。
 - `GET /api/v1/sessions/{session_id}`
   - 返回指定会话状态、`latest_policy` 及最近 30 条 `turns` 明细（不存在或跨用户返回 `404` `{"error": "SESSION_NOT_FOUND"}`）。
 - `GET /api/v1/sessions/{session_id}/trace`
-  - 返回当前认证用户自有会话的完整逐轮审计 Trace（非当前用户或不存在时返回 `404` `{"error": "SESSION_NOT_FOUND"}`）：
-    - `session`：会话状态快照（已结束会话包含 `ended_at`、`end_reason`、`final_turn_id`、`summary`）
+  - 返回当前认证用户自有会话的完整逐轮审计 Trace（由 `core/trace.py` `export_session_trace` 组装；非当前用户或不存在时返回 `404` `{"error": "SESSION_NOT_FOUND"}`）：
+    - `session`：会话状态快照（含 `affect_trajectory`；已结束会话包含 `ended_at`、`end_reason`、`final_turn_id`、`summary`）
     - `preferences`：该用户当前的持久化陪伴偏好（`listen_only_default`、`max_questions_per_turn`）
-    - `turns`：按 `turn_id` 升序排列的逐轮记录，每条包含 `turn_id`、`role`、`input_kind`、`text`、`stage`、`mode`、`card`、`risk_level`、`emotions`、`active_boundaries`、`policy_frame`、`deliberation`（`jobs`、`plans`、`strategy_selection`、`critic_reviews`）、`outputs` 与 `events`。
+    - `turns`：按 `turn_id` 升序排列的逐轮记录，每条包含：
+      - 基础与状态：`turn_id`、`role`、`input_kind`、`text`、`signals`、`stage`、`mode`、`card`、`risk_level`、`created_at`
+      - 情绪与边界：`emotions`（5 维 `EmotionRecord`）、`subtext_cues`（`ironic_minimization` / `rest_guilt` / `burden_withdrawal` / `mixed_affect`）、`affect_trajectory`（`initial` / `escalating` / `stuck` / `relieving`）、`active_boundaries`、`policy_frame`（含 `subtext_cues`、`affect_trajectory`、`micro_brief`）
+      - 多 Agent 协同明细 `deliberation`：`jobs`、`plans`、`strategy_selection`、`critic_reviews`、`analyst_assessment`（`analysis` 角色最新已完成结果）、`user_advocate`（`brief` 角色最新已完成结果，含 `unspoken_need`、`anti_annoyance_cues`、`concerns`）、`micro_brief`（来自当轮已发布计划或 `policy_frame` 的 `ConversationalMicroBrief`）
+      - 执行与事件：`outputs` 与 `events`。
 
 ### 3.3 Tap-to-Stop 物理/UI 中断与退出引导
 - `POST /api/v1/sessions/{session_id}/interrupt`
@@ -140,7 +145,7 @@ $env:COMPANION_HTTP_CORS_ORIGIN = "http://localhost:5173"  # 可选，CORS 允�
     {"listen_only_default": true, "max_questions_per_turn": 0}
     ```
     - `listen_only_default`：`bool`（不得为 `null`）；为 `true` 时阻止未请求的主动策略/练习邀约（`Q2`），仍响应用户显式求助（`ask` / `exercise_ask`）。
-    - `max_questions_per_turn`：`null | 0 | 1`；为 `0` 时强制 `question_budget = 0` 并由 `OutputRail` 拦截带问号输出。传 `null` 可恢复默认。
+    - `max_questions_per_turn`：`null | 0 | 1`；默认 `null` 时由 `compute_question_budget` 允许每轮最多 1 个自然提问（已移除跨轮问号锁），并在 `quiet`、`low_energy_companionship`、`no_topic_probe`、显式停问信号或倦怠休息轮自动压为 `0`；设为 `0` 时强制每轮 `question_budget = 0` 并由 `OutputRail` 拦截带问号输出。传 `null` 可恢复默认。
   - 变更时立即失效当前活跃规划、递增 `policy_revision` 并取消在途认知任务；响应 `200`：`{"user_key": "...", "preferences": {...}}`。
 
 ### 3.6 风险事件与外部告警状态
