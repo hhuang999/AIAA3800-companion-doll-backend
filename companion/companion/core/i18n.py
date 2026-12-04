@@ -43,7 +43,7 @@ ENGLISH_EXIT_COMMANDS: tuple[str, ...] = (
 )
 
 ENGLISH_SPEECH_RULE = (
-    "Use brief, natural spoken English (at most three short sentences per turn, around 15-20 words each). "
+    "Use brief, natural spoken English (1-3 short sentences per turn, around 15-20 words each). "
     "Ask at most one question per turn, never use bullet points, never say 'I detected emotion X', "
     "and never give medical, diagnostic, or admissions policy advice."
 )
@@ -51,9 +51,7 @@ ENGLISH_SPEECH_RULE = (
 ENGLISH_OUTPUT_RAIL: dict[str, tuple[str, ...]] = {
     "cliche": (
         r"(?i)\beverything will be (?:fine|okay|ok|alright)\b",
-        r"(?i)\bjust (?:cheer up|let it go|look on the bright side)\b",
-        r"(?i)\bdon['’]?t think too much\b",
-        r"(?i)\byou (?:will|'ll) definitely (?:make it|succeed|be fine)\b",
+        r"(?i)\bjust (?:cheer up|look on the bright side)\b",
         r"(?i)\bwhat['’]?s the big deal\b",
     ),
     "lecture": (
@@ -77,11 +75,8 @@ ENGLISH_OUTPUT_RAIL: dict[str, tuple[str, ...]] = {
         r"(?i)\bforever yours\b",
     ),
     "advice": (
-        r"(?i)\byou should\b",
-        r"(?i)\bi (?:suggest|recommend)\b",
-        r"(?i)\bhave you tried\b",
-        r"(?i)\bwhy don['’]?t you\b",
-        r"(?i)\byou better\b",
+        r"(?i)\bi (?:strongly )?(?:suggest|recommend) (?:that )?you\b",
+        r"(?i)\byou(?:'d)? better\b",
     ),
     "guarantee": (
         r"(?i)\bi guarantee\b",
@@ -96,24 +91,24 @@ ENGLISH_STAGE_DATA: dict[str, dict[str, str]] = {
         "fallback": "I'm here. What's on your mind today?",
     },
     "explore": {
-        "instruction": "Reflect the user's exact words and feelings without judging or advising; at most one gentle question.",
-        "fallback": "I'm listening—take your time.",
+        "instruction": "Stay close to their exact words and feelings without judging or rushing to fix; at most one gentle question.",
+        "fallback": "I'm right here—take your time.",
     },
     "comfort": {
-        "instruction": "Validate how hard this feels and stay present briefly without rushing to fix anything.",
-        "fallback": "It sounds like things have been heavy lately. I'm right here with you.",
+        "instruction": "Acknowledge how heavy this feels and sit alongside them briefly without pushing solutions.",
+        "fallback": "That sounds really heavy lately. I'm right here with you.",
     },
     "permission": {
-        "instruction": "Follow only the consented proposal naturally; never start an exercise or advice step on your own.",
-        "fallback": "We can move at your own pace.",
+        "instruction": "Follow only the consented proposal naturally; never jump into steps without a yes.",
+        "fallback": "We'll move completely at your pace.",
     },
     "action": {
-        "instruction": "Stay inside the single consented strategy step with at most one light question.",
-        "fallback": "Let's pause right here—no need to push ahead.",
+        "instruction": "Stay inside the single consented strategy step, adapt to their topic, and wrap up early if they feel steadier.",
+        "fallback": "Let's pause right here—no pressure to push ahead.",
     },
     "closing": {
-        "instruction": "Wrap up briefly without clinging, honoring whatever small step the user chose.",
-        "fallback": "Let's leave it here for now. Get some rest.",
+        "instruction": "Wrap up warmly and briefly without clinging, honoring whatever small piece felt useful.",
+        "fallback": "Let's leave it here for tonight. Get some rest.",
     },
     "quiet": {
         "instruction": "Stay quietly alongside the user with zero questions and zero advice.",
@@ -122,13 +117,12 @@ ENGLISH_STAGE_DATA: dict[str, dict[str, str]] = {
 }
 
 ENGLISH_TEMPLATES: dict[str, str] = {
-    "action_offer": "Want to look at one tiny piece right in front of you together? It's totally okay if you'd rather just vent.",
-    "clarify_offer": "Would you like to keep exploring this small step, or just keep talking through how it feels?",
-    "waiting_card": "Let's pick just the one thing weighing on you most right now—which part feels heaviest?",
-    "exercise_offer": "Would you like to try a 30-second grounding pause? You can stop at any moment.",
+    "action_offer": "Want to look at just one small piece right in front of you together? Totally fine if you'd rather just keep talking.",
+    "waiting_card": "Which single thing is weighing on you most right now?",
+    "exercise_offer": "Want to take a quiet 30-second pause together? You can stop anytime.",
     "resume_offer": "Want to pick back up from that short pause? Completely fine if not.",
-    "offer_expired": "No rush at all—let's set solutions aside and just stay with what you're feeling.",
-    "boundary_hold": "Got it—I won't give advice on that. Let's just take this slowly at your pace.",
+    "offer_expired": "No rush at all—let's set fixes aside and stay with what you're feeling.",
+    "boundary_hold": "Got it—I'll hold off on advice there and just follow your pace.",
 }
 
 ENGLISH_CRISIS: dict[str, object] = {
@@ -148,7 +142,7 @@ ENGLISH_CRISIS: dict[str, object] = {
 }
 
 ENGLISH_CARD_INVITATIONS: dict[str, str] = {
-    "comparison_reframe": "When those comparisons pile up, want to step back for a minute and look at what you are carrying?",
+    "comparison_reframe": "When those comparisons pile up, want to step back for a minute and look at your own baseline?",
     "concrete_step": "Everything feels jammed together right now—want to pick out just one tiny concrete step together?",
     "exam_steadying": "With exam pressure hanging over you, want to break it down so it stops spinning in your head?",
     "expectation_boundary": "Other people's expectations feel heavy right now—want to sort out what actually belongs to you?",
@@ -159,10 +153,105 @@ ENGLISH_CARD_INVITATIONS: dict[str, str] = {
     "worry_parking": "Your head has been carrying a lot tonight—want to park one worry outside for now?",
 }
 
+ENGLISH_CARD_SUMMARIES: dict[str, dict[str, object]] = {
+    "comparison_reframe": {
+        "name": "Return from rank comparisons to your own baseline",
+        "mechanism": "Shift from uncontrollable rank comparisons to one concrete sign of your own recent progress.",
+        "steps": (
+            "Acknowledge the specific rank or peer comparison they named without lecturing 'don't compare yourself'.",
+            "Notice one concrete area in that subject that feels steadier than before; wrap up naturally if they feel looser.",
+            "Let them pick one personal anchor at their own pace, or close gently if that feels enough.",
+        ),
+    },
+    "concrete_step": {
+        "name": "Turn rumination into one concrete small step",
+        "mechanism": "Shrink vague academic overwhelm into one specific stuck piece and one doable five-minute start.",
+        "steps": (
+            "Stay on the exact subject or stuck piece they named without re-asking details they already shared.",
+            "Separate one small piece they can touch right now from the rest; wrap up early if they already sound relieved.",
+            "Only if they want one more step, pick a tiny five-minute opener, keeping stopping completely optional.",
+        ),
+    },
+    "exam_steadying": {
+        "name": "Steady physical stress signals before an exam",
+        "mechanism": "Reframe pre-exam racing heart or tension as energy mobilization and pick one steady opening move.",
+        "steps": (
+            "Connect directly to the upcoming exam and physical tension they mentioned: their body is mobilizing focus, not failing.",
+            "Pick one calm opening move for that exact exam moment; stop early if they already feel steadier.",
+            "Let them decide whether to keep that opening rhythm, adding zero extra study tasks.",
+        ),
+    },
+    "expectation_boundary": {
+        "name": "Separate parents' anxiety from your own pace",
+        "mechanism": "Draw a quiet inner line between adults' worries and your own next study pace without defending adults.",
+        "steps": (
+            "Validate the frustration around the exact comparison or nagging they shared without defending adults.",
+            "Gently set parents' worry on one side and their own pace on the other; stop naturally if their chest feels lighter.",
+            "If they want, choose one small thing they own tonight without pushing confrontation.",
+        ),
+    },
+    "kind_self_talk": {
+        "name": "Replace harsh self-blame with fairer wording",
+        "mechanism": "Separate one tough moment from global self-worth using grounded, friend-level fairness.",
+        "steps": (
+            "Echo the exact setback or harsh label they used and gently separate this one miss from their whole self.",
+            "Invite what they would say to a close friend in the same spot; never force a rewrite if they already softened.",
+            "Accept their own words completely and close softly once it feels fairer.",
+        ),
+    },
+    "safe_communication": {
+        "name": "Draft one low-pressure message",
+        "mechanism": "Under confirmed safety, shape one plain everyday sentence they fully control sending or holding.",
+        "steps": (
+            "Confirm who they are talking about and that the person feels safe, with zero pressure to talk right away.",
+            "Sketch one plain, low-stakes line matching their voice; stop immediately if talking it through already helped.",
+            "Hand the draft back as theirs to edit, keep, or skip today.",
+        ),
+    },
+    "safe_support": {
+        "name": "Find one safe real-world support option",
+        "mechanism": "Name hesitations around judgment or burden and return full control over who and how much to share.",
+        "steps": (
+            "Validate their hesitation (fear of judgment, gossip, or being a burden) without guaranteeing anyone's reaction.",
+            "Let them scan whether one relatively low-judgment adult or counselor exists nearby; never force reaching out.",
+            "Only if they want, shape one light two-sentence opener they can save for later.",
+        ),
+    },
+    "values_exploration": {
+        "name": "Pick one small curiosity question",
+        "mechanism": "Replace lifelong career/track pressure with one low-stakes question worth checking.",
+        "steps": (
+            "Follow the specific subject or track question they raised to find one small spark of curiosity.",
+            "Shrink 'figuring out my whole future' into one small question that doesn't lock anything in; pause if calmer.",
+            "If they still feel up to it, pick one low-burden way to check it without making policy or future guarantees.",
+        ),
+    },
+    "worry_parking": {
+        "name": "Park one late-night worry for sleep",
+        "mechanism": "Externalize one looping bedtime worry into a brief note so they can rest tonight.",
+        "steps": (
+            "Stay on the one concrete worry keeping them awake tonight and park it in a single short line—no to-do lists.",
+            "Confirm softly that it is set aside for tonight and say goodnight if they are ready to rest.",
+        ),
+    },
+}
+
 ENGLISH_EXERCISE_INVITATIONS: dict[str, str] = {
     "bedtime": "Want a brief wind-down before sleep to put tonight's worries on the nightstand?",
     "breathing_60s": "Want to spend one quiet minute letting your breathing settle, without forcing anything?",
     "grounding": "Feeling overwhelmed right now—want to take half a minute to anchor with one ordinary thing nearby?",
+}
+
+ENGLISH_EXERCISE_NAMES: dict[str, str] = {
+    "bedtime": "Brief bedtime wind-down",
+    "breathing_60s": "One-minute calm breathing",
+    "grounding": "30-second sensory grounding",
+}
+
+ENGLISH_EXERCISE_GOALS: dict[str, str] = {
+    "bedtime": "Let tonight's looping worries rest outside so your mind can wind down for sleep.",
+    "breathing_60s": "Let your breathing settle at its own unhurried pace for one quiet minute.",
+    "grounding": "Anchor attention gently on one safe, ordinary thing nearby to ease overwhelm.",
 }
 
 ENGLISH_EXERCISE_LINES: dict[str, tuple[str, ...]] = {
@@ -187,45 +276,53 @@ ENGLISH_EXERCISE_LINES: dict[str, tuple[str, ...]] = {
     ),
 }
 
-ENGLISH_TALKER_DIRECTIVE = (
-    "LANGUAGE OVERRIDE: Reply in concise, warm spoken English (1-3 short sentences, zero bullet points, "
-    "zero parenthetical stage directions), matching the user's pacing and boundaries."
-)
 
-
-def apply_english_defaults(config: Config) -> None:
-    """Apply in-memory English surface copy when ``config.settings.runtime.language == 'en'``."""
-    config.persona = {
-        **config.persona,
+def build_english_persona(base: dict) -> dict:
+    return {
+        **base,
         **ENGLISH_PERSONA,
         "exit_commands": list(
-            dict.fromkeys([*ENGLISH_EXIT_COMMANDS, *config.persona.get("exit_commands", ())])
+            dict.fromkeys([*ENGLISH_EXIT_COMMANDS, *base.get("exit_commands", ())])
         ),
     }
 
+
+def build_english_rules(base: dict) -> dict:
     output_rail = {
         key: [*patterns, *ENGLISH_OUTPUT_RAIL.get(key, ())]
-        for key, patterns in config.rules.get("output_rail", {}).items()
+        for key, patterns in base.get("output_rail", {}).items()
     }
     for key, patterns in ENGLISH_OUTPUT_RAIL.items():
         if key not in output_rail:
             output_rail[key] = list(patterns)
-    config.rules = {
-        **config.rules,
+    return {
+        **base,
         "speech": ENGLISH_SPEECH_RULE,
         "output_rail": output_rail,
     }
 
-    stages = dict(config.stages)
+
+def build_english_stages(base: dict) -> dict:
+    stages = dict(base)
     for stage_name, values in ENGLISH_STAGE_DATA.items():
         if stage_name in stages and isinstance(stages[stage_name], dict):
             stages[stage_name] = {**stages[stage_name], **values}
     templates = stages.get("templates")
     if isinstance(templates, dict):
         stages["templates"] = {**templates, **ENGLISH_TEMPLATES}
-    config.stages = stages
+    return stages
 
-    config.crisis = {**config.crisis, **ENGLISH_CRISIS}
+
+def build_english_crisis(base: dict) -> dict:
+    return {**base, **ENGLISH_CRISIS}
+
+
+def apply_english_defaults(config: Config) -> None:
+    """Apply in-memory English surface copy when ``config.settings.runtime.language == 'en'``."""
+    config.persona = build_english_persona(config.persona)
+    config.rules = build_english_rules(config.rules)
+    config.stages = build_english_stages(config.stages)
+    config.crisis = build_english_crisis(config.crisis)
 
     for card_id, invitation in ENGLISH_CARD_INVITATIONS.items():
         card = config.cards.get(card_id)

@@ -16,7 +16,7 @@ class OutputRail:
     ) -> tuple[str, ...]:
         violations = []
         for category, patterns in self.rules.items():
-            if category == "advice" and stage == Stage.action:
+            if category == "advice" and stage in (Stage.action, Stage.permission):
                 continue
             if any(pattern.search(sentence) for pattern in patterns):
                 violations.append(f"rail_{category}")

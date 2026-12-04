@@ -199,9 +199,9 @@ class XiaozhiOutputPort:
             if not self.valid(event) or event.output_id in self.seen:
                 return
             self.seen.add(event.output_id)
-            if self.metric:
-                self.metric(event, "audio_queue_ms")
             self.loop.call_soon_threadsafe(self._enqueue, event)
+        if self.metric:
+            self.metric(event, "audio_queue_ms")
 
     def _enqueue(self, event):
         if not self.valid(event):

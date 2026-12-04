@@ -7,7 +7,7 @@ from pathlib import Path
 import yaml
 
 from companion.core.api import CompanionCore
-from companion.core.models import Followup, MemoryUpdate, SessionState, TurnSignals
+from companion.core.models import Followup, SessionState, TurnSignals
 from companion.llm.fake import FakeLLM
 
 from .output import RecordingOutputPort
@@ -32,17 +32,15 @@ def replay(core: CompanionCore, path: Path, user_key: str = "scenario") -> dict:
         core.store.create_session(old)
         source = core.store.add_input(old, "fixture", fixture["followup"], "user", TurnSignals())
         with core.store.transaction() as db:
-            core.store._write_memory(
+            core.store.write_followups(
                 db,
                 user_key,
-                MemoryUpdate(
-                    followups=(
-                        Followup(
-                            content=fixture["followup"],
-                            due_date=core.today(),
-                            source_turn_ids=(source,),
-                        ),
-                    )
+                (
+                    Followup(
+                        content=fixture["followup"],
+                        due_date=core.today(),
+                        source_turn_ids=(source,),
+                    ),
                 ),
             )
         core.store.mark_onboarding(user_key)

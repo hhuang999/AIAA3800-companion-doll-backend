@@ -1,5 +1,6 @@
 """Configuration is validated once at startup, including referenced content."""
 
+import copy
 import re
 from pathlib import Path
 from typing import Literal
@@ -96,7 +97,7 @@ class CognitionSettings(SettingsModel):
     )
     deliberation: JobBudgetSettings = Field(
         default_factory=lambda: JobBudgetSettings(
-            max_calls=8, output_tokens=6000, total_tokens=32000
+            max_calls=8, output_tokens=6000, total_tokens=48000
         )
     )
     memory: JobBudgetSettings = Field(
@@ -241,6 +242,20 @@ class Config:
         for key in ("opening", "responses", "resources", "closing", "version"):
             if not self.crisis.get(key):
                 raise ValueError(f"Missing crisis field: {key}")
+        self.zh_persona = copy.deepcopy(self.persona)
+        self.zh_rules = copy.deepcopy(self.rules)
+        self.zh_stages = copy.deepcopy(self.stages)
+        self.zh_crisis = copy.deepcopy(self.crisis)
+        self.zh_card_invitations = {
+            card_id: card.protocol.invitation
+            for card_id, card in self.cards.items()
+            if card.protocol and card.protocol.invitation
+        }
+        self.zh_exercise_invitations = {
+            ex_id: ex.protocol.invitation
+            for ex_id, ex in self.exercises.items()
+            if ex.protocol and ex.protocol.invitation
+        }
         if self.settings.runtime.language == "en":
             from .i18n import apply_english_defaults
 
@@ -251,8 +266,68 @@ class Config:
         for stage in Stage:
             if rail.check(self.stages[stage.value]["fallback"], stage):
                 raise ValueError(f"Fallback violates output rules: {stage.value}")
+            if rail.check(self.zh_stages[stage.value]["fallback"], stage):
+                raise ValueError(f"ZH fallback violates output rules: {stage.value}")
         if self.settings.runtime.mode == "demo":
             self.validate_demo()
+
+    def _localized_dict(self, lang: str, current: dict, zh_copy: dict, en_builder) -> dict:
+        if lang == "zh":
+            return current if self.settings.runtime.language == "zh" else zh_copy
+        if self.settings.runtime.language == "en":
+            return current
+        return en_builder(zh_copy)
+
+    def _localized_invitation(
+        self, lang: str, item_id: str, items: dict, zh_map: dict[str, str], en_map: dict[str, str]
+    ) -> str | None:
+        if lang == "zh":
+            if self.settings.runtime.language == "zh":
+                item = items.get(item_id)
+                return item.protocol.invitation if item and item.protocol else None
+            return zh_map.get(item_id)
+        if item_id in en_map:
+            return en_map[item_id]
+        item = items.get(item_id)
+        return item.protocol.invitation if item and item.protocol else None
+
+    def localized_persona(self, lang: str) -> dict:
+        from .i18n import build_english_persona
+
+        return self._localized_dict(lang, self.persona, self.zh_persona, build_english_persona)
+
+    def localized_rules(self, lang: str) -> dict:
+        from .i18n import build_english_rules
+
+        return self._localized_dict(lang, self.rules, self.zh_rules, build_english_rules)
+
+    def localized_stages(self, lang: str) -> dict:
+        from .i18n import build_english_stages
+
+        return self._localized_dict(lang, self.stages, self.zh_stages, build_english_stages)
+
+    def localized_crisis(self, lang: str) -> dict:
+        from .i18n import build_english_crisis
+
+        return self._localized_dict(lang, self.crisis, self.zh_crisis, build_english_crisis)
+
+    def localized_card_invitation(self, card_id: str, lang: str) -> str | None:
+        from .i18n import ENGLISH_CARD_INVITATIONS
+
+        return self._localized_invitation(
+            lang, card_id, self.cards, self.zh_card_invitations, ENGLISH_CARD_INVITATIONS
+        )
+
+    def localized_exercise_invitation(self, exercise_id: str, lang: str) -> str | None:
+        from .i18n import ENGLISH_EXERCISE_INVITATIONS
+
+        return self._localized_invitation(
+            lang,
+            exercise_id,
+            self.exercises,
+            self.zh_exercise_invitations,
+            ENGLISH_EXERCISE_INVITATIONS,
+        )
 
     def read(self, name: str) -> dict:
         value = yaml.safe_load((self.directory / name).read_text(encoding="utf-8"))

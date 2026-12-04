@@ -26,6 +26,13 @@ EmotionSubject = Literal["self", "other"]
 EmotionPolarity = Literal["affirmed", "denied"]
 EmotionTime = Literal["current", "past"]
 EmotionBasis = Literal["self_report", "vocal_signal", "inferred"]
+SubtextCue = Literal[
+    "ironic_minimization",
+    "rest_guilt",
+    "burden_withdrawal",
+    "mixed_affect",
+]
+AffectTrajectory = Literal["initial", "escalating", "stuck", "relieving"]
 
 
 class EmotionRecord(Contract):
@@ -253,3 +260,149 @@ def emotion_prompt_projection(
         }
         for r in records
     ]
+
+
+_NEGATIVE_EMOTIONS: frozenset[EmotionLabel] = frozenset(
+    {"worry", "sadness", "anger", "fear", "exhaustion", "loneliness"}
+)
+_IRONIC_DIRECT_RE = re.compile(
+    r"(?:反正(?:都|也)?(?:那样|习惯|没用|无所谓)|习惯(?:了|考砸|失败)|早(?:就)?麻了|随便吧|无所谓了|都这样了|"
+    r"\b(?:used\s+to\s+failing|doesn['’]?t\s+(?:even\s+)?matter(?:\s+anymore)?|"
+    r"(?:i['’]?m|it['’]?s)\s+(?:fine|ok|okay)\s*,\s*whatever|\bwhatever\b(?![^.,!?]{0,12}\byou\b)|"
+    r"numb\s+to\s+it|nothing\s+matters(?:\s+anymore)?)\b)",
+    re.IGNORECASE,
+)
+_SURFACE_FINE_RE = re.compile(
+    r"(?:没事|还好|还行|我很好|挺好的?|"
+    r"\b(?:i['’]?m\s+(?:fine|ok|okay|alright)|it['’]?s\s+(?:fine|ok|okay)|all\s+good)\b)",
+    re.IGNORECASE,
+)
+_FAILURE_SELF_DEP_RE = re.compile(
+    r"(?:考砸|不及格|失败|没用|好笨|太蠢|废物|丢人|拖后腿|比不上|不如别人|真差劲|"
+    r"\b(?:fail(?:ed|ing)?|useless|stupid|worthless|pathetic|loser|screwed\s+up|messed\s+up|let\s+(?:them|everyone)\s+down)\b)",
+    re.IGNORECASE,
+)
+_REST_GUILT_RE = re.compile(
+    r"(?:(?:歇|休息|躺|躺下|停下|睡|玩|放松|喘口气).{0,14}(?:犯罪|心虚|内疚|愧疚|罪恶感|偷懒|不配|愧对)|"
+    r"不(?:刷题|学习|学|写作业|背书|卷).{0,10}(?:心虚|内疚|愧疚|罪恶感|像犯罪|慌|焦虑)|"
+    r"\b(?:resting|rest|taking\s+a\s+break|slowing\s+down|relaxing|doing\s+nothing)\b.{0,24}"
+    r"\b(?:crime|guilty|guilt|shame|lazy|wrong|undeserved)\b|"
+    r"\bguilty\s+(?:for|about)\s+(?:resting|taking\s+a\s+break|relaxing|stopping|sleeping)\b|"
+    r"\bcan['’]?t\s+(?:even\s+)?rest\s+without\s+guilt\b)",
+    re.IGNORECASE,
+)
+_BURDEN_WITHDRAWAL_RE = re.compile(
+    r"(?:(?:不想|别|不要|怕|免得).{0,6}(?:添麻烦|麻烦你|烦你|拖累|耽误你|给你添堵)|"
+    r"(?:说了|讲了)(?:也|都)?没用|(?:不配|不值得)被(?:关心|听)|别管我了|我自己扛着?吧|"
+    r"\b(?:don['’]?t\s+want\s+to\s+be\s+a\s+burden|be\s+a\s+burden|burdening\s+(?:you|anyone|people)|"
+    r"sorry\s+(?:for|to)\s+(?:bother|bothering|trouble|troubling)\s+you|wasting\s+your\s+time|"
+    r"no\s+point\s+(?:talking|saying\s+anything)|shouldn['’]?t\s+bother\s+you)\b)",
+    re.IGNORECASE,
+)
+_GUILT_CUE_RE = re.compile(
+    r"(?:对不起|愧疚|内疚|自责|亏欠|\b(?:guilty|guilt|ashamed|feel\s+bad\s+for)\b)",
+    re.IGNORECASE,
+)
+_ANGER_PATTERN = next(pattern for label, pattern in _EMOTION_PATTERNS if label == "anger")
+
+
+def _has_self_anger(text: str, records: tuple[EmotionRecord, ...]) -> bool:
+    for record in records:
+        if record.emotion != "anger" or record.polarity != "affirmed" or record.time != "current":
+            continue
+        if record.subject == "self":
+            return True
+        match = _ANGER_PATTERN.search(record.quote)
+        if match and not _OTHER_SUBJ_RE.search(record.quote[: match.start()]):
+            return True
+    return False
+
+
+def parse_subtext_cues(
+    text: str,
+    records: tuple[EmotionRecord, ...],
+    signals: TurnSignals | None = None,
+) -> tuple[SubtextCue, ...]:
+    """Detect implicit affective subtext cues from bilingual text, parsed records, and vocal signals."""
+    body = text or ""
+    cues: list[SubtextCue] = []
+    active = active_self_emotions(records)
+    active_emotions = {r.emotion for r in active if r.emotion != "neutral"}
+    vocal_distress = signals is not None and (signals.emotion == "SAD" or "Cry" in signals.events)
+    has_neg_self = bool(active_emotions & _NEGATIVE_EMOTIONS)
+
+    if _IRONIC_DIRECT_RE.search(body) or (
+        _SURFACE_FINE_RE.search(body)
+        and (_FAILURE_SELF_DEP_RE.search(body) or vocal_distress or has_neg_self)
+    ):
+        cues.append("ironic_minimization")
+
+    if _REST_GUILT_RE.search(body):
+        cues.append("rest_guilt")
+
+    if _BURDEN_WITHDRAWAL_RE.search(body):
+        cues.append("burden_withdrawal")
+
+    if len(active_emotions) >= 2 or (
+        _has_self_anger(body, records) and (_GUILT_CUE_RE.search(body) or "rest_guilt" in cues)
+    ):
+        cues.append("mixed_affect")
+
+    return tuple(cues)
+
+
+def compute_affect_trajectory(
+    prior_emotions: list[tuple[EmotionRecord, ...]],
+    current_records: tuple[EmotionRecord, ...],
+    subtext_cues: tuple[SubtextCue, ...],
+    signals: TurnSignals | None = None,
+) -> AffectTrajectory:
+    """Classify turn-over-turn emotional progression as initial, escalating, stuck, or relieving."""
+    if not prior_emotions:
+        return "initial"
+
+    curr_active = active_self_emotions(current_records)
+    curr_neg = {r.emotion for r in curr_active if r.emotion in _NEGATIVE_EMOTIONS}
+    curr_relief = any(r.emotion == "relief" for r in curr_active)
+    curr_denied_neg = {
+        r.emotion
+        for r in denied_emotions(current_records)
+        if r.subject == "self" and r.time == "current" and r.emotion in _NEGATIVE_EMOTIONS
+    }
+
+    prior_neg_sets = [
+        {r.emotion for r in active_self_emotions(turn) if r.emotion in _NEGATIVE_EMOTIONS}
+        for turn in prior_emotions
+    ]
+    last_neg = prior_neg_sets[-1]
+    any_prior_neg = any(prior_neg_sets)
+    crying = signals is not None and "Cry" in signals.events
+    severe_subtext = bool(subtext_cues)
+
+    if (
+        curr_relief
+        and not crying
+        and not severe_subtext
+        and (not curr_neg or len(curr_neg) < len(last_neg))
+    ):
+        return "relieving"
+    if any_prior_neg and not curr_neg and curr_denied_neg and not crying and not severe_subtext:
+        return "relieving"
+
+    if crying and (curr_neg or severe_subtext or not curr_relief):
+        return "escalating"
+    if any_prior_neg and not curr_neg and severe_subtext:
+        return "escalating"
+    if curr_neg:
+        if last_neg and len(curr_neg) > len(last_neg):
+            return "escalating"
+        if not last_neg and (len(curr_neg) >= 2 or severe_subtext):
+            return "escalating"
+        if last_neg and (
+            "burden_withdrawal" in subtext_cues or "ironic_minimization" in subtext_cues
+        ):
+            return "escalating"
+        if any_prior_neg:
+            return "stuck"
+
+    return "initial"

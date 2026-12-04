@@ -3,18 +3,17 @@
 import json
 import sqlite3
 import threading
-from collections.abc import Iterator
+import uuid
+from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
 from companion.core.models import (
     CoreMemory,
-    MemoryUpdate,
+    Followup,
     OutputEvent,
-    ReasonerTask,
     RiskResult,
     SessionState,
-    Snapshot,
     TurnSignals,
     utcnow,
 )
@@ -62,8 +61,6 @@ class Store(CognitionStore):
             connection = self.connection()
             if connection.in_transaction:
                 # Core can group input, controls, memory and state into one atomic unit.
-                import uuid
-
                 name = "nested_" + uuid.uuid4().hex
                 connection.execute(f"SAVEPOINT {name}")
                 try:
@@ -317,122 +314,11 @@ class Store(CognitionStore):
                 "SELECT id FROM risk_events WHERE session_id=? AND turn_id=?", (session_id, turn_id)
             ).fetchone()[0]
 
-    def record_run(
-        self,
-        task: ReasonerTask,
-        status: str,
-        duration_ms: float,
-        result: dict | None = None,
-        rejected: list | None = None,
-        version: int | None = None,
-        error: str | None = None,
+    def write_followups(
+        self, db: sqlite3.Connection, user_key: str, followups: Iterable[Followup]
     ) -> None:
-        with self.transaction() as db:
-            self._run(db, task, status, duration_ms, result, rejected, version, error)
-
-    def _run(
-        self,
-        db: sqlite3.Connection,
-        task: ReasonerTask,
-        status: str,
-        duration_ms: float,
-        result: dict | None,
-        rejected: list | None,
-        version: int | None,
-        error: str | None,
-    ) -> None:
-        db.execute(
-            "INSERT INTO reasoner_runs(session_id,user_key,kind,triggers,source_turn_id,base_snapshot_version,started_at,duration_ms,status,result,rejected,published_version,error) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
-            (
-                task.session_id,
-                task.user_key,
-                task.kind,
-                dump(task.trigger_reasons),
-                task.source_turn_id,
-                task.base_snapshot_version,
-                utcnow().isoformat(),
-                duration_ms,
-                status,
-                dump(result) if result else None,
-                dump(rejected or []),
-                version,
-                error,
-            ),
-        )
-
-    def publish(
-        self,
-        task: ReasonerTask,
-        snapshot: Snapshot | None,
-        memory: MemoryUpdate,
-        summary: str | None,
-        result: dict,
-        rejected: list,
-        duration_ms: float,
-    ) -> None:
-        with self.transaction() as db:
-            self._write_memory(db, task.user_key, memory)
-            if snapshot:
-                db.execute(
-                    "INSERT INTO snapshots VALUES (?,?,?,?,?,?,?)",
-                    (
-                        snapshot.session_id,
-                        snapshot.version,
-                        snapshot.user_key,
-                        snapshot.source_turn_id,
-                        snapshot.model_dump_json(),
-                        snapshot.trigger,
-                        utcnow().isoformat(),
-                    ),
-                )
-            if task.kind == "end":
-                db.execute(
-                    "UPDATE sessions SET summary=?,lifecycle='closed' WHERE session_id=?",
-                    (summary, task.session_id),
-                )
-                db.execute(
-                    "UPDATE end_tasks SET status='done',last_error=NULL,updated_at=? WHERE session_id=?",
-                    (utcnow().isoformat(), task.session_id),
-                )
-            self._run(
-                db,
-                task,
-                "ok",
-                duration_ms,
-                result,
-                rejected,
-                snapshot.version if snapshot else None,
-                None,
-            )
-
-    def _write_memory(self, db: sqlite3.Connection, user_key: str, memory: MemoryUpdate) -> None:
         now = utcnow().isoformat()
-        for item in memory.profile_updates:
-            db.execute(
-                "INSERT INTO profile VALUES (?,?,?,?,?,?) ON CONFLICT(user_key,field) DO UPDATE SET value=excluded.value,source_turn_id=excluded.source_turn_id,source_turn_ids=excluded.source_turn_ids,updated_at=excluded.updated_at WHERE excluded.source_turn_id>=profile.source_turn_id",
-                (
-                    user_key,
-                    item.field,
-                    item.value,
-                    max(item.source_turn_ids),
-                    dump(item.source_turn_ids),
-                    now,
-                ),
-            )
-        for item in memory.events:
-            db.execute(
-                "INSERT OR IGNORE INTO events(user_key,summary,pressure_type,event_date,importance,source_turn_ids,created_at) VALUES (?,?,?,?,?,?,?)",
-                (
-                    user_key,
-                    item.summary.strip(),
-                    item.pressure_type,
-                    item.date,
-                    item.importance,
-                    dump(item.source_turn_ids),
-                    now,
-                ),
-            )
-        for item in memory.followups:
+        for item in followups:
             db.execute(
                 "INSERT OR IGNORE INTO followups(user_key,kind,content,due_date,importance,source_turn_ids,created_at) VALUES (?,?,?,?,?,?,?)",
                 (
@@ -449,11 +335,6 @@ class Store(CognitionStore):
             "UPDATE followups SET status='dropped' WHERE user_key=? AND status='pending' AND id NOT IN (SELECT id FROM followups WHERE user_key=? AND status IN ('pending','reserved') ORDER BY importance DESC,id LIMIT 2)",
             (user_key, user_key),
         )
-        for item in memory.followup_results:
-            db.execute(
-                "UPDATE followups SET result=?,status='done' WHERE id=? AND user_key=? AND status='asked'",
-                (item.result, item.followup_id, user_key),
-            )
 
     def record_card(self, state: SessionState, turn_id: int, outcome: str) -> bool:
         with self.transaction() as db:

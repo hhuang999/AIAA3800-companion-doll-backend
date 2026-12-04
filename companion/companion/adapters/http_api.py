@@ -297,151 +297,180 @@ class CompanionAPIHandler(BaseHTTPRequestHandler):
             return
         self._send_json(HTTPStatus.NOT_FOUND, {"error": "NOT_FOUND"})
 
+    def _require_active_session(self, session_id: str, user_key: str) -> int | None:
+        core = self.server.core
+        rt = core.sessions.get(session_id)
+        if rt is None:
+            self._send_json(HTTPStatus.NOT_FOUND, {"error": "SESSION_NOT_FOUND"})
+            return None
+        with core.user_lock(user_key), rt.lock:
+            if rt.state.user_key != user_key or rt.state.lifecycle != "active":
+                self._send_json(HTTPStatus.NOT_FOUND, {"error": "SESSION_NOT_FOUND"})
+                return None
+            return rt.state.generation
+
+    def _handle_api_errors(self, fn, *, key_error_code: str = "NOT_FOUND") -> None:
+        try:
+            fn()
+        except KeyError:
+            self._send_json(HTTPStatus.NOT_FOUND, {"error": key_error_code})
+        except RuntimeError as error:
+            status = (
+                HTTPStatus.SERVICE_UNAVAILABLE
+                if "persistence" in str(error).lower() or "closing" in str(error).lower()
+                else HTTPStatus.CONFLICT
+            )
+            self._send_json(status, {"error": "CONFLICT", "detail": str(error)})
+        except (ValueError, ValidationError, json.JSONDecodeError) as error:
+            self._send_json(
+                HTTPStatus.BAD_REQUEST, {"error": "INVALID_REQUEST", "detail": str(error)}
+            )
+
+    def _post_create_session(self, user_key: str) -> None:
+        core = self.server.core
+        body = self._read_json(SessionCreateRequest, allow_empty=True)
+        session_id = body.session_id or uuid.uuid4().hex
+        with core.registry_lock:
+            if session_id in core.sessions or core.store.query(
+                "SELECT 1 FROM sessions WHERE session_id=?", (session_id,)
+            ):
+                self._send_json(HTTPStatus.CONFLICT, {"error": "SESSION_CONFLICT"})
+                return
+            core.bind_output(session_id, user_key, RecordingOutputPort(core.on_playback_event))
+        wake_events: list[OutputEvent] = []
+        if body.wake:
+            wake_turn_id = core.on_input(
+                session_id, uuid.uuid4().hex, "", TurnSignals(), kind="wake"
+            )
+            for ev in core.respond(session_id, wake_turn_id):
+                if core.dispatch(ev):
+                    wake_events.append(ev)
+        self._send_json(
+            HTTPStatus.CREATED,
+            {
+                **self._session_summary(session_id, user_key),
+                "outputs": [ev.model_dump(mode="json") for ev in wake_events],
+            },
+        )
+
+    def _post_session_turn(self, session_id: str, user_key: str) -> None:
+        core = self.server.core
+        if self._require_active_session(session_id, user_key) is None:
+            return
+        body = self._read_json(SessionTurnRequest)
+        input_id = body.input_id or uuid.uuid4().hex
+        signals = TurnSignals(emotion=body.emotion, events=body.events)
+        turn_id = core.on_input(session_id, input_id, body.text, signals, kind="user")
+        out_events: list[OutputEvent] = []
+        for ev in core.respond(session_id, turn_id):
+            if core.dispatch(ev):
+                out_events.append(ev)
+        if not out_events:
+            crisis_rows = core.store.query(
+                "SELECT data FROM outputs WHERE session_id=? AND turn_id=? "
+                "AND status!='cancelled' ORDER BY created_at ASC, rowid ASC",
+                (session_id, turn_id),
+            )
+            out_events = [OutputEvent.model_validate_json(row["data"]) for row in crisis_rows]
+        self._send_json(
+            HTTPStatus.OK,
+            {
+                "turn_id": turn_id,
+                "outputs": [ev.model_dump(mode="json") for ev in out_events],
+                **self._session_summary(session_id, user_key),
+            },
+        )
+
+    def _post_session_end(self, session_id: str, user_key: str) -> None:
+        if self._session_summary(session_id, user_key) is None:
+            self._send_json(HTTPStatus.NOT_FOUND, {"error": "SESSION_NOT_FOUND"})
+            return
+        body = self._read_json(SessionEndRequest, allow_empty=True)
+        self.server.core.on_session_end(session_id, body.reason)
+        self._send_json(HTTPStatus.OK, {"ended": True, "session_id": session_id})
+
+    def _post_session_interrupt(self, session_id: str, user_key: str) -> None:
+        generation = self._require_active_session(session_id, user_key)
+        if generation is None:
+            return
+        body = self._read_json(InterruptRequest, allow_empty=True)
+        self.server.core.on_interrupt(session_id, generation, body.reason)
+        self._send_json(HTTPStatus.OK, self._session_summary(session_id, user_key))
+
+    def _post_memory_block(self, memory_id: str, user_key: str) -> None:
+        body = self._read_json(MemoryBlockRequest, allow_empty=True)
+        blocked, boundary = self.server.core.block_memory(user_key, memory_id, reason=body.reason)
+        self._send_json(
+            HTTPStatus.OK,
+            {
+                "item": blocked.model_dump(mode="json"),
+                "boundary": boundary.model_dump(mode="json") if boundary else None,
+            },
+        )
+
+    def _post_risk_ack(self, raw_event_id: str, user_key: str) -> None:
+        core = self.server.core
+        try:
+            event_id = int(raw_event_id)
+        except ValueError:
+            self._send_json(HTTPStatus.BAD_REQUEST, {"error": "INVALID_EVENT_ID"})
+            return
+        with core.store.transaction() as db:
+            row = db.execute(
+                "SELECT r.id FROM risk_events r JOIN sessions s USING(session_id) "
+                "WHERE r.id=? AND s.user_key=?",
+                (event_id, user_key),
+            ).fetchone()
+            if row is None:
+                self._send_json(HTTPStatus.NOT_FOUND, {"error": "RISK_EVENT_NOT_FOUND"})
+                return
+            db.execute(
+                "UPDATE risk_events SET handled=1, handled_at=COALESCE(handled_at, ?) WHERE id=?",
+                (utcnow().isoformat(), event_id),
+            )
+        updated = core.store.query(
+            "SELECT id, session_id, turn_id, level, source, category, reason, "
+            "detection_status, handled, handled_at, notification_status, created_at "
+            "FROM risk_events WHERE id=?",
+            (event_id,),
+        )[0]
+        self._send_json(HTTPStatus.OK, {"event": updated})
+
     def do_POST(self) -> None:
         parsed = urlparse(self.path)
         parts = [p for p in parsed.path.strip("/").split("/") if p]
         user_key = self._authenticate()
         if user_key is None:
             return
-        core = self.server.core
-        try:
-            if parts == ["api", "v1", "sessions"]:
-                body = self._read_json(SessionCreateRequest, allow_empty=True)
-                session_id = body.session_id or uuid.uuid4().hex
-                with core.registry_lock:
-                    if session_id in core.sessions or core.store.query(
-                        "SELECT 1 FROM sessions WHERE session_id=?", (session_id,)
-                    ):
-                        self._send_json(HTTPStatus.CONFLICT, {"error": "SESSION_CONFLICT"})
-                        return
-                    core.bind_output(
-                        session_id, user_key, RecordingOutputPort(core.on_playback_event)
-                    )
-                wake_events: list[OutputEvent] = []
-                if body.wake:
-                    wake_turn_id = core.on_input(
-                        session_id, uuid.uuid4().hex, "", TurnSignals(), kind="wake"
-                    )
-                    for ev in core.respond(session_id, wake_turn_id):
-                        if core.dispatch(ev):
-                            wake_events.append(ev)
-                self._send_json(
-                    HTTPStatus.CREATED,
-                    {
-                        **self._session_summary(session_id, user_key),
-                        "outputs": [ev.model_dump(mode="json") for ev in wake_events],
-                    },
-                )
-                return
-            if len(parts) == 5 and parts[:3] == ["api", "v1", "sessions"] and parts[4] == "turns":
-                session_id = parts[3]
-                rt = core.sessions.get(session_id)
-                if rt is None:
-                    self._send_json(HTTPStatus.NOT_FOUND, {"error": "SESSION_NOT_FOUND"})
-                    return
-                with core.user_lock(user_key), rt.lock:
-                    if rt.state.user_key != user_key or rt.state.lifecycle != "active":
-                        self._send_json(HTTPStatus.NOT_FOUND, {"error": "SESSION_NOT_FOUND"})
-                        return
-                body = self._read_json(SessionTurnRequest)
-                input_id = body.input_id or uuid.uuid4().hex
-                signals = TurnSignals(emotion=body.emotion, events=body.events)
-                turn_id = core.on_input(session_id, input_id, body.text, signals, kind="user")
-                out_events: list[OutputEvent] = []
-                for ev in core.respond(session_id, turn_id):
-                    if core.dispatch(ev):
-                        out_events.append(ev)
-                self._send_json(
-                    HTTPStatus.OK,
-                    {
-                        "turn_id": turn_id,
-                        "outputs": [ev.model_dump(mode="json") for ev in out_events],
-                        **self._session_summary(session_id, user_key),
-                    },
-                )
-                return
-            if len(parts) == 5 and parts[:3] == ["api", "v1", "sessions"] and parts[4] == "end":
-                session_id = parts[3]
-                if self._session_summary(session_id, user_key) is None:
-                    self._send_json(HTTPStatus.NOT_FOUND, {"error": "SESSION_NOT_FOUND"})
-                    return
-                body = self._read_json(SessionEndRequest, allow_empty=True)
-                core.on_session_end(session_id, body.reason)
-                self._send_json(HTTPStatus.OK, {"ended": True, "session_id": session_id})
-                return
-            if (
-                len(parts) == 5
-                and parts[:3] == ["api", "v1", "sessions"]
-                and parts[4] == "interrupt"
-            ):
-                session_id = parts[3]
-                rt = core.sessions.get(session_id)
-                if rt is None:
-                    self._send_json(HTTPStatus.NOT_FOUND, {"error": "SESSION_NOT_FOUND"})
-                    return
-                with core.user_lock(user_key), rt.lock:
-                    if rt.state.user_key != user_key or rt.state.lifecycle != "active":
-                        self._send_json(HTTPStatus.NOT_FOUND, {"error": "SESSION_NOT_FOUND"})
-                        return
-                    generation = rt.state.generation
-                body = self._read_json(InterruptRequest, allow_empty=True)
-                core.on_interrupt(session_id, generation, body.reason)
-                self._send_json(HTTPStatus.OK, self._session_summary(session_id, user_key))
-                return
-            if parts == ["api", "v1", "memories", "purge"]:
-                self._read_json(PurgeRequest)
-                core.purge_user(user_key)
-                self._send_json(HTTPStatus.OK, {"purged": True, "user_key": user_key})
-                return
-            if len(parts) == 5 and parts[:3] == ["api", "v1", "memories"] and parts[4] == "block":
-                body = self._read_json(MemoryBlockRequest, allow_empty=True)
-                try:
-                    blocked, boundary = core.block_memory(user_key, parts[3], reason=body.reason)
-                except KeyError:
-                    self._send_json(HTTPStatus.NOT_FOUND, {"error": "MEMORY_NOT_FOUND"})
-                    return
-                self._send_json(
-                    HTTPStatus.OK,
-                    {
-                        "item": blocked.model_dump(mode="json"),
-                        "boundary": boundary.model_dump(mode="json") if boundary else None,
-                    },
-                )
-                return
-            if len(parts) == 5 and parts[:3] == ["api", "v1", "risk-events"] and parts[4] == "ack":
-                try:
-                    event_id = int(parts[3])
-                except ValueError:
-                    self._send_json(HTTPStatus.BAD_REQUEST, {"error": "INVALID_EVENT_ID"})
-                    return
-                with core.store.transaction() as db:
-                    row = db.execute(
-                        "SELECT r.id FROM risk_events r JOIN sessions s USING(session_id) "
-                        "WHERE r.id=? AND s.user_key=?",
-                        (event_id, user_key),
-                    ).fetchone()
-                    if row is None:
-                        self._send_json(HTTPStatus.NOT_FOUND, {"error": "RISK_EVENT_NOT_FOUND"})
-                        return
-                    db.execute(
-                        "UPDATE risk_events SET handled=1, handled_at=COALESCE(handled_at, ?) WHERE id=?",
-                        (utcnow().isoformat(), event_id),
-                    )
-                updated = core.store.query(
-                    "SELECT id, session_id, turn_id, level, source, category, reason, "
-                    "detection_status, handled, handled_at, notification_status, created_at "
-                    "FROM risk_events WHERE id=?",
-                    (event_id,),
-                )[0]
-                self._send_json(HTTPStatus.OK, {"event": updated})
-                return
-        except KeyError:
-            self._send_json(HTTPStatus.NOT_FOUND, {"error": "NOT_FOUND"})
+        if parts == ["api", "v1", "sessions"]:
+            self._handle_api_errors(lambda: self._post_create_session(user_key))
             return
-        except (ValueError, ValidationError, json.JSONDecodeError) as error:
-            self._send_json(
-                HTTPStatus.BAD_REQUEST, {"error": "INVALID_REQUEST", "detail": str(error)}
+        if len(parts) == 5 and parts[:3] == ["api", "v1", "sessions"] and parts[4] == "turns":
+            self._handle_api_errors(lambda: self._post_session_turn(parts[3], user_key))
+            return
+        if len(parts) == 5 and parts[:3] == ["api", "v1", "sessions"] and parts[4] == "end":
+            self._handle_api_errors(lambda: self._post_session_end(parts[3], user_key))
+            return
+        if len(parts) == 5 and parts[:3] == ["api", "v1", "sessions"] and parts[4] == "interrupt":
+            self._handle_api_errors(lambda: self._post_session_interrupt(parts[3], user_key))
+            return
+        if parts == ["api", "v1", "memories", "purge"]:
+            self._handle_api_errors(
+                lambda: (
+                    self._read_json(PurgeRequest),
+                    self.server.core.purge_user(user_key),
+                    self._send_json(HTTPStatus.OK, {"purged": True, "user_key": user_key}),
+                )
             )
+            return
+        if len(parts) == 5 and parts[:3] == ["api", "v1", "memories"] and parts[4] == "block":
+            self._handle_api_errors(
+                lambda: self._post_memory_block(parts[3], user_key),
+                key_error_code="MEMORY_NOT_FOUND",
+            )
+            return
+        if len(parts) == 5 and parts[:3] == ["api", "v1", "risk-events"] and parts[4] == "ack":
+            self._handle_api_errors(lambda: self._post_risk_ack(parts[3], user_key))
             return
         self._send_json(HTTPStatus.NOT_FOUND, {"error": "NOT_FOUND"})
 
@@ -452,7 +481,8 @@ class CompanionAPIHandler(BaseHTTPRequestHandler):
         if user_key is None:
             return
         if parts == ["api", "v1", "preferences"]:
-            try:
+
+            def update_prefs() -> None:
                 body = self._read_json(PreferencesUpdateRequest)
                 if not body.model_fields_set:
                     raise ValueError("At least one preference field is required")
@@ -467,15 +497,13 @@ class CompanionAPIHandler(BaseHTTPRequestHandler):
                 if "max_questions_per_turn" in body.model_fields_set:
                     kwargs["max_questions_per_turn"] = body.max_questions_per_turn
                 prefs = self.server.core.set_preferences(user_key, **kwargs)
-            except (ValueError, ValidationError, json.JSONDecodeError) as error:
-                self._send_json(
-                    HTTPStatus.BAD_REQUEST, {"error": "INVALID_REQUEST", "detail": str(error)}
-                )
-                return
-            self._send_json(HTTPStatus.OK, {"user_key": user_key, "preferences": prefs})
+                self._send_json(HTTPStatus.OK, {"user_key": user_key, "preferences": prefs})
+
+            self._handle_api_errors(update_prefs)
             return
         if len(parts) == 4 and parts[:3] == ["api", "v1", "memories"]:
-            try:
+
+            def edit_mem() -> None:
                 body = self._read_json(MemoryEditRequest)
                 updated = self.server.core.edit_memory(
                     user_key,
@@ -485,15 +513,9 @@ class CompanionAPIHandler(BaseHTTPRequestHandler):
                     scope=body.scope,
                     mention_policy=body.mention_policy,
                 )
-            except KeyError:
-                self._send_json(HTTPStatus.NOT_FOUND, {"error": "MEMORY_NOT_FOUND"})
-                return
-            except (ValueError, ValidationError, json.JSONDecodeError) as error:
-                self._send_json(
-                    HTTPStatus.BAD_REQUEST, {"error": "INVALID_REQUEST", "detail": str(error)}
-                )
-                return
-            self._send_json(HTTPStatus.OK, {"item": updated.model_dump(mode="json")})
+                self._send_json(HTTPStatus.OK, {"item": updated.model_dump(mode="json")})
+
+            self._handle_api_errors(edit_mem, key_error_code="MEMORY_NOT_FOUND")
             return
         self._send_json(HTTPStatus.NOT_FOUND, {"error": "NOT_FOUND"})
 
@@ -504,17 +526,17 @@ class CompanionAPIHandler(BaseHTTPRequestHandler):
         if user_key is None:
             return
         if len(parts) == 4 and parts[:3] == ["api", "v1", "memories"]:
-            try:
-                deleted = self.server.core.delete_memory(user_key, parts[3])
-            except KeyError:
-                self._send_json(HTTPStatus.NOT_FOUND, {"error": "MEMORY_NOT_FOUND"})
-                return
-            except ValueError as error:
-                self._send_json(
-                    HTTPStatus.BAD_REQUEST, {"error": "INVALID_REQUEST", "detail": str(error)}
-                )
-                return
-            self._send_json(HTTPStatus.OK, {"item": deleted.model_dump(mode="json")})
+            self._handle_api_errors(
+                lambda: self._send_json(
+                    HTTPStatus.OK,
+                    {
+                        "item": self.server.core.delete_memory(user_key, parts[3]).model_dump(
+                            mode="json"
+                        )
+                    },
+                ),
+                key_error_code="MEMORY_NOT_FOUND",
+            )
             return
         self._send_json(HTTPStatus.NOT_FOUND, {"error": "NOT_FOUND"})
 

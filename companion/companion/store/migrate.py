@@ -1,5 +1,6 @@
 """Transactional, idempotent v1 -> v2 migration with a SQLite-consistent backup."""
 
+import contextlib
 import json
 import sqlite3
 import uuid
@@ -85,7 +86,7 @@ def migrate(connection: sqlite3.Connection, path: Path) -> Path | None:
         if version == 1:
             stamp = utcnow().strftime("%Y%m%dT%H%M%S%fZ")
             backup = path.with_name(f"{path.name}.v1-{stamp}.backup")
-            with sqlite3.connect(backup) as destination:
+            with contextlib.closing(sqlite3.connect(backup)) as destination, destination:
                 connection.backup(destination)
         with connection:
             connection.execute("BEGIN IMMEDIATE")

@@ -125,6 +125,90 @@ _EN_EXERCISE_PHRASES: dict[str, tuple[str, ...]] = {
 }
 
 
+def card_eligibility_issues(
+    card,
+    assessment,
+    state,
+    config,
+    *,
+    valence: str | None = None,
+    raw_action_id: str | None = None,
+    enforce_need: bool = True,
+) -> list[str]:
+    """Return shared card eligibility failure reasons across catalog selection and plan validation."""
+    reasons: list[str] = []
+    protocol = card.protocol
+    exhausted = any(
+        r.emotion == "exhaustion"
+        for r in active_self_emotions(getattr(assessment, "emotion_records", ()))
+    )
+    if card.status == "draft":
+        reasons.append("draft")
+    if card.status == "enabled" and not config.content_reviewed(f"cards/{card.id}.yaml"):
+        reasons.append("content_not_checked")
+    if card.id in state.cards_refused or (raw_action_id and raw_action_id in state.cards_refused):
+        reasons.append("refused_this_session")
+    if valence == "negative":
+        reasons.append("prior_negative_feedback")
+    if state.cards_used.get(card.id, 0) >= card.limits["per_session"]:
+        reasons.append("session_limit")
+    if assessment.emotion_intensity in card.constraints.get("excluded_emotion_intensities", []):
+        reasons.append("emotion_excluded")
+    if assessment.readiness in card.constraints.get("excluded_readiness", []) or (
+        exhausted and assessment.expressed_need != "solve"
+    ):
+        reasons.append("readiness_excluded")
+    if enforce_need and assessment.expressed_need in ("listen", "quiet"):
+        reasons.append("current_need_has_no_action")
+    excluded_contexts = set(protocol.excluded_contexts) if protocol else set()
+    if card.id != "safe_support":
+        excluded_contexts.add("unsafe_relationship")
+    if excluded_contexts.intersection(assessment.support_constraints):
+        reasons.append("context_excluded")
+    if protocol and not set(protocol.required_contexts) <= set(assessment.support_constraints):
+        reasons.append("missing_required_context")
+    pressure, pathways = set(assessment.pressure_types), set(assessment.pathway_signals)
+    if (card.targets.pressure_types or card.targets.pathways) and not (
+        pressure.intersection(card.targets.pressure_types)
+        or pathways.intersection(card.targets.pathways)
+    ):
+        reasons.append("no_target_match")
+    return reasons
+
+
+def exercise_eligibility_issues(
+    exercise,
+    assessment,
+    state,
+    config,
+    *,
+    valence: str | None = None,
+    require_protocol: bool = False,
+) -> list[str]:
+    """Return shared exercise eligibility failure reasons across catalog projection and validation."""
+    reasons: list[str] = []
+    protocol = exercise.protocol
+    contexts = set(assessment.support_constraints)
+    if exercise.status == "draft":
+        reasons.append("draft")
+    if exercise.status == "enabled" and not config.content_reviewed(
+        f"exercises/{exercise.id}.yaml"
+    ):
+        reasons.append("content_not_checked")
+    if require_protocol and protocol is None:
+        reasons.append("protocol_missing")
+    if exercise.id in state.exercises_refused:
+        reasons.append("refused_this_session")
+    if valence == "negative":
+        reasons.append("prior_negative_feedback")
+    if protocol is not None:
+        if set(protocol.excluded_contexts) & contexts:
+            reasons.append("context_excluded")
+        if not set(protocol.required_contexts) <= contexts:
+            reasons.append("missing_required_context")
+    return reasons
+
+
 class StrategyCatalog:
     def __init__(self, config):
         self.config = config
@@ -158,52 +242,13 @@ class StrategyCatalog:
         decisions = []
         pressure, pathways = set(assessment.pressure_types), set(assessment.pathway_signals)
         feedback = self._resolve_support_feedback(support_feedback)
-        exhausted = any(
-            r.emotion == "exhaustion"
-            for r in active_self_emotions(getattr(assessment, "emotion_records", ()))
-        )
         lowered = text.lower()
         for card in self.config.cards.values():
-            reasons = []
             protocol = card.protocol
             valence = feedback.get(("card", card.id))
-            if card.status == "draft":
-                reasons.append("draft")
-            if card.status == "enabled" and not self.config.content_reviewed(
-                f"cards/{card.id}.yaml"
-            ):
-                reasons.append("content_not_checked")
-            if card.id in state.cards_refused:
-                reasons.append("refused_this_session")
-            if valence == "negative":
-                reasons.append("prior_negative_feedback")
-            if state.cards_used.get(card.id, 0) >= card.limits["per_session"]:
-                reasons.append("session_limit")
-            if assessment.emotion_intensity in card.constraints.get(
-                "excluded_emotion_intensities", []
-            ):
-                reasons.append("emotion_excluded")
-            if assessment.readiness in card.constraints.get("excluded_readiness", []) or (
-                exhausted and assessment.expressed_need != "solve"
-            ):
-                reasons.append("readiness_excluded")
-            if assessment.expressed_need in ("listen", "quiet"):
-                reasons.append("current_need_has_no_action")
-            excluded_contexts = set(protocol.excluded_contexts) if protocol else set()
-            if card.id != "safe_support":
-                excluded_contexts.add("unsafe_relationship")
-            if excluded_contexts.intersection(assessment.support_constraints):
-                reasons.append("context_excluded")
-            if protocol and not set(protocol.required_contexts) <= set(
-                assessment.support_constraints
-            ):
-                reasons.append("missing_required_context")
+            reasons = card_eligibility_issues(card, assessment, state, self.config, valence=valence)
             matched = pressure.intersection(card.targets.pressure_types)
             matched_paths = pathways.intersection(card.targets.pathways)
-            if (card.targets.pressure_types or card.targets.pathways) and not (
-                matched or matched_paths
-            ):
-                reasons.append("no_target_match")
             # Lexical ties are only ranked after all business exclusions.
             score = len(matched) * 2 + len(matched_paths) * 3
             if protocol:
@@ -261,7 +306,6 @@ class StrategyCatalog:
         if assessment.expressed_need in ("listen", "quiet") or state.mode == "crisis":
             return []
         feedback = self._resolve_support_feedback(support_feedback)
-        contexts = set(assessment.support_constraints)
         lowered = text.lower()
         requested = {
             exercise.id
@@ -275,15 +319,17 @@ class StrategyCatalog:
         result = []
         for exercise in self.config.exercises.values():
             protocol = exercise.protocol
+            issues = exercise_eligibility_issues(
+                exercise,
+                assessment,
+                state,
+                self.config,
+                valence=feedback.get(("exercise", exercise.id)),
+                require_protocol=True,
+            )
             if (
-                exercise.status == "draft"
+                issues
                 or (requested and exercise.id not in requested)
-                or protocol is None
-                or exercise.id in state.exercises_refused
-                or feedback.get(("exercise", exercise.id)) == "negative"
-                or not self.config.content_reviewed(f"exercises/{exercise.id}.yaml")
-                or not set(protocol.required_contexts) <= contexts
-                or set(protocol.excluded_contexts) & contexts
                 or (
                     protocol.pathways
                     and not set(protocol.pathways) & set(assessment.pathway_signals)

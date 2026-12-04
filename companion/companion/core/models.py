@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from companion.cognition.models import TurnPolicyFrame
 from companion.content.models import SupportReference
+from companion.core.emotion import AffectTrajectory
 
 
 def utcnow() -> datetime:
@@ -77,62 +78,12 @@ class StageProposal(FrozenModel):
     source_turn_ids: tuple[int, ...]
 
 
-class CardEvidence(FrozenModel):
-    card_id: str
-    when_met: bool
-    exclusions_present: bool
-    source_turn_ids: tuple[int, ...]
-
-
-class CardSelection(FrozenModel):
-    allowed: tuple[str, ...] = ()
-    preferred: str | None = None
-    evidence: tuple[CardEvidence, ...] = ()
-
-
-class ProfileUpdate(FrozenModel):
-    field: Literal["nickname", "important_people", "interests", "effective_comfort", "notes"]
-    value: str
-    source_turn_ids: tuple[int, ...]
-
-
-class MemoryEvent(FrozenModel):
-    summary: str
-    pressure_type: Pressure
-    date: str | None = None
-    importance: int = Field(default=5, ge=1, le=10)
-    source_turn_ids: tuple[int, ...]
-
-
 class Followup(FrozenModel):
     kind: Literal["event", "action", "experiment"] = "event"
     content: str
     due_date: str
     importance: int = Field(default=5, ge=1, le=10)
     source_turn_ids: tuple[int, ...]
-
-
-class FollowupResult(FrozenModel):
-    followup_id: int
-    result: str
-    source_turn_ids: tuple[int, ...]
-
-
-class MemoryUpdate(FrozenModel):
-    profile_updates: tuple[ProfileUpdate, ...] = ()
-    events: tuple[MemoryEvent, ...] = ()
-    followups: tuple[Followup, ...] = ()
-    followup_results: tuple[FollowupResult, ...] = ()
-
-
-class ReasonerOutput(FrozenModel):
-    assessment: Assessment = Field(default_factory=Assessment)
-    stage_proposal: StageProposal | None = None
-    cards: CardSelection = Field(default_factory=CardSelection)
-    offer_exercise: bool = False
-    topic_changed: bool = False
-    memory: MemoryUpdate = Field(default_factory=MemoryUpdate)
-    session_summary: str | None = None
 
 
 class CoreMemory(FrozenModel):
@@ -206,6 +157,7 @@ class SessionState(BaseModel):
     closing_turns: int = 0
     started_at: datetime = Field(default_factory=utcnow)
     started_mono: float = 0
+    affect_trajectory: AffectTrajectory = "initial"
 
 
 class TurnContext(FrozenModel):
@@ -263,23 +215,6 @@ class PlaybackEvent(FrozenModel):
     segment_index: int | None = None
     error: str | None = None
     at: datetime = Field(default_factory=utcnow)
-
-
-class ReasonerTask(FrozenModel):
-    session_id: str
-    user_key: str
-    kind: Literal["normal", "end"]
-    trigger_reasons: tuple[str, ...]
-    source_turn_id: int
-    state_revision: int
-    topic_revision: int
-    base_snapshot_version: int
-    user_index: int
-
-
-class Rejection(FrozenModel):
-    rule: str
-    detail: str
 
 
 class RuleResult(FrozenModel):

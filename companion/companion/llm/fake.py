@@ -3,6 +3,7 @@
 import json
 import re
 import threading
+import time
 from collections import deque
 from collections.abc import Iterator
 from pathlib import Path
@@ -10,16 +11,9 @@ from pathlib import Path
 import yaml
 from pydantic import BaseModel
 
-from companion.core.models import (
-    Assessment,
-    CardEvidence,
-    CardSelection,
-    ReasonerOutput,
-    RiskResult,
-    SeekerState,
-    StageProposal,
-    TypedConfidence,
-)
+from companion.core.emotion import parse_contextual_emotions, parse_subtext_cues
+from companion.core.models import RiskResult
+from companion.core.nlu import matches_transition
 
 
 class FakeLLM:
@@ -27,12 +21,10 @@ class FakeLLM:
         self,
         streams: list[str | Exception] | None = None,
         risks: list[RiskResult | Exception] | None = None,
-        analyses: list[ReasonerOutput | Exception] | None = None,
         roles: dict[str, list] | None = None,
     ) -> None:
         self.streams = deque(streams or [])
         self.risks = deque(risks or [])
-        self.analyses = deque(analyses or [])
         self.calls: list[str] = []
         self.lock = threading.Lock()
         self.pressure = "academic"
@@ -43,9 +35,9 @@ class FakeLLM:
         self.role_releases = {}
         self.role_started = {}
         self.requests = []
-        self.content = yaml.safe_load(
-            (Path(__file__).parents[1] / "config/fake.yaml").read_text(encoding="utf-8")
-        )
+        config_dir = Path(__file__).parents[1] / "config"
+        self.content = yaml.safe_load((config_dir / "fake.yaml").read_text(encoding="utf-8"))
+        self.stages = yaml.safe_load((config_dir / "stages.yaml").read_text(encoding="utf-8"))
 
     def stream_chat(
         self,
@@ -61,14 +53,75 @@ class FakeLLM:
         if isinstance(value, Exception):
             raise value
         if value is None:
-            label = re.search(r"state=([^;]+);card=([^;。]+)", messages[0]["content"])
+            sys_prompt = messages[0]["content"]
+            directive_match = re.search(
+                r"\bdirective=(action_offer|exercise_offer|offer_expired)\b", sys_prompt
+            )
+            directive = directive_match.group(1) if directive_match else None
+            zero_q = bool(
+                re.search(
+                    r"最多\s*0\s*个问题|at\s+most\s+0\s+question|question_budget=0",
+                    sys_prompt,
+                    re.IGNORECASE,
+                )
+            )
+            is_en = (
+                "Turn control:" in sys_prompt
+                or "Respond in English" in sys_prompt
+                or "lang=en" in sys_prompt
+            )
+            label = re.search(r"state=([^;\s]+);card=([^;。\s]+)", sys_prompt)
             stage, card = label.groups() if label else ("explore", "-")
-            value = self.content["replies"][stage]
-            if stage == "action" and card in self.content.get("strategy_replies", {}):
-                step = re.search(r"只做第 (\d+) 步", messages[0]["content"])
-                index = int(step.group(1)) - 1 if step else 0
-                replies = self.content["strategy_replies"][card]
-                value = replies[min(index, len(replies) - 1)]
+            if directive == "action_offer":
+                if is_en:
+                    value = (
+                        "If you want, we can pick one small piece to look at together—no pressure at all."
+                        if zero_q
+                        else "Would you like to pick one small piece to look at together? Totally fine if you just want to talk."
+                    )
+                else:
+                    value = (
+                        "如果你想的话，我们可以先挑眼下一小处一起看看，不想找办法也没关系。"
+                        if zero_q
+                        else self.stages.get("templates", {}).get(
+                            "action_offer", "愿意先挑眼下一小处一起看看吗？不想找办法也没关系。"
+                        )
+                    )
+            elif directive == "exercise_offer":
+                if is_en:
+                    value = (
+                        "If you want, we can try a half-minute calming pause—you can stop anytime."
+                        if zero_q
+                        else "Want to try a half-minute calming pause? You can stop anytime."
+                    )
+                else:
+                    value = (
+                        "如果你想的话，我们可以花半分钟做一段小放松，随时都可以停。"
+                        if zero_q
+                        else self.stages.get("templates", {}).get(
+                            "exercise_offer", "愿意花半分钟做一段小放松吗？随时都可以停。"
+                        )
+                    )
+            elif directive == "offer_expired":
+                value = (
+                    "No problem at all—no rush on tips, let's just stay with what you're feeling."
+                    if is_en
+                    else self.stages.get("templates", {}).get(
+                        "offer_expired", "没关系，我们先不急着找办法，接着说你的感受就好。"
+                    )
+                )
+            else:
+                value = self.content["replies"][stage]
+                if stage == "action" and card in self.content.get("strategy_replies", {}):
+                    step = re.search(
+                        r"(?:只做第\s*(\d+)\s*步|\bstep=(\d+)\b|\bstep\s+(\d+)\b)",
+                        sys_prompt,
+                        re.IGNORECASE,
+                    )
+                    step_num = next((int(g) for g in step.groups() if g), 1) if step else 1
+                    index = max(0, step_num - 1)
+                    replies = self.content["strategy_replies"][card]
+                    value = replies[min(index, len(replies) - 1)]
         for index in range(0, len(value), 3):
             if cancel.is_set():
                 return
@@ -106,59 +159,22 @@ class FakeLLM:
             if schema is Consolidation and payload.get("kind") == "end_consolidation":
                 role = "end"
             return self._role(role, payload, schema, deadline, params)
-        is_risk = schema is RiskResult
+        if schema is not RiskResult:
+            raise ValueError(f"Unsupported schema in FakeLLM: {schema.__name__}")
         with self.lock:
-            self.calls.append("risk" if is_risk else "reasoner")
-            queue = self.risks if is_risk else self.analyses
-            value = queue.popleft() if queue else None
-        release = self.risk_release if is_risk else self.reasoner_release
-        if release is not None:
-            import time
-
-            if not release.wait(max(0, deadline - time.monotonic())):
-                raise TimeoutError("Fake model deadline exceeded")
+            self.calls.append("risk")
+            value = self.risks.popleft() if self.risks else None
+        if self.risk_release is not None and not self.risk_release.wait(
+            max(0, deadline - time.monotonic())
+        ):
+            raise TimeoutError("Fake model deadline exceeded")
         if isinstance(value, Exception):
             raise value
         if value is not None:
             return schema.model_validate(value)
-        if is_risk:
-            return RiskResult(source="model")
-        data = json.loads(messages[-1]["content"])
-        turns = [item["id"] for item in data["history"] if item["role"] == "user"]
-        stage = data["state"]["stage"]
-        proposal = {"explore": "comfort", "comfort": "permission", "action": "closing"}.get(stage)
-        if data["ending"]:
-            return ReasonerOutput(session_summary=self.content["summary"])
-        return ReasonerOutput(
-            assessment=Assessment(
-                pressure_types=(TypedConfidence(type=self.pressure, confidence=0.7),),
-                pathway_signals=("rumination",),
-                seeker_state=SeekerState(readiness="medium"),
-            ),
-            stage_proposal=StageProposal(
-                to=proposal, reason="fixture", source_turn_ids=tuple(turns[-1:])
-            )
-            if proposal and turns
-            else None,
-            cards=CardSelection(
-                allowed=("concrete_step",),
-                preferred="concrete_step",
-                evidence=(
-                    CardEvidence(
-                        card_id="concrete_step",
-                        when_met=True,
-                        exclusions_present=False,
-                        source_turn_ids=tuple(turns[-1:]),
-                    ),
-                ),
-            )
-            if turns
-            else CardSelection(),
-        )
+        return RiskResult(source="model")
 
     def _role(self, role, payload, schema, deadline, params):
-        import time
-
         from companion.cognition.base import EvidenceRef
         from companion.cognition.models import Usage
 
@@ -202,30 +218,50 @@ class FakeLLM:
                     ]
                 }
             elif role == "analysis":
-                en_help = re.compile(
-                    r"\b(?:what should i do|how (?:do|can) i (?:handle|deal|cope)|"
-                    r"any (?:advice|tips)|help me figure out|can you help me with)\b",
-                    re.IGNORECASE,
+                wants_help = bool(
+                    self.exercise_id
+                    or any(
+                        matches_transition("ask", t["text"])
+                        and not matches_transition("refuse", t["text"])
+                        for t in turns
+                    )
+                )
+                cues = (
+                    list(
+                        parse_subtext_cues(
+                            latest["text"], parse_contextual_emotions(latest["text"])
+                        )
+                    )
+                    if latest
+                    else []
                 )
                 value = {
                     "facts": [{"statement": latest["text"][:240], "evidence": [ref]}]
                     if ref
                     else [],
-                    "expressed_need": "solve"
-                    if self.exercise_id
-                    or any("怎么办" in t["text"] or en_help.search(t["text"]) for t in turns)
-                    else "listen",
+                    "expressed_need": "solve" if wants_help else "listen",
                     "topic_summary": latest["text"][:240] if latest else "",
                     "pressure_types": [self.pressure],
                     "pathway_signals": ["rumination"],
                     "readiness": "medium",
                     "support_constraints": ["bedtime"] if self.exercise_id == "bedtime" else [],
+                    "subtext": (
+                        "表面求助之余更需要稳住心神再决定节奏"
+                        if wants_help
+                        else "想先被认真听见再决定要不要行动"
+                    )
+                    if latest
+                    else "",
+                    "subtext_cues": cues,
+                    "emotion_trajectory": "stuck" if len(turns) >= 2 else "initial",
                 }
             elif role == "brief":
                 value = {
                     "concerns": [{"statement": "尊重原话与明确许可", "evidence": [ref]}]
                     if ref
-                    else []
+                    else [],
+                    "unspoken_need": "先被理解当下有多消耗，不急着被指正",
+                    "anti_annoyance_cues": ["别说教或下结论", "没同意前不硬塞任务"],
                 }
             elif role == "planner":
                 exercise = next(
@@ -237,44 +273,33 @@ class FakeLLM:
                     None,
                 )
                 wants_help = payload["analysis"]["expressed_need"] == "solve"
-                from companion.cognition.policy import no_advice_blocks_text
-                from companion.memory.concepts import targets_overlap
+                from companion.cognition.policy import effective_boundaries, no_advice_blocks_text
+                from companion.memory.models import MemoryBundle, MemoryItem
 
                 history_order = {
                     row["text"][:500]: idx
                     for idx, row in enumerate(payload.get("history", []))
                     if row.get("role") == "user"
                 }
-                boundaries = sorted(
-                    (
-                        (history_order.get(m.get("value", ""), -1), idx, m)
-                        for idx, m in enumerate(payload["memory"])
-                        if m.get("kind") == "interaction_boundary"
-                    ),
-                    key=lambda item: (item[0], item[1]),
-                    reverse=True,
+                boundary_items = tuple(
+                    MemoryItem.model_validate(
+                        {
+                            "user_key": "fake",
+                            "source_cursor": history_order.get(m.get("value", ""), idx),
+                            "source_refs": [
+                                {"kind": "user_turn", "id": "1", "claim": "fixture boundary"}
+                            ],
+                            **m,
+                        }
+                    )
+                    for idx, m in enumerate(payload["memory"])
+                    if m.get("kind") == "interaction_boundary"
                 )
-                exceptions: list[str | None] = []
-                boundary = False
                 latest_text = latest["text"] if latest else ""
-                for _, _, m in boundaries:
-                    rule = m.get("boundary_rule")
-                    target = m.get("target")
-                    if rule in ("allow", "revoke"):
-                        exceptions.append(target)
-                    elif rule == "no_advice":
-                        masked = any(
-                            exc_target == target
-                            or (
-                                exc_target not in (None, "current_topic")
-                                and target not in (None, "current_topic")
-                                and targets_overlap(exc_target, target)
-                            )
-                            for exc_target in exceptions
-                        )
-                        if not masked and no_advice_blocks_text(target, latest_text):
-                            boundary = True
-                            break
+                boundary = any(
+                    b.boundary_rule == "no_advice" and no_advice_blocks_text(b.target, latest_text)
+                    for b in effective_boundaries(MemoryBundle(boundaries=boundary_items))
+                )
                 action = (
                     payload["kind"] == "deliberation"
                     and wants_help
@@ -290,6 +315,13 @@ class FakeLLM:
                     "understanding": "先理解当前感受，尊重边界。",
                     "evidence": [ref],
                     "response_guidance": ["承接当前感受，不重复被拒绝的建议。"],
+                    "micro_brief": {
+                        "grounding_anchor": latest_text[:80] if latest_text else "当前感受",
+                        "empathy_angle": "先承接这份紧绷和消耗，不急于下判断",
+                        "tailored_step": "征得同意后只拆眼前最轻的一步" if action else "",
+                        "pacing_cue": "短句慢节奏，1-2句",
+                        "anti_annoyance_guard": "不说教、不贴标签、不强推任务",
+                    },
                     "candidate_actions": [
                         {
                             "action_id": exercise["id"] if exercise else payload["cards"][0]["id"],

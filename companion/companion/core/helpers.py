@@ -1,12 +1,22 @@
 """Stateless helpers for Talker presentation, opening selection, and session context."""
 
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
 from companion.cognition.policy import effective_boundaries
 from companion.memory.concepts import targets_overlap
 
-from .models import Stage, TurnContext
+from .models import SessionState, Stage, TurnContext
+
+if TYPE_CHECKING:
+    from companion.store import Store
+
+    from .api import CompanionCore
+    from .config import Card, Config
 
 
-def resolve_emoji(context: TurnContext, card: object | None, config: object) -> str:
+def resolve_emoji(context: TurnContext, card: Card | None, config: Config) -> str:
     """Map current dialogue context, nonverbal signals, and policy objective to an allowed emoji."""
     emojis = config.rules["emojis"]
     allowed = set(emojis["allowed"])
@@ -45,7 +55,9 @@ def resolve_emoji(context: TurnContext, card: object | None, config: object) -> 
     return default
 
 
-def resolve_opening(core: object, state: object, session_id: str) -> tuple[str, str, int | None]:
+def resolve_opening(
+    core: CompanionCore, state: SessionState, session_id: str
+) -> tuple[str, str, int | None]:
     """Select onboarding, boundary-checked followup, or personalized greeting for wake inputs."""
     if not core.store.onboarding_done(state.user_key):
         has_prior = bool(
@@ -115,7 +127,7 @@ def resolve_opening(core: object, state: object, session_id: str) -> tuple[str, 
     return text, "opening", followup["id"] if followup else None
 
 
-def recent_user_context(store: object, session_id: str, prior_turn_id: int) -> str:
+def recent_user_context(store: Store, session_id: str, prior_turn_id: int) -> str:
     """Return recent user utterances in this session for scoped boundary disambiguation."""
     rows = store.query(
         "SELECT text FROM turns WHERE session_id=? AND role='user' AND id<? ORDER BY id DESC LIMIT 3",
